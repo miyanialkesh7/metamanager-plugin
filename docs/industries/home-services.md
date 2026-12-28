@@ -8,12 +8,12 @@ Set your Business Profile type in **MetaManager > Business**:
 
 | Business Model | Schema Type | Example |
 |---------------|-------------|---------|
-| General contractor | `GeneralContractor` | Suncrete, Texas Star Restoration |
-| Landscaping | `LandscapingBusiness` | ScenicScape, Rye-Land Lawn Care |
+| General contractor | `GeneralContractor` | concrete contractor, restoration service |
+| Landscaping | `LandscapingBusiness` | landscaping company, lawn care service Lawn Care |
 | Moving company | `MovingCompany` | Professional Moving Services |
-| Roofing | `RoofingContractor` | Gutter Tymer |
-| Awning installation | `GeneralContractor` | Delta Awnings |
-| Garden center | `LandscapingBusiness` or `Store` | Sundrop Gardens |
+| Roofing | `RoofingContractor` | gutter service |
+| Awning installation | `GeneralContractor` | awnings installer |
+| Garden center | `LandscapingBusiness` or `Store` | landscaping company |
 
 ## Content Types to Use
 
@@ -56,9 +56,9 @@ When properly configured, your site will emit:
 3. **HowTo** nodes for guides with steps, supplies, tools
 4. **FAQPage** nodes for Q&A content
 
-## Example: Gutter Tymer Setup
+## Example: gutter service Setup
 
-1. **Business Profile:** Type = `RoofingContractor`, Name = "Gutter Tymer"
+1. **Business Profile:** Type = `RoofingContractor`, Name = "gutter service"
 2. **Services:**
    - Gutter Installation — area: "Fort Walton Beach, Destin, FL"
    - Gutter Repair

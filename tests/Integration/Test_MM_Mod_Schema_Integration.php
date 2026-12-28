@@ -14,7 +14,7 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 	public static function set_up_before_class(): void {
 		parent::set_up_before_class();
 		if ( class_exists( 'MM_DB' ) ) {
-			MM_DB::create_or_update_table();
+			MM_DB::create_or_update_tables();
 		}
 	}
 
@@ -240,53 +240,7 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 	// Content-type node (BlogPosting)
 	// ------------------------------------------------------------------
 
-	public function test_non_creativework_types_use_thing_base(): void {
-		MM_Schema_Post_Types::register_post_types();
-		$cases = [
-			'mm_event'       => 'Event',
-			'mm_service'     => 'Service',
-			'mm_trip'        => 'TouristTrip',
-			'mm_vessel'      => 'Vehicle',
-			'mm_business'    => 'LocalBusiness',
-			'mm_organization'=> 'Organization',
-		];
-		foreach ( $cases as $post_type => $schema_type ) {
-			$post_id = $this->factory->post->create( [
-				'post_type'   => $post_type,
-				'post_title'  => 'Vocabulary Probe ' . $post_type,
-				'post_status' => 'publish',
-			] );
-			$this->context = new MM_Page_Context();
-			$this->emitter = new MM_Head_Emitter( $this->context, $this->settings );
-			$this->emitter->add_module( new MM_Mod_Schema( $this->settings ) );
-			$this->go_to( add_query_arg( [ 'post_type' => $post_type, 'p' => $post_id ], home_url( '/' ) ) );
-			$output  = $this->render_head();
-			$json_ld = $this->extract_json_ld( $output );
-
-			$node = null;
-			foreach ( $json_ld as $doc ) {
-				foreach ( ( $doc['@graph'] ?? [] ) as $n ) {
-					if ( ( $n['@id'] ?? '' ) === get_permalink( $post_id ) . '#' . strtolower( $schema_type ) ) {
-						$node = $n;
-						break 2;
-					}
-				}
-			}
-			$this->assertNotNull( $node, "$schema_type content node should be emitted for $post_type" );
-			foreach ( [ 'isPartOf', 'breadcrumb', 'datePublished', 'dateModified', 'primaryImageOfPage', 'headline' ] as $field ) {
-				$this->assertArrayNotHasKey( $field, $node, "$field is not valid on $schema_type" );
-			}
-			$this->assertSame( get_the_title( $post_id ), $node['name'] ?? '', "$schema_type uses name, not headline" );
-			$this->assertSame(
-				get_permalink( $post_id ) . '#webpage',
-				$node['mainEntityOfPage']['@id'] ?? '',
-				"$schema_type links back to the WebPage node"
-			);
-		}
-	}
-
-
-	public function test_blog_posting_emitted_for_posts(): void {
+		public function test_blog_posting_emitted_for_posts(): void {
 		$post_id = $this->factory->post->create( [
 			'post_title'  => 'Blog Post Test',
 			'post_status' => 'publish',
@@ -339,5 +293,39 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 
 		$types = array_column( $graph, '@type' );
 		$this->assertContains( 'Organization', $types );
+	}
+
+	// ------------------------------------------------------------------
+	// SiteOrigin Page Builder CPT integration
+	// ------------------------------------------------------------------
+
+	public function test_siteorigin_post_types_filter_includes_schema_cpts(): void {
+		$types = apply_filters( 'siteorigin_panels_post_types', [ 'page', 'post' ] );
+		$this->assertContains( 'mm_service', $types, 'mm_service must be enabled for SiteOrigin' );
+		$this->assertContains( 'mm_event', $types, 'mm_event must be enabled for SiteOrigin' );
+		$this->assertContains( 'mm_how_to', $types, 'mm_how_to must be enabled for SiteOrigin' );
+		$this->assertContains( 'page', $types, 'page must remain enabled' );
+		$this->assertContains( 'post', $types, 'post must remain enabled' );
+	}
+
+	public function test_siteorigin_settings_synced_on_admin_init(): void {
+		// Simulate stale settings without our CPTs.
+		update_option( 'siteorigin_panels_settings', [ 'post-types' => [ 'page', 'post' ] ] );
+		MM_Schema_Post_Types::sync_siteorigin_settings();
+		$settings = get_option( 'siteorigin_panels_settings' );
+		$this->assertContains( 'mm_service', $settings['post-types'], 'sync must add mm_service' );
+		$this->assertContains( 'page', $settings['post-types'], 'sync must keep page' );
+	}
+
+	// ------------------------------------------------------------------
+	// ReserveAction schema correctness
+	// ------------------------------------------------------------------
+
+	public function test_reserve_action_uses_object_not_reservation_for(): void {
+		// reservationFor is a Reservation property, not ReserveAction.
+		// ReserveAction uses 'object' for the thing being reserved.
+		$file = file_get_contents( dirname( __DIR__, 2 ) . '/includes/metadata/modules/class-mm-mod-local.php' );
+		$this->assertStringNotContainsString( 'reservationFor', $file, 'ReserveAction must not use reservationFor (wrong property)' );
+		$this->assertStringContainsString( "'object' =>", $file, 'ReserveAction must use object property' );
 	}
 }

@@ -24,8 +24,8 @@ class MM_Mod_Links extends MM_Mod_Base {
 		// Register custom cron schedule.
 		add_filter( 'cron_schedules', [ $this, 'add_cron_schedule' ] );
 
-		// Schedule the recurring check if not yet set.
-		add_action( 'wp', [ $this, 'maybe_schedule_cron' ] );
+		// The recurring check is scheduled at activation / plugin update
+		// (mm_activate_single_site) — never on a request hook (rule 9).
 		add_action( 'mm_meta_check_links', MM_Cron_Tracker::wrap( 'mm_meta_check_links', [ $this, 'run_batch_check' ] ) );
 
 		// Extract links on post save.
@@ -69,30 +69,14 @@ class MM_Mod_Links extends MM_Mod_Base {
 		) {$charset};";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		global $wpdb;
+		// CREATE TABLE IF NOT EXISTS is the reliable primary creation method.
+		// dbDelta after it handles schema upgrades (new columns) — it is not
+		// a fallback, it's the upgrade step. dbDelta alone silently fails to
+		// create tables on some MariaDB versions and in test environments.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- DDL, table identifier is prefix-derived, prepare() is not applicable to CREATE TABLE.
+		$wpdb->query( $sql );
 		dbDelta( $sql );
-
-		// dbDelta silently fails on some MySQL/MariaDB versions. Always run a
-		// raw CREATE TABLE IF NOT EXISTS as a fallback — it's idempotent and
-		// avoids information_schema queries that can return stale results inside
-		// WP test suite transactions.
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- DDL fallback; table identifier is prefix-derived, not user input.
-		$wpdb->query( "CREATE TABLE IF NOT EXISTS {$table} (
-			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-			url         TEXT            NOT NULL,
-			url_hash    CHAR(32)        NOT NULL,
-			post_id     BIGINT UNSIGNED NOT NULL DEFAULT 0,
-			anchor_text VARCHAR(500)    NOT NULL DEFAULT '',
-			link_type   ENUM('internal','external') NOT NULL DEFAULT 'external',
-			http_code   SMALLINT UNSIGNED          NOT NULL DEFAULT 0,
-			is_broken   TINYINT(1)                 NOT NULL DEFAULT 0,
-			is_ignored  TINYINT(1)                 NOT NULL DEFAULT 0,
-			last_checked DATETIME                  NULL,
-			created     DATETIME                   NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
-			UNIQUE KEY url_post (url_hash, post_id),
-			KEY is_broken (is_broken),
-			KEY last_checked (last_checked)
-		) {$charset};" );
 		// phpcs:enable
 	}
 
@@ -190,13 +174,6 @@ class MM_Mod_Links extends MM_Mod_Base {
 			'display'  => 'Every 6 Hours',
 		];
 		return $schedules;
-	}
-
-	public function maybe_schedule_cron(): void {
-		$freq = $this->settings->get( 'links.cron_frequency', 'twicedaily' );
-		if ( ! wp_next_scheduled( 'mm_meta_check_links' ) ) {
-			wp_schedule_event( time(), $freq, 'mm_meta_check_links' );
-		}
 	}
 
 	public function run_batch_check(): void {
@@ -439,9 +416,12 @@ class MM_Mod_Links extends MM_Mod_Base {
 	 * Uses a stable ORDER BY ID ASC offset so progress is predictable across
 	 * multiple AJAX or CLI calls.
 	 *
+	 * @param int  $offset     Offset into the stable ID ordering.
+	 * @param int  $batch_size Posts per batch.
+	 * @param bool $force      Re-extract from posts already in the link table.
 	 * @return array{ total: int, scanned: int, skipped: int, new_offset: int, done: bool }
 	 */
-	public function backfill_posts( int $offset = 0, int $batch_size = 20 ): array {
+	public function backfill_posts( int $offset = 0, int $batch_size = 20, bool $force = false ): array {
 		global $wpdb;
 		$table           = self::table_name();
 		$monitored_types = array_keys( $this->settings->get( 'sitemap.post_types', [ 'post' => true, 'page' => true ] ) );
@@ -477,17 +457,20 @@ class MM_Mod_Links extends MM_Mod_Base {
 			return [ 'total' => $total, 'scanned' => 0, 'skipped' => 0, 'new_offset' => $offset, 'done' => true ];
 		}
 
-		// Batch-check which post IDs already have entries — skip those.
+		// Batch-check which post IDs already have entries — skip those unless forced.
 		// $id_ph is a dynamically-built list of %d placeholders for safe use in prepare().
-		$id_ph = implode( ',', array_fill( 0, count( $post_ids ), '%d' ) );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
-		$already = array_map( 'intval', (array) $wpdb->get_col(
-			$wpdb->prepare(
-				"SELECT DISTINCT post_id FROM {$table} WHERE post_id IN ({$id_ph})",
-				...$post_ids
-			)
-		) );
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+		$already = [];
+		if ( ! $force ) {
+			$id_ph = implode( ',', array_fill( 0, count( $post_ids ), '%d' ) );
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+			$already = array_map( 'intval', (array) $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT DISTINCT post_id FROM {$table} WHERE post_id IN ({$id_ph})",
+					...$post_ids
+				)
+			) );
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+		}
 
 		foreach ( $post_ids as $post_id ) {
 			if ( in_array( $post_id, $already, true ) ) {

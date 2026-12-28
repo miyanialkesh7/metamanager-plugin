@@ -321,6 +321,94 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 		MM_Site_Settings::reset_instance();
 	}
 
+	public function test_render_post_sitemap_excludes_noindexed_posts(): void {
+		update_option( MM_META_OPT_SETTINGS, [
+			'sitemap' => [
+				'enabled'            => true,
+				'post_types'         => [ 'post' => true ],
+				'taxonomies'         => [],
+				// Seeded explicitly: intercept_save treats a single-section
+				// option write like a partial form save, and absent bools
+				// become false there.
+				'exclude_noindexed'  => true,
+			],
+		] );
+		MM_Site_Settings::reset_instance();
+		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
+
+		$keep    = $this->factory->post->create( [ 'post_status' => 'publish', 'post_title' => 'Indexed post' ] );
+		$hidden  = $this->factory->post->create( [ 'post_status' => 'publish', 'post_title' => 'Noindexed post' ] );
+		$exclude = $this->factory->post->create( [ 'post_status' => 'publish', 'post_title' => 'Sitemap-excluded post' ] );
+
+		// Same storage shape as the live sites (PHP-serialized by update_post_meta;
+		// the old SQL LIKE '"noindex":true' never matched this format).
+		update_post_meta( $hidden, MM_META_KEY, [ 'noindex' => 'yes' ] );
+		update_post_meta( $exclude, MM_META_KEY, [ 'exclude_sitemap' => true ] );
+
+		$method = new ReflectionMethod( $this->sitemap, 'render_post_sitemap' );
+		$method->setAccessible( true );
+		$xml = $method->invoke( $this->sitemap, 'post' );
+
+		$this->assertStringContainsString( get_permalink( $keep ), $xml, 'indexed post must stay in the sitemap' );
+		$this->assertStringNotContainsString( get_permalink( $hidden ), $xml, 'noindexed post must be excluded' );
+		$this->assertStringNotContainsString( get_permalink( $exclude ), $xml, 'exclude_sitemap post must be excluded' );
+
+		delete_option( MM_META_OPT_SETTINGS );
+		MM_Site_Settings::reset_instance();
+	}
+
+	public function test_legacy_list_post_types_normalize_in_active_types(): void {
+		update_option( MM_META_OPT_SETTINGS, [
+			'_seed'  => 1,
+			'sitemap' => [
+				'enabled'    => true,
+				'post_types' => [ 'post', 'mm_destination' ],
+			],
+		] );
+		MM_Site_Settings::reset_instance();
+		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
+
+		$method = new ReflectionMethod( $this->sitemap, 'get_active_post_types' );
+		$method->setAccessible( true );
+		$result = $method->invoke( $this->sitemap );
+
+		$this->assertContains( 'post', $result );
+		$this->assertContains( 'mm_destination', $result );
+		$this->assertNotContains( 0, $result );
+
+		delete_option( MM_META_OPT_SETTINGS );
+		MM_Site_Settings::reset_instance();
+	}
+
+	public function test_render_index_includes_legacy_stored_types(): void {
+		update_option( MM_META_OPT_SETTINGS, [
+			'_seed'  => 1,
+			'sitemap' => [
+				'enabled'    => true,
+				'post_types' => [ 'post', 'mm_destination' ],
+				'taxonomies' => [],
+			],
+		] );
+		MM_Site_Settings::reset_instance();
+		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
+
+		$this->factory->post->create( [ 'post_status' => 'publish' ] );
+		$this->factory->post->create( [
+			'post_type'   => 'mm_destination',
+			'post_status' => 'publish',
+		] );
+
+		$method = new ReflectionMethod( $this->sitemap, 'render_index' );
+		$method->setAccessible( true );
+		$xml = $method->invoke( $this->sitemap );
+
+		$this->assertStringContainsString( 'sitemap-post-post.xml', $xml );
+		$this->assertStringContainsString( 'sitemap-post-mm_destination.xml', $xml );
+
+		delete_option( MM_META_OPT_SETTINGS );
+		MM_Site_Settings::reset_instance();
+	}
+
 	// ------------------------------------------------------------------
 	// render_post_sitemap()
 	// ------------------------------------------------------------------

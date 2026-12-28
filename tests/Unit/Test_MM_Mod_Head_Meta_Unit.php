@@ -264,6 +264,23 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 		$this->assertSame( 'https://example.com/custom-canonical', $canonical['href'] );
 	}
 
+	public function test_canonical_search_has_none(): void {
+		// Core emits no canonical on search (wp_get_canonical_url returns
+		// false); pointing at get_search_link() while the crawled URL is
+		// /?s=query caused "Google chose different canonical" reports.
+		$this->go_to( '/?s=test' );
+
+		$context = new MM_Page_Context();
+		$data    = $this->empty_data();
+
+		$this->head_meta_module->populate( $data, $context, $this->settings );
+
+		$this->assertNull(
+			$this->find_link_by_rel( $data, 'canonical' ),
+			'search results must not emit a canonical link'
+		);
+	}
+
 	public function test_canonical_taxonomy_archive(): void {
 		$term_id = $this->factory->term->create( [ 'taxonomy' => 'category', 'name' => 'Canonical Cat' ] );
 		$this->go_to( get_term_link( $term_id, 'category' ) );

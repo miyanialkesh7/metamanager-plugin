@@ -7,7 +7,7 @@
  *   wp metamanager compress <id|all>  — queue lossless compression (images + video remux)
  *   wp metamanager embed   <id|all>   — queue metadata embedding: write WP fields back into files
  *   wp metamanager import  <id|all>   — import embedded metadata into WP fields (all supported types)
- *   wp metamanager queue   status     — show live queue statistics
+ *   wp metamanager queue   status     — show live queue statistics (all three queues)
  *   wp metamanager scan               — batch-import + queue daemon jobs for un-synced library
  *   wp metamanager stats              — show compression savings statistics
  *
@@ -58,7 +58,6 @@ class MM_CLI extends \WP_CLI_Command {
 		$target = $args[0] ?? 'all';
 
 		if ( 'all' === strtolower( $target ) ) {
-			// Images + video are compressible; audio and PDF have no compression step.
 			$compressible_mimes = array_merge(
 				[ 'image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'image/tiff' ],
 				MM_Metadata::VIDEO_MIME_TYPES
@@ -85,42 +84,37 @@ class MM_CLI extends \WP_CLI_Command {
 			}
 		}
 
-		$count    = 0;
-		$skipped  = 0;
-		$progress = \WP_CLI\Utils\make_progress_bar( 'Queuing compression', count( $ids ) );
+		$result = MM_Media_Service::compress( $ids, 'cli', $force );
+		\WP_CLI::success( sprintf(
+			'Queued compression for %d file(s). Skipped: %d.',
+			$result['count'],
+			$result['skipped']
+		) );
+	}
 
-		foreach ( $ids as $id ) {
-			$id   = (int) $id;
-			$mime = (string) get_post_mime_type( $id );
-			$file = get_attached_file( $id );
+	// -----------------------------------------------------------------------
+	// generate-webp — retired
+	// -----------------------------------------------------------------------
 
-			if ( ! $file || ! file_exists( $file ) ) {
-				++$skipped;
-				$progress->tick();
-				continue;
-			}
-
-			if ( ! $force && MM_Status::is_compressed( $id, 'full' ) ) {
-				++$skipped;
-				$progress->tick();
-				continue;
-			}
-
-			if ( MM_Metadata::is_video_mime( $mime ) ) {
-				// Video: single lossless remux job.
-				MM_Job_Queue::write_job( 'compression', $id, $file, 'full', [ 'trigger' => 'cli' ] );
-			} else {
-				// Image: queue all registered sizes.
-				$meta = wp_get_attachment_metadata( $id ) ?: [];
-				MM_Job_Queue::enqueue_all_sizes( $id, $meta, 'compression', [ 'trigger' => 'cli' ] );
-			}
-
-			++$count;
-			$progress->tick();
-		}
-
-		$progress->finish();
-		\WP_CLI::success( "Queued compression for {$count} file(s). Skipped: {$skipped}." );
+	/**
+	 * WebP generation runs only from the Media Processing page
+	 * (wp-admin → Metamanager → Media Processing → Generate WebP).
+	 *
+	 * ## OPTIONS
+	 *
+	 * [<id>]
+	 * : Ignored.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp metamanager generate-webp
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 * @subcommand generate-webp
+	 */
+	public function generate_webp( array $args, array $assoc_args ): void {
+		\WP_CLI::error( 'WebP generation is available only from the Media Processing page (wp-admin → Metamanager → Media Processing). Select the images and use Generate WebP.' );
 	}
 
 	// -----------------------------------------------------------------------
@@ -130,9 +124,8 @@ class MM_CLI extends \WP_CLI_Command {
 	/**
 	 * Import embedded metadata into WordPress fields.
 	 *
-	 * Reads embedded tags from the file using ExifTool and populates empty
-	 * WordPress fields.  Works for images (EXIF/IPTC/XMP), video (QuickTime
-	 * atoms, XMP), audio (ID3, Vorbis comments, XMP), and PDF (XMP).
+	 * Queues daemon jobs to read embedded tags from files and populate empty
+	 * WordPress fields. The daemon runs ExifTool and calls import-metadata.php.
 	 * Existing user-set values are never overwritten.
 	 *
 	 * ## OPTIONS
@@ -210,31 +203,108 @@ class MM_CLI extends \WP_CLI_Command {
 	 *
 	 * @param array $args Positional arguments (first: subcommand).
 	 */
-	public function queue( array $args ): void {
+	public function queue( array $args, array $assoc_args = [] ): void {
 		$sub = $args[0] ?? 'status';
 
-		if ( 'status' === $sub ) {
-			$pending = MM_Job_Queue::get_pending_jobs();
-			$comp    = count( $pending['compression'] );
-			$meta    = count( $pending['metadata'] );
-			$total   = $comp + $meta;
+		switch ( $sub ) {
+			case 'status':
+				$pending = MM_Job_Queue::get_pending_jobs();
+				$webp    = count( $pending['webp'] );
+				$comp    = count( $pending['compression'] );
+				$meta    = count( $pending['metadata'] );
+				$total   = $webp + $comp + $meta;
 
-			\WP_CLI\Utils\format_items(
-				'table',
-				[
-					[ 'Type' => 'Compression', 'Pending' => $comp ],
-					[ 'Type' => 'Metadata',    'Pending' => $meta ],
-					[ 'Type' => 'Total',       'Pending' => $total ],
-				],
-				[ 'Type', 'Pending' ]
-			);
+				\WP_CLI\Utils\format_items(
+					'table',
+					[
+						[ 'Type' => 'WebP',        'Pending' => $webp ],
+						[ 'Type' => 'Compression', 'Pending' => $comp ],
+						[ 'Type' => 'Metadata',    'Pending' => $meta ],
+						[ 'Type' => 'Total',       'Pending' => $total ],
+					],
+					[ 'Type', 'Pending' ]
+				);
 
-			$compress_running = MM_Status::compress_daemon_running();
-			$meta_running     = MM_Status::meta_daemon_running();
-			\WP_CLI::line( 'Compress daemon: ' . ( $compress_running ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
-			\WP_CLI::line( 'Metadata daemon: ' . ( $meta_running     ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
-		} else {
-			\WP_CLI::error( "Unknown subcommand: {$sub}. Valid: status" );
+				$compress_running = MM_Status::compress_daemon_running();
+				$meta_running     = MM_Status::meta_daemon_running();
+				$webp_running     = MM_Status::webp_daemon_running();
+				\WP_CLI::line( 'Compress daemon: ' . ( $compress_running ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
+				\WP_CLI::line( 'Metadata daemon: ' . ( $meta_running     ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
+				\WP_CLI::line( 'WebP daemon: '     . ( $webp_running     ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
+				break;
+
+			case 'list':
+				$result = MM_DB::get_jobs( [
+					'search'   => (string) ( $assoc_args['search'] ?? '' ),
+					'status'   => (string) ( $assoc_args['status'] ?? '' ),
+					'orderby'  => (string) ( $assoc_args['orderby'] ?? 'id' ),
+					'order'    => (string) ( $assoc_args['order'] ?? 'DESC' ),
+					'per_page' => (int) ( $assoc_args['per_page'] ?? 20 ),
+					'paged'    => (int) ( $assoc_args['paged'] ?? 1 ),
+				] );
+				$rows = [];
+				foreach ( $result['jobs'] as $job ) {
+					$rows[] = [
+						'ID'          => $job->id,
+						'Type'        => $job->job_type,
+					'Image'       => $job->image_name,
+					'Size'        => $job->size,
+						'Status'      => $job->status,
+						'Submitted'   => $job->submitted_at,
+						'Completed'   => $job->completed_at ?? '',
+						'Before'      => $job->bytes_before ? size_format( (int) $job->bytes_before ) : '',
+						'After'       => $job->bytes_after ? size_format( (int) $job->bytes_after ) : '',
+					];
+				}
+				\WP_CLI\Utils\format_items( 'table', $rows, [ 'ID', 'Type', 'Image', 'Size', 'Status', 'Submitted', 'Completed', 'Before', 'After' ] );
+				\WP_CLI::line( sprintf( 'Showing %d of %d jobs.', count( $rows ), $result['total'] ) );
+				break;
+
+			case 'get':
+				$job_id = (int) ( $args[1] ?? 0 );
+				if ( ! $job_id ) {
+					\WP_CLI::error( 'Usage: wp metamanager queue get <job_id>' );
+				}
+				$job = MM_DB::get_job( $job_id );
+				if ( ! $job ) {
+					\WP_CLI::error( "Job {$job_id} not found." );
+				}
+				\WP_CLI\Utils\format_items( 'table', [ (array) $job ], array_keys( (array) $job ) );
+				break;
+
+			case 'requeue':
+				$job_id = (int) ( $args[1] ?? 0 );
+				if ( ! $job_id ) {
+					\WP_CLI::error( 'Usage: wp metamanager queue requeue <job_id>' );
+				}
+				$job = MM_DB::get_job( $job_id );
+				if ( ! $job ) {
+					\WP_CLI::error( "Job {$job_id} not found." );
+				}
+				if ( 'failed' !== $job->status ) {
+					\WP_CLI::error( "Job {$job_id} is not failed (status: {$job->status}). Only failed jobs can be requeued." );
+				}
+				if ( MM_Job_Queue::requeue( $job_id ) ) {
+					\WP_CLI::success( "Job {$job_id} requeued." );
+				} else {
+					\WP_CLI::error( "Failed to requeue job {$job_id}." );
+				}
+				break;
+
+			case 'clear':
+				if ( ! \WP_CLI\Utils\get_flag_value( $assoc_args, 'yes' ) ) {
+					\WP_CLI::error( 'Add --yes to confirm clearing all job history.' );
+				}
+				global $wpdb;
+				foreach ( [ MM_DB::table_webp(), MM_DB::table_compress(), MM_DB::table_meta() ] as $table ) {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', $table ) );
+				}
+				\WP_CLI::success( 'Job history cleared. Media files are not affected.' );
+				break;
+
+			default:
+				\WP_CLI::error( "Unknown subcommand: {$sub}. Valid: status, list, get, requeue, clear" );
 		}
 	}
 
@@ -281,33 +351,12 @@ class MM_CLI extends \WP_CLI_Command {
 			return;
 		}
 
-		$count    = 0;
-		$progress = \WP_CLI\Utils\make_progress_bar( 'Scanning library', count( $ids ) );
-
-		foreach ( $ids as $id ) {
-			$id   = (int) $id;
-			$mime = (string) get_post_mime_type( $id );
-
-			// Queue an import job so the daemon reads embedded tags and reports
-			// back. The metadata write-back job is triggered by the result handler.
-			MM_Metadata::enqueue_import_job( $id );
-
-			// Queue compression separately — does not depend on metadata import.
-			if ( wp_attachment_is_image( $id ) ) {
-				MM_Job_Queue::enqueue_all_sizes( $id, [], 'compression', [ 'trigger' => 'scan' ] );
-			} elseif ( MM_Metadata::is_video_mime( $mime ) ) {
-				$file = get_attached_file( $id );
-				if ( $file && file_exists( $file ) ) {
-					MM_Job_Queue::write_job( 'compression', $id, $file, 'full', [ 'trigger' => 'scan' ] );
-				}
-			}
-
-			++$count;
-			$progress->tick();
-		}
-
-		$progress->finish();
-		\WP_CLI::success( "Scanned {$count} file(s): queued daemon import jobs. WordPress fields will be populated once the daemon processes each file." );
+		$result = MM_Media_Service::scan( $ids, 'cli' );
+		\WP_CLI::success( sprintf(
+			'Scanned %d file(s): queued daemon import jobs. Skipped: %d. WordPress fields will be populated once the daemon processes each file.',
+			$result['count'],
+			$result['skipped']
+		) );
 	}
 
 	// -----------------------------------------------------------------------
@@ -329,18 +378,23 @@ class MM_CLI extends \WP_CLI_Command {
 	 * [--force]
 	 * : Re-queue even if the file already has a completed metadata job.
 	 *
+	 * [--subtype=<subtype>]
+	 * : Job subtype label (provenance, copyright, geocode, edit, import). Default: auto-detected.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp metamanager embed 42
 	 *     wp metamanager embed all
 	 *     wp metamanager embed all --force
+	 *     wp metamanager embed all --subtype=copyright
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Named arguments.
 	 */
 	public function embed( array $args, array $assoc_args = [] ): void {
-		$force  = isset( $assoc_args['force'] );
-		$target = $args[0] ?? 'all';
+		$force   = isset( $assoc_args['force'] );
+		$subtype = sanitize_key( $assoc_args['subtype'] ?? '' );
+		$target  = $args[0] ?? 'all';
 
 		if ( 'all' === strtolower( $target ) ) {
 			$supported_mimes = array_merge(
@@ -372,46 +426,20 @@ class MM_CLI extends \WP_CLI_Command {
 			}
 		}
 
-		$done_ids = $force ? [] : MM_DB::get_ids_with_completed_job( 'metadata' );
-
-		$count    = 0;
-		$skipped  = 0;
-		$progress = \WP_CLI\Utils\make_progress_bar( 'Queuing embed jobs', count( $ids ) );
-
-		foreach ( $ids as $id ) {
-			$id   = (int) $id;
-			$mime = (string) get_post_mime_type( $id );
-
-			if ( ! $force && in_array( $id, $done_ids, true ) ) {
-				++$skipped;
-				$progress->tick();
-				continue;
-			}
-
-			if ( wp_attachment_is_image( $id ) ) {
-				MM_Job_Queue::enqueue_all_sizes( $id, [], 'metadata', [ 'trigger' => 'cli' ] );
-				++$count;
-			} elseif ( MM_Metadata::is_av_mime( $mime ) || MM_Metadata::is_pdf_mime( $mime ) ) {
-				if ( MM_Metadata::can_write_meta( $mime ) ) {
-					$file = get_attached_file( $id );
-					if ( $file && file_exists( $file ) ) {
-						MM_Job_Queue::write_job( 'metadata', $id, $file, 'full', [ 'trigger' => 'cli' ] );
-						++$count;
-					} else {
-						++$skipped;
-					}
-				} else {
-					++$skipped;
-				}
-			} else {
-				++$skipped;
-			}
-
-			$progress->tick();
+		// Skip already-embedded unless --force.
+		if ( ! $force ) {
+			$done_ids = MM_DB::get_ids_with_completed_job( 'metadata' );
+			$ids      = array_values( array_filter( array_map( 'intval', $ids ), function( $id ) use ( $done_ids ) {
+				return ! in_array( $id, $done_ids, true ) || ! MM_DB::has_any_completed_metadata( $id );
+			} ) );
 		}
 
-		$progress->finish();
-		\WP_CLI::success( "Queued embed jobs for {$count} file(s). Skipped: {$skipped}." );
+		$result = MM_Media_Service::embed_metadata( $ids, 'cli', [], $subtype );
+		\WP_CLI::success( sprintf(
+			'Queued embed jobs for %d file(s). Skipped: %d.',
+			$result['count'],
+			$result['skipped']
+		) );
 	}
 
 	// -----------------------------------------------------------------------
@@ -447,6 +475,408 @@ class MM_CLI extends \WP_CLI_Command {
 			],
 			[ 'Metric', 'Value' ]
 		);
+	}
+
+	// -----------------------------------------------------------------------
+	// set-licensing
+	// -----------------------------------------------------------------------
+
+	/**
+	 * Set attribution and licensing metadata on images.
+	 *
+	 * Mirrors the "Set Image Licensing" bulk action. All five fields are
+	 * an all-or-nothing group for Google Image Metadata validation.
+	 * Values are specified by the caller — nothing is auto-derived.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <ids>
+	 * : Comma-separated attachment IDs, or "all" for every image in the library.
+	 *
+	 * [--license=<url>]
+	 * : License URL (maps to schema license).
+	 *
+	 * [--credit=<text>]
+	 * : Credit text / photographer name (maps to schema creditText).
+	 *
+	 * [--acquire=<url>]
+	 * : Acquire-license page URL (maps to schema acquireLicensePage).
+	 *
+	 * [--creator=<text>]
+	 * : Creator / photographer name (maps to schema creator).
+	 *
+	 * [--copyright=<text>]
+	 * : Copyright notice (maps to schema copyrightNotice).
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp metamanager set-licensing 42,43 --license=https://creativecommons.org/licenses/by/4.0/ --credit="Jane Photographer" --acquire=https://example.com/contact/ --creator="Jane Photographer" --copyright="© 2025 Jane Photographer"
+	 *     wp metamanager set-licensing all --license=https://example.com/terms/ --credit="Acme Studio" --creator="Acme Studio" --copyright="© 2025 Acme Studio"
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 * @subcommand set-licensing
+	 */
+	public function set_licensing( array $args, array $assoc_args ): void {
+		$license   = (string) ( $assoc_args['license'] ?? '' );
+		$credit    = (string) ( $assoc_args['credit'] ?? '' );
+		$acquire   = (string) ( $assoc_args['acquire'] ?? '' );
+		$creator   = (string) ( $assoc_args['creator'] ?? '' );
+		$copyright = (string) ( $assoc_args['copyright'] ?? '' );
+
+		$target = $args[0] ?? '';
+		if ( 'all' === strtolower( $target ) ) {
+			$ids = get_posts( [
+				'post_type'      => 'attachment',
+				'post_mime_type' => 'image',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+			] );
+		} else {
+			$ids = array_filter( array_map( 'intval', explode( ',', $target ) ) );
+		}
+
+		if ( empty( $ids ) ) {
+			\WP_CLI::error( 'No matching images found.' );
+		}
+
+		$result = MM_Media_Service::set_licensing( $ids, [
+			'creator'   => $creator,
+			'credit'    => $credit,
+			'copyright' => $copyright,
+			'license'   => $license,
+			'acquire'   => $acquire,
+		], 'cli' );
+
+		if ( ! empty( $result['errors'] ) ) {
+			\WP_CLI::error( implode( ' ', $result['errors'] ) );
+		}
+
+		\WP_CLI::success( sprintf( 'Attribution applied to %d images. Metadata sync jobs queued.', $result['count'] ) );
+	}
+
+	// -----------------------------------------------------------------------
+	// geocode — reverse-geocode GPS to address fields
+	// -----------------------------------------------------------------------
+
+	/**
+	 * Reverse-geocode GPS coordinates to address fields on images.
+	 *
+	 * Only populates empty fields — never overwrites existing values.
+	 * Uses the Google Maps API key from the business profile.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <ids>
+	 * : Comma-separated attachment IDs, or "all" for every image in the library.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp metamanager geocode 42,43
+	 *     wp metamanager geocode all
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments (unused).
+	 * @subcommand geocode
+	 */
+	public function geocode( array $args, array $assoc_args ): void {
+		$biz = MM_Site_Settings::get_instance()->all_business();
+		$key = (string) ( $biz['google_maps_api_key'] ?? '' );
+		if ( '' === $key ) {
+			\WP_CLI::error( 'No Google Maps API key set in business profile.' );
+		}
+
+		$target = $args[0] ?? '';
+		if ( 'all' === strtolower( $target ) ) {
+			$ids = get_posts( [
+				'post_type'      => 'attachment',
+				'post_mime_type' => 'image',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+			] );
+		} else {
+			$ids = array_filter( array_map( 'intval', explode( ',', $target ) ) );
+		}
+		if ( empty( $ids ) ) {
+			\WP_CLI::error( 'No matching images found.' );
+		}
+
+		$result = MM_Media_Service::geocode( $ids, 'cli' );
+		if ( ! empty( $result['errors'] ) ) {
+			\WP_CLI::warning( implode( ' ', $result['errors'] ) );
+		}
+		\WP_CLI::success( sprintf( 'Geocoded %d images (%d skipped).', $result['count'], $result['skipped'] ) );
+	}
+
+	// -----------------------------------------------------------------------
+	// meta — per-object metadata fields
+	// -----------------------------------------------------------------------
+
+	/**
+	 * Get or set metadata fields on attachments (Creator, Copyright, Owner, Headline, etc.).
+	 *
+	 * Mirrors the Batch Metadata page and per-image attachment editor fields.
+	 * Only the provided fields are updated; blanks are skipped. Queue the
+	 * daemon embed afterward with `wp metamanager embed <id>` to write fields
+	 * back into the file.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <get|set|history>
+	 * : Subcommand: get, set, or history.
+	 *
+	 * [<ids>]
+	 * : For get/history: attachment ID. For set: comma-separated IDs or "all".
+	 *
+	 * [--creator=<text>]
+	 * [--copyright=<text>]
+	 * [--owner=<text>]
+	 * [--headline=<text>]
+	 * [--credit=<text>]
+	 * [--keywords=<text>]
+	 * [--date=<YYYY-MM-DD>]
+	 * [--city=<text>]
+	 * [--state=<text>]
+	 * [--country=<text>]
+	 * [--rating=<0-5>]
+	 * : For set: field value(s) to set.
+	 *
+	 * [--limit=<n>]
+	 * : For history: number of entries (default 10).
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp metamanager meta get 42
+	 *     wp metamanager meta set 42,43 --creator="Jane Doe" --copyright="2026 Acme"
+	 *     wp metamanager meta set all --keywords="landscape; sunset"
+	 *     wp metamanager meta history 42
+	 *
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Named arguments.
+	 */
+	public function meta( array $args, array $assoc_args ): void {
+		$sub = $args[0] ?? '';
+		switch ( $sub ) {
+			case 'set':
+				$this->meta_set( array_slice( $args, 1 ), $assoc_args );
+				break;
+			case 'get':
+				$this->meta_get( array_slice( $args, 1 ) );
+				break;
+			case 'history':
+				$this->meta_history( array_slice( $args, 1 ), $assoc_args );
+				break;
+			default:
+				\WP_CLI::error( "Unknown subcommand: {$sub}. Valid: get, set, history" );
+		}
+	}
+
+	/**
+	 * Set metadata fields on attachments.
+	 *
+	 * @param array $args       Positional arguments (ids).
+	 * @param array $assoc_args Named arguments (field values).
+	 */
+	private function meta_set( array $args, array $assoc_args ): void {
+		$field_map = [
+			'creator'   => MM_Metadata::META_CREATOR,
+			'copyright' => MM_Metadata::META_COPYRIGHT,
+			'owner'     => MM_Metadata::META_OWNER,
+			'headline'  => MM_Metadata::META_HEADLINE,
+			'credit'    => MM_Metadata::META_CREDIT,
+			'keywords'  => MM_Metadata::META_KEYWORDS,
+			'date'      => MM_Metadata::META_DATE,
+			'city'      => MM_Metadata::META_CITY,
+			'state'     => MM_Metadata::META_STATE,
+			'country'   => MM_Metadata::META_COUNTRY,
+			'rating'    => MM_Metadata::META_RATING,
+		];
+
+		$updates = [];
+		foreach ( $field_map as $cli_key => $meta_key ) {
+			if ( isset( $assoc_args[ $cli_key ] ) && '' !== $assoc_args[ $cli_key ] ) {
+				$updates[ $meta_key ] = (string) $assoc_args[ $cli_key ];
+			}
+		}
+		if ( empty( $updates ) ) {
+			\WP_CLI::error( 'Provide at least one field (e.g. --creator, --copyright, --headline, ...).' );
+		}
+
+		$target = $args[0] ?? '';
+		if ( 'all' === strtolower( $target ) ) {
+			$ids = get_posts( [
+				'post_type'      => 'attachment',
+				'post_mime_type' => 'image',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+			] );
+		} else {
+			$ids = array_filter( array_map( 'intval', explode( ',', $target ) ) );
+		}
+		if ( empty( $ids ) ) {
+			\WP_CLI::error( 'No matching attachments found.' );
+		}
+
+		$count = 0;
+		foreach ( $ids as $id ) {
+			foreach ( $updates as $meta_key => $value ) {
+				update_post_meta( $id, $meta_key, $value );
+			}
+			++$count;
+		}
+		\WP_CLI::success( sprintf( 'Metadata applied to %d attachments.', $count ) );
+	}
+
+	/**
+	 * Read all Metamanager metadata fields for one attachment.
+	 *
+	 * @param array $args Positional arguments (id).
+	 */
+	private function meta_get( array $args ): void {
+		$id = (int) ( $args[0] ?? 0 );
+		if ( ! $id ) {
+			\WP_CLI::error( 'Usage: wp metamanager meta get <attachment_id>' );
+		}
+		if ( ! get_post( $id ) || 'attachment' !== get_post_type( $id ) ) {
+			\WP_CLI::error( "Attachment {$id} not found." );
+		}
+
+		$meta_keys = [
+			'Creator'          => MM_Metadata::META_CREATOR,
+			'Copyright'        => MM_Metadata::META_COPYRIGHT,
+			'Owner'            => MM_Metadata::META_OWNER,
+			'Headline'         => MM_Metadata::META_HEADLINE,
+			'Credit'           => MM_Metadata::META_CREDIT,
+			'Keywords'         => MM_Metadata::META_KEYWORDS,
+			'Date'             => MM_Metadata::META_DATE,
+			'City'             => MM_Metadata::META_CITY,
+			'State'            => MM_Metadata::META_STATE,
+			'Country'          => MM_Metadata::META_COUNTRY,
+			'Rating'           => MM_Metadata::META_RATING,
+			'License'          => MM_Metadata::META_LICENSE,
+			'AcquireLicense'   => MM_Metadata::META_ACQUIRE_LICENSE_PAGE,
+			'GPS Latitude'     => MM_Metadata::META_GPS_LAT,
+			'GPS Longitude'    => MM_Metadata::META_GPS_LON,
+		];
+
+		$rows = [];
+		foreach ( $meta_keys as $label => $key ) {
+			$rows[] = [ 'Field' => $label, 'Value' => (string) get_post_meta( $id, $key, true ) ];
+		}
+		\WP_CLI\Utils\format_items( 'table', $rows, [ 'Field', 'Value' ] );
+	}
+
+	/**
+	 * Show metadata version history for an attachment.
+	 *
+	 * @param array $args       Positional arguments (id).
+	 * @param array $assoc_args Named arguments (limit).
+	 */
+	private function meta_history( array $args, array $assoc_args ): void {
+		$id = (int) ( $args[0] ?? 0 );
+		if ( ! $id ) {
+			\WP_CLI::error( 'Usage: wp metamanager meta history <attachment_id>' );
+		}
+		if ( ! class_exists( 'MM_Metadata_History' ) ) {
+			\WP_CLI::error( 'MM_Metadata_History is not available.' );
+		}
+
+		$limit = (int) ( $assoc_args['limit'] ?? 10 );
+		$rows  = MM_Metadata_History::get_history( $id );
+		if ( empty( $rows ) ) {
+			\WP_CLI::line( 'No history entries found.' );
+			return;
+		}
+		$rows = array_slice( $rows, 0, $limit );
+
+		$items = [];
+		foreach ( $rows as $row ) {
+			$items[] = [
+				'Version'      => $row['version'],
+				'Created'      => $row['created_at'],
+				'Source'       => $row['change_source'],
+				'Meta values'  => wp_json_encode( $row['meta_values'] ),
+			];
+		}
+		\WP_CLI\Utils\format_items( 'table', $items, [ 'Version', 'Created', 'Source', 'Meta values' ] );
+	}
+
+	// -----------------------------------------------------------------------
+	// attachment — per-attachment status
+	// -----------------------------------------------------------------------
+
+	/**
+	 * Show compression and metadata-sync status for one attachment.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <id>
+	 * : Attachment ID.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp metamanager attachment 42
+	 *
+	 * @param array $args Positional arguments.
+	 */
+	public function attachment( array $args ): void {
+		$id = (int) ( $args[0] ?? 0 );
+		if ( ! $id ) {
+			\WP_CLI::error( 'Usage: wp metamanager attachment <attachment_id>' );
+		}
+		if ( ! get_post( $id ) || 'attachment' !== get_post_type( $id ) ) {
+			\WP_CLI::error( "Attachment {$id} not found." );
+		}
+
+		$mime       = (string) get_post_mime_type( $id );
+		$compressed = MM_DB::has_completed_compression( $id, 'full' );
+		$synced     = MM_DB::has_any_completed_metadata( $id );
+		$pending    = MM_DB::get_pending_job_types( $id );
+
+		$rows = [
+			[ 'Field' => 'ID',              'Value' => $id ],
+			[ 'Field' => 'File',            'Value' => (string) get_attached_file( $id ) ],
+			[ 'Field' => 'MIME',            'Value' => $mime ],
+			[ 'Field' => 'Compressed',      'Value' => $compressed ? 'yes' : 'no' ],
+			[ 'Field' => 'Meta synced',     'Value' => $synced ? 'yes' : 'no' ],
+			[ 'Field' => 'Pending jobs',    'Value' => $pending ? implode( ', ', $pending ) : 'none' ],
+		];
+		\WP_CLI\Utils\format_items( 'table', $rows, [ 'Field', 'Value' ] );
+	}
+
+	// -----------------------------------------------------------------------
+	// status — full system status
+	// -----------------------------------------------------------------------
+
+	/**
+	 * Output the full Metamanager status JSON (daemons, tools, queues, cron).
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : Output format: table or json (default json).
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp metamanager status
+	 *     wp metamanager status --format=table
+	 *
+	 * @param array $args       Positional arguments (unused).
+	 * @param array $assoc_args Named arguments.
+	 */
+	public function status( array $args, array $assoc_args ): void {
+		$format = (string) ( $assoc_args['format'] ?? 'json' );
+		$status = MM_Status::system_status();
+
+		if ( 'table' === $format ) {
+			$rows = [];
+			foreach ( $status as $key => $value ) {
+				$rows[] = [ 'Key' => $key, 'Value' => is_scalar( $value ) ? (string) $value : json_encode( $value ) ];
+			}
+			\WP_CLI\Utils\format_items( 'table', $rows, [ 'Key', 'Value' ] );
+		} else {
+			\WP_CLI::line( json_encode( $status, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+		}
 	}
 }
 

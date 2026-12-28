@@ -150,8 +150,8 @@ unset($public_taxs['post_format']);
 
 	<h2>HTML Sitemap</h2>
 	<?php
-	$html_s    = $s->get( 'sitemap.html_sitemap', [] );
-	$html_pts  = (array) ( $html_s['post_types'] ?? [ 'page', 'post' ] );
+	$html_s    = (array) $s->get( 'sitemap.html_sitemap', [] );
+	$html_pts  = MM_Mod_Html_Sitemap::effective_post_types( $html_s );
 	$html_taxs = (array) ( $html_s['taxonomies'] ?? [] );
 	?>
 	<table class="form-table gcm-form-table">

@@ -7,6 +7,17 @@ defined( 'ABSPATH' ) || exit;
 $b   = $settings->get_business();
 $opt = MM_META_OPT_BUSINESS;
 
+// Verify the last save actually landed: compare the stored option against
+// the fingerprint the sanitizer left. A mismatch means the write failed and
+// "Settings saved." would be a false positive.
+$save_fp = get_transient( 'mm_business_save_fingerprint' );
+if ( false !== $save_fp && isset( $_GET['settings-updated'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	delete_transient( 'mm_business_save_fingerprint' );
+	if ( $save_fp !== md5( wp_json_encode( (array) get_option( MM_META_OPT_BUSINESS, [] ) ) ) ) {
+		echo '<div class="notice notice-error"><p><strong>Verification failed:</strong> the Business Profile settings were NOT written to the database — your changes were not saved. Retry the save; if this keeps happening, check the database.</p></div>';
+	}
+}
+
 $business_types = MM_Mod_Local::get_business_types();
 
 // Opening hours skeleton (7 rows if none saved)
@@ -20,7 +31,13 @@ $hour_defaults = [
 	['days'=>['Saturday'],'open'=>'','close'=>'','closed'=>true],
 	['days'=>['Sunday'],'open'=>'','close'=>'','closed'=>true],
 ];
-if ( empty($hours) ) { $hours = $hour_defaults; }
+// Skeleton only when hours were never saved. An explicitly cleared table
+// (hours stored as an empty array) must reload as an empty table — the save
+// worked; reskeletoning made the edit look lost.
+$raw_business = get_option( MM_META_OPT_BUSINESS, null );
+if ( ! is_array( $raw_business ) || ! isset( $raw_business['hours'] ) || ! is_array( $raw_business['hours'] ) ) {
+	$hours = $hour_defaults;
+}
 ?>
 
 <div class="mm-meta-panel" id="page-business">
@@ -175,11 +192,15 @@ if ( empty($hours) ) { $hours = $hour_defaults; }
 					<input type="radio" name="<?php echo esc_attr($opt); ?>[location_type]" value="brick_and_mortar" <?php checked( ($b['location_type']??'brick_and_mortar') === 'brick_and_mortar' ); ?>>
 					<strong>Brick &amp; Mortar</strong> — customers visit this address
 				</label>
-				<label style="display:block;">
+				<label style="display:block;margin-bottom:6px;">
 					<input type="radio" name="<?php echo esc_attr($opt); ?>[location_type]" value="service_area" <?php checked( ($b['location_type']??'') === 'service_area' ); ?>>
 					<strong>Service Area</strong> — we come to you (mailing address only)
 				</label>
-				<p class="description">Controls how the address is presented. Service area businesses show the address as mailing-only with no map link. Brick &amp; mortar locations show the full address with map and directions.</p>
+				<label style="display:block;">
+					<input type="radio" name="<?php echo esc_attr($opt); ?>[location_type]" value="none" <?php checked( ($b['location_type']??'') === 'none' ); ?>>
+					<strong>No Location</strong> — online-only business or publication (no address shown)
+				</label>
+				<p class="description">Controls how the address is presented. Service area businesses show the address as mailing-only with no map link. Brick &amp; mortar locations show the full address with map and directions. No Location hides address, map, service areas, and hours entirely.</p>
 			</td>
 		</tr>
 		<tr>
@@ -206,8 +227,55 @@ if ( empty($hours) ) { $hours = $hour_defaults; }
 			</td>
 		</tr>
 		<tr>
-			<th><label>Contact Page Actions</label></th>
+			<th><label>Contact Form</label></th>
 			<td>
+				<label style="display:block;margin-bottom:8px;">
+					<input type="checkbox" name="<?php echo esc_attr($opt); ?>[contact_form_enabled]" value="1" <?php checked( ! empty( $b['contact_form_enabled'] ?? true ) ); ?>>
+					<strong>Enable contact form on the Contact page</strong>
+				</label>
+
+				<table style="margin:8px 0 12px 0;">
+					<tr>
+						<td style="padding:2px 8px 2px 0;white-space:nowrap;"><label>Delivery Email</label></td>
+						<td>
+							<p class="description" style="margin:0;">Uses the business email above (<?php echo esc_html( $b['email'] ?: 'not set' ); ?>). <?php esc_html_e( 'Set the business email field to change where submissions are delivered.', 'metamanager' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<td style="padding:2px 8px 2px 0;white-space:nowrap;"><label for="gcm_cf_subject_prefix">Subject Prefix</label></td>
+						<td><input type="text" id="gcm_cf_subject_prefix" name="<?php echo esc_attr($opt); ?>[contact_form_subject_prefix]" value="<?php echo esc_attr( $b['contact_form_subject_prefix'] ?? '' ); ?>" class="regular-text" placeholder="<?php echo esc_attr( get_bloginfo('name') ); ?>"></td>
+					</tr>
+					<tr>
+						<td style="padding:2px 8px 2px 0;white-space:nowrap;"><label for="gcm_cf_submit_text">Submit Text</label></td>
+						<td><input type="text" id="gcm_cf_submit_text" name="<?php echo esc_attr($opt); ?>[contact_form_submit_text]" value="<?php echo esc_attr( $b['contact_form_submit_text'] ?? 'Submit' ); ?>" class="regular-text"></td>
+					</tr>
+					<tr>
+						<td style="padding:2px 8px 2px 0;white-space:nowrap;"><label for="gcm_cf_tos_page">Terms of Service Page</label></td>
+						<td>
+							<?php wp_dropdown_pages( [
+								'name'              => esc_attr( $opt ) . '[contact_form_tos_page_id]',
+								'id'                => 'gcm_cf_tos_page',
+								'selected'          => (int) ( $b['contact_form_tos_page_id'] ?? 0 ),
+								'show_option_none'  => '— Select Page —',
+								'option_none_value' => 0,
+							] ); ?>
+							<p class="description" style="margin:2px 0 0;">Linked from the form agreement checkbox. Privacy Policy uses WordPress core settings.</p>
+						</td>
+					</tr>
+					<tr>
+						<td style="padding:2px 8px 2px 0;white-space:nowrap;"><label for="gcm_cf_rc_site">reCAPTCHA Site Key</label></td>
+						<td><input type="text" id="gcm_cf_rc_site" name="<?php echo esc_attr($opt); ?>[contact_form_recaptcha_site]" value="<?php echo esc_attr( $b['contact_form_recaptcha_site'] ?? '' ); ?>" class="regular-text" placeholder="6L..."></td>
+					</tr>
+					<tr>
+						<td style="padding:2px 8px 2px 0;white-space:nowrap;"><label for="gcm_cf_rc_secret">reCAPTCHA Secret Key</label></td>
+						<td>
+							<input type="password" id="gcm_cf_rc_secret" name="<?php echo esc_attr($opt); ?>[contact_form_recaptcha_secret]" value="<?php echo esc_attr( $b['contact_form_recaptcha_secret'] ?? '' ); ?>" class="regular-text" placeholder="6L...">
+							<p class="description" style="margin:2px 0 0;">v2 Invisible. From <a href="https://www.google.com/recaptcha" target="_blank" rel="noopener">Google reCAPTCHA</a>.</p>
+						</td>
+					</tr>
+				</table>
+
+				<p class="description" style="margin-bottom:4px;"><strong>Display buttons on Contact page:</strong></p>
 				<label style="display:block;margin-bottom:4px;">
 					<input type="checkbox" name="<?php echo esc_attr($opt); ?>[show_phone]" value="1" <?php checked( ! empty( $b['show_phone'] ?? true ) ); ?>>
 					Show phone / click-to-call button
@@ -232,7 +300,6 @@ if ( empty($hours) ) { $hours = $hour_defaults; }
 					<input type="checkbox" name="<?php echo esc_attr($opt); ?>[show_csv]" value="1" <?php checked( ! empty( $b['show_csv'] ?? true ) ); ?>>
 					Show CSV contact download button
 				</label>
-				<p class="description">Choose which action buttons appear on the Contact page template.</p>
 			</td>
 		</tr>
 		<tr>

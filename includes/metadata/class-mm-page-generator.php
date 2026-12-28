@@ -13,6 +13,14 @@ defined( 'ABSPATH' ) || exit;
 
 class MM_Page_Generator {
 
+	/** Guard flag to prevent save_meta recursion during page regeneration. */
+	private static bool $regenerating = false;
+
+	/** Check if page generator is currently regenerating (for save_meta guard). */
+	public static function is_regenerating(): bool {
+		return self::$regenerating;
+	}
+
 	/**
 	 * Register hooks.
 	 */
@@ -49,35 +57,95 @@ class MM_Page_Generator {
 	}
 
 	/**
+	 * Create the auto-pages that are missing, never duplicating an existing one.
+	 *
+	 * A page already owning the slug or path (any status except trash) counts
+	 * as existing and is left untouched — its content is never modified. A
+	 * missing dynamic-template meta is retrofitted (the page would otherwise
+	 * render a stale stored snapshot instead of the live template). A trashed
+	 * page frees the slot, so a removed page is regenerated on the next
+	 * activation, plugin update, or admin action.
+	 *
+	 * @param string|null $template Single template slug (mm-about, mm-contact,
+	 *                              mm-calendar) or null for all three.
+	 * @return array<string,int> Map of template slug => page ID (created or found).
+	 */
+	public static function ensure_pages( ?string $template = null ): array {
+		$auto_pages = [
+			'mm-about'    => [ 'title' => 'About Us',  'slug' => 'about' ],
+			'mm-contact'  => [ 'title' => 'Contact',   'slug' => 'contact' ],
+			'mm-calendar' => [ 'title' => 'Calendar',  'slug' => 'calendar' ],
+		];
+		if ( null !== $template ) {
+			if ( ! isset( $auto_pages[ $template ] ) ) {
+				return [];
+			}
+			$auto_pages = [ $template => $auto_pages[ $template ] ];
+		}
+
+		$result = [];
+		foreach ( $auto_pages as $tpl => $cfg ) {
+			$existing = get_posts( [
+				'post_type'   => 'page',
+				'meta_key'    => '_wp_page_template',
+				'meta_value'  => $tpl,
+				'numberposts' => 1,
+				'post_status' => 'publish',
+			] );
+			if ( ! empty( $existing ) ) {
+				$result[ $tpl ] = (int) $existing[0]->ID;
+				continue;
+			}
+			$existing_slug = get_posts( [
+				'post_type'   => 'page',
+				'name'        => $cfg['slug'],
+				'post_status' => 'any',
+				'numberposts' => 1,
+			] );
+			if ( ! empty( $existing_slug ) ) {
+				$result[ $tpl ] = (int) $existing_slug[0]->ID;
+				self::retrofit_template( $result[ $tpl ], $tpl );
+				continue;
+			}
+			if ( $page_by_path = get_page_by_path( $cfg['slug'], OBJECT, 'page' ) ) {
+				$result[ $tpl ] = (int) $page_by_path->ID;
+				self::retrofit_template( $result[ $tpl ], $tpl );
+				continue;
+			}
+			$page_id = wp_insert_post( [
+				'post_type'    => 'page',
+				'post_title'   => $cfg['title'],
+				'post_name'    => $cfg['slug'],
+				'post_content' => '',
+				'post_status'  => 'publish',
+			] );
+			if ( is_int( $page_id ) && $page_id > 0 ) {
+				update_post_meta( $page_id, '_wp_page_template', $tpl );
+				$result[ $tpl ] = $page_id;
+			}
+		}
+		return $result;
+	}
+
+	/**
 	 * Regenerate a specific page by template slug.
 	 */
 	public static function regenerate_page( string $template ): void {
 		$page_id = self::find_page_by_template( $template );
 		if ( ! $page_id ) {
+			// Self-heal: adopt the slug-owned auto-page and retrofit its
+			// missing template meta — otherwise it keeps rendering the stale
+			// stored snapshot and settings changes never reach the page.
+			$page_id = self::adopt_page_by_slug( $template );
+		}
+		if ( ! $page_id ) {
 			return;
 		}
 
-		$html = self::generate_content( $template );
-		if ( null === $html ) {
-			return;
-		}
-
-		// Temporarily remove this hook to prevent infinite loop on wp_update_post.
-		remove_action( 'save_post', [ 'MM_Schema_Post_Types', 'save_meta' ], 10 );
-
-		// Preserve page template — wp_update_post resets _wp_page_template to 'default'.
-		$saved_template = get_page_template_slug( $page_id );
-
-		wp_update_post( [
-			'ID'           => $page_id,
-			'post_content' => $html,
-		] );
-
-		if ( $saved_template ) {
-			update_post_meta( $page_id, '_wp_page_template', $saved_template );
-		}
-
-		add_action( 'save_post', [ 'MM_Schema_Post_Types', 'save_meta' ], 10, 2 );
+		// Templates render dynamically from settings (page-mm-contact.php etc.).
+		// post_content is never displayed — writing it is dead weight (rule 18:
+		// no wasted work that creates false confidence).
+		// Only noindex needs updating on regeneration.
 
 		// Apply noindex if the templates setting says so.
 		$settings = MM_Site_Settings::get_instance();
@@ -105,52 +173,6 @@ class MM_Page_Generator {
 	// Content generation
 	// -------------------------------------------------------------------------
 
-	/**
-	 * Generate HTML content for a given template.
-	 *
-	 * @param string $template Template slug (mm-about, mm-contact, mm-calendar).
-	 * @return string|null Generated HTML, or null if generation not possible.
-	 */
-	private static function generate_content( string $template ): ?string {
-		$settings = MM_Site_Settings::get_instance();
-
-		switch ( $template ) {
-			case 'mm-about':
-				return self::generate_about( $settings );
-			case 'mm-contact':
-				return self::generate_contact( $settings );
-			case 'mm-calendar':
-				return self::generate_calendar_content();
-			default:
-				return null;
-		}
-	}
-
-	/**
-	 * Generate About page content from business profile.
-	 */
-	private static function generate_about( MM_Site_Settings $settings ): string {
-		$module = new MM_Mod_Business_Contact( $settings );
-		return $module->render_about_page();
-	}
-
-	/**
-	 * Generate Contact page content from business profile.
-	 */
-	private static function generate_contact( MM_Site_Settings $settings ): string {
-		$module = new MM_Mod_Business_Contact( $settings );
-		return $module->render_contact_page();
-	}
-
-	/**
-	 * Generate Calendar page content from Event posts.
-	 */
-	private static function generate_calendar_content(): string {
-		$settings = MM_Site_Settings::get_instance();
-		$module   = new MM_Mod_Business_Contact( $settings );
-		return $module->render_calendar();
-	}
-
 	// -------------------------------------------------------------------------
 	// Page lookup
 	// -------------------------------------------------------------------------
@@ -161,6 +183,69 @@ class MM_Page_Generator {
 	 * @param string $template Template slug (mm-about, mm-contact, mm-calendar).
 	 * @return int|null Page ID, or null if not found.
 	 */
+	/**
+	 * Set the dynamic template meta on an adopted auto-page when missing.
+	 * Pages that predate the dynamic templates (or were found by slug in
+	 * ensure_pages) have no _wp_page_template and render a stale stored
+	 * snapshot instead of the live settings-driven template.
+	 */
+	private static function retrofit_template( int $page_id, string $template ): void {
+		$existing = (string) get_post_meta( $page_id, '_wp_page_template', true );
+		if ( '' !== $existing && 'default' !== $existing ) {
+			return; // already assigned — possibly a deliberate custom template.
+		}
+		if ( ! self::is_generator_snapshot( $page_id, $template ) ) {
+			return; // bare or hand-built page — never hijack it.
+		}
+		update_post_meta( $page_id, '_wp_page_template', $template );
+	}
+
+	/**
+	 * True when the page content is this generator's own stored snapshot
+	 * (the pre-dynamic-template output). Only such pages are eligible for
+	 * template adoption; bare or hand-built pages keep their slug ownership
+	 * without being converted.
+	 */
+	private static function is_generator_snapshot( int $page_id, string $template ): bool {
+		$content = (string) get_post_field( 'post_content', $page_id );
+		if ( '' === trim( $content ) ) {
+			return false;
+		}
+		$markers = [
+			'mm-about'    => 'gcm-about-page',
+			'mm-contact'  => 'gcm-contact-page',
+			'mm-calendar' => 'gcm-calendar',
+		];
+		$marker = $markers[ $template ] ?? '';
+		return '' !== $marker && str_contains( $content, $marker );
+	}
+
+	/**
+	 * Find the auto-page by slug when the template meta is missing, and
+	 * retrofit it. Returns null when no slug-owned page exists.
+	 */
+	private static function adopt_page_by_slug( string $template ): ?int {
+		$slugs = [ 'mm-about' => 'about', 'mm-contact' => 'contact', 'mm-calendar' => 'calendar' ];
+		if ( ! isset( $slugs[ $template ] ) ) {
+			return null;
+		}
+		$pages = get_posts( [
+			'post_type'   => 'page',
+			'name'        => $slugs[ $template ],
+			'post_status' => 'any',
+			'numberposts' => 1,
+		] );
+		if ( empty( $pages ) ) {
+			return null;
+		}
+		$page_id = (int) $pages[0]->ID;
+		self::retrofit_template( $page_id, $template );
+		if ( $template !== (string) get_post_meta( $page_id, '_wp_page_template', true ) ) {
+			return null; // not our snapshot — leave the page alone.
+		}
+		return $page_id;
+	}
+
 	public static function find_page_by_template( string $template ): ?int {
 		$pages = get_posts( [
 			'post_type'   => 'page',
@@ -232,15 +317,24 @@ class MM_Page_Generator {
 			wp_send_json_error( [ 'message' => 'Invalid template.' ] );
 		}
 
-		$page_id = self::find_page_by_template( $template );
-		if ( ! $page_id ) {
-			wp_send_json_error( [ 'message' => 'Page not found. Create a page and assign the "' . $template . '" template first.' ] );
+		$pages = self::ensure_pages( $template );
+		if ( empty( $pages[ $template ] ) ) {
+			wp_send_json_error( [ 'message' => 'Page could not be created.' ] );
+		}
+		$page_id = $pages[ $template ];
+
+		$has_template = get_post_meta( $page_id, '_wp_page_template', true ) === $template;
+		if ( $has_template ) {
+			self::regenerate_page( $template );
+			wp_send_json_success( [
+				'message' => 'Page content regenerated.',
+				'edit_url' => get_edit_post_link( $page_id, 'raw' ),
+				'view_url' => get_permalink( $page_id ),
+			] );
 		}
 
-		self::regenerate_page( $template );
-
 		wp_send_json_success( [
-			'message' => 'Page content regenerated.',
+			'message' => 'A page already owns this slug and was left untouched. Assign the "' . $template . '" template to it to enable regeneration.',
 			'edit_url' => get_edit_post_link( $page_id, 'raw' ),
 			'view_url' => get_permalink( $page_id ),
 		] );

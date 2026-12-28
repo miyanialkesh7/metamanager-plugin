@@ -31,7 +31,11 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 		add_action( 'template_redirect',  [ $this, 'maybe_serve_download' ] );
 		add_action( 'widgets_init',       [ $this, 'register_widget' ] );
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_frontend_assets' ] );
-			}
+
+		// Contact form AJAX.
+		add_action( 'wp_ajax_mm_contact_submit',       [ $this, 'handle_contact_form' ] );
+		add_action( 'wp_ajax_nopriv_mm_contact_submit', [ $this, 'handle_contact_form' ] );
+	}
 
 	// -------------------------------------------------------------------------
 	// Download endpoints
@@ -112,8 +116,8 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 			'KIND:org',
 		];
 
-		if ( $phone ) { $lines[] = 'TEL;TYPE=WORK,VOICE:' . $phone; }
-		if ( $email ) { $lines[] = 'EMAIL;TYPE=WORK:' . $email; }
+		if ( $phone && ! empty( $biz['show_phone'] ) ) { $lines[] = 'TEL;TYPE=WORK,VOICE:' . $phone; }
+		if ( $email && ! empty( $biz['show_email'] ) ) { $lines[] = 'EMAIL;TYPE=WORK:' . $email; }
 		if ( $url   ) { $lines[] = 'URL:' . $url; }
 
 		if ( ! empty( $addr['street'] ) ) {
@@ -129,7 +133,13 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 			$lines[] = 'GEO:' . $lat . ';' . $lng;
 		}
 
-		if ( $logo ) { $lines[] = 'PHOTO;VALUE=URI:' . $logo; }
+		// Logo: base64-embedded PHOTO for vCard (offline-capable).
+		if ( $logo ) {
+			$logo_data = $this->fetch_image_base64( $logo );
+			if ( $logo_data ) {
+				$lines[] = 'PHOTO;ENCODING=b;TYPE=JPEG:' . $logo_data;
+			}
+		}
 
 		// Social URLs
 		$accounts = $biz['accounts'] ?? [];
@@ -171,6 +181,35 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 		exit;
 	}
 
+	/**
+	 * Fetch an image from a URL and return base64-encoded data for vCard PHOTO.
+	 * Returns empty string on failure — vCard still valid without PHOTO.
+	 */
+	private function fetch_image_base64( string $url ): string {
+		// Try local file first (same-server URLs).
+		$upload_dir = wp_get_upload_dir();
+		$upload_url = $upload_dir['baseurl'];
+		if ( str_starts_with( $url, $upload_url ) ) {
+			$local_path = $upload_dir['basedir'] . substr( $url, strlen( $upload_url ) );
+			if ( file_exists( $local_path ) ) {
+				$data = file_get_contents( $local_path );
+				if ( $data ) {
+					// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- vCard PHOTO embedding, not obfuscation
+					return chunk_split( base64_encode( $data ), 75, "\r\n " );
+				}
+			}
+		}
+
+		// Fallback: HTTP fetch.
+		$response = wp_remote_get( $url, [ 'timeout' => 10 ] );
+		if ( is_wp_error( $response ) ) {
+			return '';
+		}
+		$data = wp_remote_retrieve_body( $response );
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- vCard PHOTO embedding, not obfuscation
+		return $data ? chunk_split( base64_encode( $data ), 75, "\r\n " ) : '';
+	}
+
 	private function serve_json( array $biz ): void {
 		$name = sanitize_text_field( $biz['name'] ?? '' );
 		$addr = $biz['address'] ?? [];
@@ -181,9 +220,10 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 
 		$data = [
 			'name'    => $name,
-			'phone'   => sanitize_text_field( $biz['phone'] ?? '' ),
-			'email'   => sanitize_email( $biz['email'] ?? '' ),
+			'phone'   => ( ! empty( $biz['show_phone'] ) ? sanitize_text_field( $biz['phone'] ?? '' ) : '' ),
+			'email'   => ( ! empty( $biz['show_email'] ) ? sanitize_email( $biz['email'] ?? '' ) : '' ),
 			'url'     => trailingslashit( home_url() ),
+			'logo'    => esc_url_raw( $biz['logo_url'] ?? '' ),
 			'address' => array_filter( [
 				'street'  => sanitize_text_field( $addr['street']  ?? '' ),
 				'city'    => sanitize_text_field( $addr['city']    ?? '' ),
@@ -275,12 +315,13 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 		}
 		$hours_str = implode( '; ', $hours_parts );
 
-		$headers = [ 'Name', 'Phone', 'Email', 'Website', 'Street', 'City', 'State', 'ZIP', 'Country', 'Latitude', 'Longitude', 'Hours', 'Social', 'Description', 'Price Range', 'Service Areas' ];
+		$headers = [ 'Name', 'Phone', 'Email', 'Website', 'Logo', 'Street', 'City', 'State', 'ZIP', 'Country', 'Latitude', 'Longitude', 'Hours', 'Social', 'Description', 'Price Range', 'Service Areas' ];
 		$row     = [
 			$name,
-			sanitize_text_field( $biz['phone'] ?? '' ),
-			sanitize_email( $biz['email'] ?? '' ),
+			( ! empty( $biz['show_phone'] ) ? sanitize_text_field( $biz['phone'] ?? '' ) : '' ),
+			( ! empty( $biz['show_email'] ) ? sanitize_email( $biz['email'] ?? '' ) : '' ),
 			trailingslashit( home_url() ),
+			esc_url_raw( $biz['logo_url'] ?? '' ),
 			sanitize_text_field( $addr['street']  ?? '' ),
 			sanitize_text_field( $addr['city']    ?? '' ),
 			sanitize_text_field( $addr['state']   ?? '' ),
@@ -438,6 +479,15 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 		if ( $css ) {
 			wp_add_inline_style( 'mm-meta-biz-contact', $css );
 		}
+
+		// Contact form JS (only on pages with the form).
+		wp_enqueue_script(
+			'mm-contact-form',
+			MM_META_URL . 'assets/js/contact-form.js',
+			[],
+			MM_META_VERSION,
+			true
+		);
 	}
 
 	// -------------------------------------------------------------------------
@@ -601,13 +651,13 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 		$type    = sanitize_text_field( $biz['type'] ?? 'LocalBusiness' );
 		$schema  = wp_json_encode( $this->build_schema( $biz, $style ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ?: '{}';
 
-		$has_address = ! empty( $addr['street'] );
-		$show_phone  = ! empty( $biz['show_phone'] ?? true ) && $phone;
+		$has_address = ! empty( $addr['street'] ) && ( $biz['location_type'] ?? 'brick_and_mortar' ) !== 'none';
+		$show_phone  = ! empty( $biz['show_phone'] ) && $phone;
 		$show_sms    = ! empty( $biz['show_sms'] )   && $phone;
-		$show_email  = ! empty( $biz['show_email'] ?? true ) && $email;
-		$show_vcard  = ! empty( $biz['show_vcard'] ?? true );
-		$show_json   = ! empty( $biz['show_json'] ?? true );
-		$show_csv    = ! empty( $biz['show_csv'] ?? true );
+		$show_email  = ! empty( $biz['show_email'] ) && $email;
+		$show_vcard  = ! empty( $biz['show_vcard'] );
+		$show_json   = ! empty( $biz['show_json'] );
+		$show_csv    = ! empty( $biz['show_csv'] );
 
 		ob_start();
 		?>
@@ -621,6 +671,12 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 				<a href="tel:<?php echo esc_attr( $phone ); ?>" class="gcm-contact-page__btn gcm-contact-page__btn--call">
 					<span class="dashicons dashicons-phone" aria-hidden="true"></span>
 					<span><?php echo esc_html( $phone ); ?></span>
+				</a>
+				<?php endif; ?>
+				<?php if ( $show_email ) : ?>
+				<a href="mailto:<?php echo esc_attr( $email ); ?>" class="gcm-contact-page__btn gcm-contact-page__btn--email">
+					<span class="dashicons dashicons-email-alt" aria-hidden="true"></span>
+					<span><?php echo esc_html( $email ); ?></span>
 				</a>
 				<?php endif; ?>
 				<?php
@@ -717,7 +773,7 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 			<?php echo $this->render_map_links( $biz ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<?php endif; ?>
 
-			<?php if ( ! empty( $hours ) && is_array( $hours ) ) : ?>
+			<?php if ( ! empty( $hours ) && is_array( $hours ) && ( $biz['location_type'] ?? 'brick_and_mortar' ) !== 'none' ) : ?>
 			<div class="gcm-contact-page__hours" itemprop="openingHoursSpecification">
 				<?php foreach ( $hours as $group ) :
 					if ( empty( $group['days'] ) ) continue;
@@ -736,7 +792,7 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 			$areas   = $biz['service_areas'] ?? [];
 			$payment = $biz['payment_accepted'] ?? [];
 			?>
-			<?php if ( ! empty( $areas ) ) : ?>
+			<?php if ( ! empty( $areas ) && ( $biz['location_type'] ?? 'brick_and_mortar' ) !== 'none' ) : ?>
 			<div class="gcm-contact-page__areas">
 				<h3>Service Areas</h3>
 				<p><?php echo esc_html( implode( ', ', $areas ) ); ?></p>
@@ -1005,10 +1061,10 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 			];
 		}
 
-		if ( ! empty( $style['show_phone'] ) && ! empty( $biz['phone'] ) ) {
+		if ( ! empty( $biz['show_phone'] ) && ! empty( $biz['phone'] ) ) {
 			$schema['telephone'] = sanitize_text_field( $biz['phone'] );
 		}
-		if ( ! empty( $style['show_email'] ) && ! empty( $biz['email'] ) ) {
+		if ( ! empty( $biz['show_email'] ) && ! empty( $biz['email'] ) ) {
 			$schema['email'] = sanitize_email( $biz['email'] );
 		}
 
@@ -1029,14 +1085,14 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 
 		// ContactPoint nodes for rendered actions.
 		$contact_points = [];
-		if ( ! empty( $style['show_phone'] ) && ! empty( $biz['phone'] ) ) {
+		if ( ! empty( $biz['show_phone'] ) && ! empty( $biz['phone'] ) ) {
 			$contact_points[] = [
 				'@type'       => 'ContactPoint',
 				'telephone'   => sanitize_text_field( $biz['phone'] ),
 				'contactType' => 'customer service',
 			];
 		}
-		if ( ! empty( $style['show_email'] ) && ! empty( $biz['email'] ) ) {
+		if ( ! empty( $biz['show_email'] ) && ! empty( $biz['email'] ) ) {
 			$contact_points[] = [
 				'@type'       => 'ContactPoint',
 				'email'       => sanitize_email( $biz['email'] ),
@@ -1089,13 +1145,6 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 	/** Full set of style defaults. */
 	public static function style_defaults(): array {
 		return [
-			// Visibility toggles
-			'show_phone' => true,
-			'show_sms'   => true,
-			'show_email' => true,
-			'show_vcard' => true,
-			'show_json'  => false,
-			'show_csv'   => false,
 			// Card appearance
 			'card_bg'           => '#ffffff',
 			'card_text'         => '#333333',
@@ -1127,6 +1176,113 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 			'name_font_size' => '20px',
 			'body_font_size' => '14px',
 		];
+	}
+
+	// -------------------------------------------------------------------------
+	// Contact form handler
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Process contact form submission via AJAX.
+	 * Validates input, verifies reCAPTCHA v2 invisible, sends email.
+	 */
+	public function handle_contact_form(): void {
+		$biz = MM_Site_Settings::get_instance()->all_business();
+
+		if ( empty( $biz['contact_form_enabled'] ) ) {
+			wp_send_json_error( __( 'Contact form is disabled.', 'metamanager' ) );
+		}
+
+		// Verify nonce.
+		$nonce = sanitize_text_field( wp_unslash( $_POST['mm_contact_nonce'] ?? '' ) );
+		if ( ! wp_verify_nonce( $nonce, 'mm_contact_form' ) ) {
+			wp_send_json_error( __( 'Security check failed.', 'metamanager' ) );
+		}
+
+		// Honeypot check (hidden field).
+		if ( ! empty( $_POST['mm_cf_website'] ) ) {
+			wp_send_json_success( __( 'Thank you. Your message has been sent.', 'metamanager' ) );
+		}
+
+		// Validate fields.
+		$name    = sanitize_text_field( wp_unslash( $_POST['mm_cf_name'] ?? '' ) );
+		$email   = sanitize_email( wp_unslash( $_POST['mm_cf_email'] ?? '' ) );
+		$phone   = sanitize_text_field( wp_unslash( $_POST['mm_cf_phone'] ?? '' ) );
+		$message = sanitize_textarea_field( wp_unslash( $_POST['mm_cf_message'] ?? '' ) );
+		$terms   = ! empty( $_POST['mm_cf_terms'] );
+
+		if ( '' === $name ) {
+			wp_send_json_error( __( 'Please enter your name.', 'metamanager' ) );
+		}
+		if ( '' === $email || ! is_email( $email ) ) {
+			wp_send_json_error( __( 'Please enter a valid email address.', 'metamanager' ) );
+		}
+		if ( '' === $message ) {
+			wp_send_json_error( __( 'Please write something.', 'metamanager' ) );
+		}
+		if ( ! $terms ) {
+			wp_send_json_error( __( 'Please accept the Terms of Service and Privacy Policy.', 'metamanager' ) );
+		}
+
+		// Verify reCAPTCHA v2 invisible.
+		$rc_secret = (string) ( $biz['contact_form_recaptcha_secret'] ?? '' );
+		$rc_token  = sanitize_text_field( wp_unslash( $_POST['mm_recaptcha_token'] ?? '' ) );
+		if ( $rc_secret && '' === $rc_token ) {
+			wp_send_json_error( __( 'reCAPTCHA verification failed. Please try again.', 'metamanager' ) );
+		}
+		if ( $rc_secret && '' !== $rc_token ) {
+			$verify = wp_remote_post( 'https://www.google.com/recaptcha/api/siteverify', [
+				'timeout' => 10,
+				'body'    => [
+					'secret'   => $rc_secret,
+					'response' => $rc_token,
+					'remoteip' => sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ),
+				],
+			] );
+			if ( is_wp_error( $verify ) ) {
+				wp_send_json_error( __( 'reCAPTCHA verification failed. Please try again.', 'metamanager' ) );
+			}
+			$verify_body = json_decode( wp_remote_retrieve_body( $verify ), true );
+			if ( empty( $verify_body['success'] ) ) {
+				wp_send_json_error( __( 'reCAPTCHA verification failed. Please try again.', 'metamanager' ) );
+			}
+		}
+
+		// Build email — to address comes from the business email field.
+		$to = $biz['email'] ?? get_option( 'admin_email' );
+		if ( '' === trim( (string) $to ) ) {
+			$to = get_option( 'admin_email' );
+		}
+
+		$prefix = $biz['contact_form_subject_prefix'] ?? '';
+		if ( '' === trim( (string) $prefix ) ) {
+			$prefix = get_bloginfo( 'name' );
+		}
+		$subject = sprintf( '[%s] Contact Form Submission', $prefix );
+
+		$body  = "Name: {$name}\n";
+		$body .= "Email: {$email}\n";
+		if ( '' !== $phone ) {
+			$body .= "Phone: {$phone}\n";
+		}
+		$body .= "\nMessage:\n{$message}\n";
+
+		// From: no-reply@<domain> (universal email standard).
+		$domain    = wp_parse_url( home_url(), PHP_URL_HOST );
+		$from_addr = 'no-reply@' . $domain;
+		$headers   = [
+			'Content-Type: text/plain; charset=UTF-8',
+			"From: " . get_bloginfo( 'name' ) . " <{$from_addr}>",
+			"Reply-To: {$name} <{$email}>",
+		];
+
+		$sent = wp_mail( $to, $subject, $body, $headers );
+
+		if ( $sent ) {
+			wp_send_json_success( __( 'Thank you. Your message has been sent.', 'metamanager' ) );
+		} else {
+			wp_send_json_error( __( 'Could not send your message. Please try again later.', 'metamanager' ) );
+		}
 	}
 }
 

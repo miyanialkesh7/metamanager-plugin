@@ -46,8 +46,9 @@ class MM_Settings {
 	const OPTION_API_ALLOWED_IPS        = 'mm_api_allowed_ips';
 	const OPTION_UPLOAD_NOTIFY_EXTRA    = 'mm_upload_notify_extra_email';
 	const OPTION_AUTO_PROVENANCE        = 'mm_auto_provenance';
-	const OPTION_BATCH_SIZE             = 'mm_batch_size';
 	const OPTION_MAX_REVISIONS          = 'mm_max_revisions';
+	const OPTION_SHOW_PROVIDER_ARCHIVE  = 'mm_show_provider_archive';
+	const OPTION_SHOW_PROVIDER_SINGLE   = 'mm_show_provider_single';
 
 	// -----------------------------------------------------------------------
 	// Boot
@@ -138,31 +139,6 @@ class MM_Settings {
 			'mm_section_compression'
 		);
 
-		register_setting(
-			'mm_settings_group',
-			self::OPTION_BATCH_SIZE,
-			[
-				'type'              => 'integer',
-				'sanitize_callback' => fn( $v ) => max( 10, min( 500, (int) $v ) ),
-				'default'           => 50,
-			]
-		);
-
-		add_settings_section(
-			'mm_section_memory',
-			esc_html__( 'Memory & Batch Processing', 'metamanager' ),
-			fn() => esc_html_e( 'Controls how many files are processed per batch cycle. The plugin checks available memory before each cycle and automatically reduces the batch size if memory is limited. If memory is critically low, processing pauses and resumes automatically when memory becomes available.', 'metamanager' ),
-			'metamanager-settings'
-		);
-
-		add_settings_field(
-			'mm_batch_size',
-			esc_html__( 'Max batch size', 'metamanager' ),
-			[ __CLASS__, 'field_batch_size' ],
-			'metamanager-settings',
-			'mm_section_memory'
-		);
-
 		// --- Revisions ---
 
 		register_setting(
@@ -211,6 +187,51 @@ class MM_Settings {
 			[ __CLASS__, 'field_notify_email' ],
 			'metamanager-settings',
 			'mm_section_notifications'
+		);
+
+		// --- CPT Display ---
+
+		add_settings_section(
+			'mm_section_cpt_display',
+			esc_html__( 'CPT Display', 'metamanager' ),
+			fn() => esc_html_e( 'Control how provider information appears on CPT archive and single pages.', 'metamanager' ),
+			'metamanager-settings'
+		);
+
+		register_setting(
+			'mm_settings_group',
+			self::OPTION_SHOW_PROVIDER_ARCHIVE,
+			[
+				'type'              => 'boolean',
+				'sanitize_callback' => 'rest_sanitize_boolean',
+				'default'           => false,
+			]
+		);
+
+		add_settings_field(
+			'mm_show_provider_archive',
+			esc_html__( 'Show provider on archive pages', 'metamanager' ),
+			[ __CLASS__, 'field_show_provider_archive' ],
+			'metamanager-settings',
+			'mm_section_cpt_display'
+		);
+
+		register_setting(
+			'mm_settings_group',
+			self::OPTION_SHOW_PROVIDER_SINGLE,
+			[
+				'type'              => 'boolean',
+				'sanitize_callback' => 'rest_sanitize_boolean',
+				'default'           => false,
+			]
+		);
+
+		add_settings_field(
+			'mm_show_provider_single',
+			esc_html__( 'Show provider on individual CPT pages', 'metamanager' ),
+			[ __CLASS__, 'field_show_provider_single' ],
+			'metamanager-settings',
+			'mm_section_cpt_display'
 		);
 
 		// --- REST API ---
@@ -357,16 +378,6 @@ class MM_Settings {
 		echo '<p class="description">' . esc_html__( 'All compression is lossless — this controls optimisation effort for PNG (optipng) and WebP (cwebp). JPEG is always compressed at maximum lossless quality. Higher effort produces slightly smaller files but takes longer.', 'metamanager' ) . '</p>';
 	}
 
-	public static function field_batch_size(): void {
-		$value = self::get_batch_size();
-		printf(
-			'<input type="number" id="mm_batch_size" name="%s" value="%d" min="10" max="500" step="10" class="small-text">',
-			esc_attr( self::OPTION_BATCH_SIZE ),
-			absint( $value )
-		);
-		echo '<p class="description">' . esc_html__( 'Maximum number of files processed per batch cycle (upload scan, cron tick, or WP-CLI batch). The plugin checks available memory before each cycle and automatically reduces this number if memory is limited. If memory is critically low, processing pauses and resumes on the next cycle.', 'metamanager' ) . '</p>';
-	}
-
 	public static function field_max_revisions(): void {
 		$value = self::get_max_revisions();
 		printf(
@@ -448,6 +459,28 @@ class MM_Settings {
 		echo '<p class="description">' . esc_html__( 'When enabled (default), the Publisher (site name) and Website (site URL) fields are embedded as neutral provenance in every metadata job and on upload. This is not an authorship or copyright claim &mdash; it simply marks where the file was published. Disable if you want Metamanager to leave those fields untouched.', 'metamanager' ) . '</p>';
 	}
 
+	public static function field_show_provider_archive(): void {
+		$checked = (bool) get_option( self::OPTION_SHOW_PROVIDER_ARCHIVE, false );
+		printf(
+			'<input type="checkbox" id="mm_show_provider_archive" name="%s" value="1"%s>',
+			esc_attr( self::OPTION_SHOW_PROVIDER_ARCHIVE ),
+			checked( $checked, true, false )
+		);
+		echo ' <label for="mm_show_provider_archive">' . esc_html__( 'Show provider name on CPT archive pages', 'metamanager' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'When enabled, the Provider Name field appears in the detail rows on archive listing cards. Off by default.', 'metamanager' ) . '</p>';
+	}
+
+	public static function field_show_provider_single(): void {
+		$checked = (bool) get_option( self::OPTION_SHOW_PROVIDER_SINGLE, false );
+		printf(
+			'<input type="checkbox" id="mm_show_provider_single" name="%s" value="1"%s>',
+			esc_attr( self::OPTION_SHOW_PROVIDER_SINGLE ),
+			checked( $checked, true, false )
+		);
+		echo ' <label for="mm_show_provider_single">' . esc_html__( 'Show provider name on individual CPT pages', 'metamanager' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'When enabled, the Provider Name field appears in the detail table on single CPT pages. Off by default.', 'metamanager' ) . '</p>';
+	}
+
 	public static function field_delete_data(): void {
 		$checked = self::get_delete_data();
 		printf(
@@ -493,13 +526,6 @@ class MM_Settings {
 	}
 
 	/**
-	 * Get the configured max batch size (10–500).
-	 */
-	public static function get_batch_size(): int {
-		return max( 10, min( 500, (int) get_option( self::OPTION_BATCH_SIZE, 50 ) ) );
-	}
-
-	/**
 	 * Maximum revisions per post. 0 = unlimited.
 	 */
 	public static function get_max_revisions(): int {
@@ -519,6 +545,49 @@ class MM_Settings {
 	public static function get_notify_email(): string {
 		$email = sanitize_email( (string) get_option( self::OPTION_NOTIFY_EMAIL, '' ) );
 		return $email ?: (string) get_option( 'admin_email', '' );
+	}
+
+	/**
+	 * Send a failure notification email when a job fails.
+	 *
+	 * @param string $job_type    Job type (webp, compression, metadata).
+	 * @param int    $job_id      Job row ID.
+	 * @param string $details     Failure details.
+	 * @param int    $attachment_id Attachment ID.
+	 */
+	public static function send_failure_notification( string $job_type, int $job_id, string $details, int $attachment_id = 0 ): void {
+		if ( ! self::get_notify_enabled() ) {
+			return;
+		}
+		$to = self::get_notify_email();
+		if ( ! $to ) {
+			return;
+		}
+
+		$site_name = get_bloginfo( 'name' );
+		$site_url  = home_url();
+		$dashboard = admin_url( 'admin.php?page=metamanager' );
+		$att_link  = $attachment_id ? get_edit_post_link( $attachment_id ) : '';
+		$att_title = $attachment_id ? get_the_title( $attachment_id ) : '';
+
+		$subject = sprintf( '[%s] Metamanager job failed: %s', $site_name, $job_type );
+
+		$body  = "A Metamanager job has failed.\n\n";
+		$body .= "Site: {$site_name} ({$site_url})\n";
+		$body .= "Job type: {$job_type}\n";
+		$body .= "Job ID: {$job_id}\n";
+		if ( $attachment_id ) {
+			$body .= "Attachment: {$att_title} (#{$attachment_id})\n";
+		}
+		$body .= "Details: {$details}\n\n";
+		$body .= "View Job Dashboard: {$dashboard}\n";
+		if ( $att_link ) {
+			$body .= "Edit Attachment: {$att_link}\n";
+		}
+		$body .= "\n-- {$site_name}\n";
+
+		$headers = [ 'Content-Type: text/plain; charset=UTF-8' ];
+		wp_mail( $to, $subject, $body, $headers );
 	}
 
 	/**

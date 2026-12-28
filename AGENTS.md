@@ -65,19 +65,19 @@ The plugin's `MM_Daemon_Updater` reads the VERSION file for dashboard display on
 - Plugin repo: `richardkentgates/metamanager-plugin`
 - Server repo: `richardkentgates/metamanager`
 - Apt server: `34.136.87.92` (DNS: `apt.richardkentgates.com`)
-- Production: `34.10.253.160` (Debian 13 trixie, WordPress at `/srv/www/wordpress/`)
+- Fleet (production + test hosts): see the workspace `AGENTS.md` fleet table
 
 ## Cross-Repo Scope
 
 **This repo owns:**
 - WordPress plugin PHP code (SEO, schema, OG tags, sitemaps, cron tracking, dashboard widget)
-- Job queue contract: PHP writes JSON job files to `wp-content/metamanager-jobs/`
+- Job queue contract: PHP inserts job rows into `wp_mm_webp_queue`, `wp_mm_compress_queue`, `wp_mm_meta_queue` database tables
 - Status JSON (`metamanager-status.json`) for dashboard widget
 - `MM_Updater` — WordPress auto-update from apt server `metadata.json`
 - `MM_Daemon_Updater` — reads VERSION for display only (does NOT trigger updates)
 
 **Daemon repo (`metamanager`) owns:**
-- Shell daemons that process job files (compress, metadata embed)
+- Shell daemons that poll the database and process jobs (compress, metadata embed)
 - `.deb` package build and apt server deployment
 - systemd service units
 - VERSION file and `debian/changelog`
@@ -88,7 +88,12 @@ The plugin's `MM_Daemon_Updater` reads the VERSION file for dashboard display on
 - Status JSON collection and dashboard widget in MU plugin
 - Operation gating (MetaManager idle check before backup/upgrade)
 
-**Contract point:** `JOB_QUEUE_SPEC.md` defines the JSON format between PHP and Bash. Both repos must stay in sync.
+**MetaManager Local Business (add-on) owns:**
+- Industry listing CPTs (`mmlb_*`), listing metaboxes, LocalBusiness detail output and vCard/JSON/CSV downloads
+- Sitemap registration of its CPTs (writes `mm_meta_settings` sitemap keys once per type)
+- Consumes this repo's public surfaces (`mm_meta_document`, `MM_Schema_Types::build_node_additions`, `MM_Mod_Local::get_business_types`, `MM_Customizer::get_layout`, settings option keys) — never patches this repo
+
+**Contract point:** `JOB_QUEUE_SPEC.md` defines the JSON format between PHP and Bash. Both repos must stay in sync. The add-on's integration contract is `metamanager-local-business/AGENTS.md`.
 
 ## Apt Server Channels
 
@@ -99,8 +104,7 @@ The plugin's `MM_Daemon_Updater` reads the VERSION file for dashboard display on
 
 ## Conventions
 
-- Branch protection on `test` and `main`: PRs required, no direct pushes
-- Promotion = workflow_dispatch triggers direct git merge (no PRs)
+- Promotion = workflow_dispatch triggers direct git merge (no PRs; no manual merges to `test`/`main`)
 - Shell scripts/daemons update via apt; plugin updates via WordPress native update
 - Daemon updates are handled by OS apt (gcm-maintenance timer), not the plugin.
 - PHP 8.4 for WP-CLI (`php8.4 /usr/local/bin/wp --path=/srv/www/wordpress`)

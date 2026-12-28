@@ -196,6 +196,56 @@ class MM_Site_Settings {
 	}
 
 	/**
+	 * Reverse geocode GPS coordinates to an address using Google Maps API.
+	 *
+	 * @param string $key Google Maps API key.
+	 * @param float  $lat Latitude.
+	 * @param float  $lng Longitude.
+	 * @return array{city: string, state: string, country: string}|false
+	 */
+	public static function reverse_geocode( string $key, float $lat, float $lng ): array|false {
+		$url = add_query_arg( [
+			'latlng' => $lat . ',' . $lng,
+			'key'    => $key,
+		], 'https://maps.googleapis.com/maps/api/geocode/json' );
+
+		$response = wp_remote_get( $url, [
+			'timeout' => 15,
+			'headers' => [ 'Referer' => home_url( '/' ) ],
+		] );
+		if ( is_wp_error( $response ) ) {
+			return false;
+		}
+		$body = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( empty( $body['results'][0]['address_components'] ) ) {
+			return false;
+		}
+
+		$city = $state = $country = '';
+		foreach ( $body['results'][0]['address_components'] as $comp ) {
+			$types = (array) ( $comp['types'] ?? [] );
+			if ( in_array( 'locality', $types, true ) || in_array( 'administrative_area_level_3', $types, true ) ) {
+				$city = $comp['long_name'] ?? '';
+			}
+			if ( in_array( 'administrative_area_level_1', $types, true ) ) {
+				$state = $comp['short_name'] ?? '';
+			}
+			if ( in_array( 'country', $types, true ) ) {
+				$country = $comp['short_name'] ?? '';
+			}
+		}
+
+		if ( '' === $city && '' === $state && '' === $country ) {
+			return false;
+		}
+		return [
+			'city'    => $city,
+			'state'   => $state,
+			'country' => $country,
+		];
+	}
+
+	/**
 	 * Fallback geocoding using OpenStreetMap Nominatim (no API key required).
 	 *
 	 * @param array $addr Address array.
@@ -285,9 +335,14 @@ class MM_Site_Settings {
 		// Use the old value (current full option from the database).
 		$current = is_array( $old_value ) ? $old_value : $defaults;
 
-		// Sanitize the submitted section against defaults (casts types, fills missing keys).
+		// Sanitize the submitted section against defaults (casts types, fills
+		// missing keys). Missing non-bool keys are preserved from the stored
+		// value — a partial form save must not reset fields the form doesn't
+		// render (e.g. the Schema tab does not submit archive_layouts, which
+		// is edited in the Customizer).
 		$section_defaults = $defaults[ $section ];
-		$sanitized        = self::deep_sanitize_section( $submitted, $section_defaults );
+		$section_current  = is_array( $current[ $section ] ?? null ) ? $current[ $section ] : [];
+		$sanitized        = self::deep_sanitize_section( $submitted, $section_defaults, $section_current );
 
 		// Merge the sanitized section into the full option.
 		$current[ $section ] = $sanitized;
@@ -297,16 +352,32 @@ class MM_Site_Settings {
 
 	/**
 	 * Recursively sanitize $input against $defaults.
-	 * Known keys: type-cast and fill missing from defaults.
+	 * Known keys: type-cast and fill missing from $preserve (stored value),
+	 * falling back to defaults.
 	 * Unknown keys in nested associative arrays: preserved and recursively
 	 * sanitized using the first default value as a structural template.
 	 * Missing bool keys (unchecked checkboxes) default to false.
+	 * Missing non-bool keys keep the stored value from $preserve when present
+	 * (a form that does not render a field must not reset it), else default.
+	 *
+	 * @param array $input    Submitted (raw) data for this section/level.
+	 * @param array $defaults Defaults for this section/level.
+	 * @param array $preserve Current stored value for this section/level,
+	 *                        used to keep keys the form did not submit.
 	 */
-	public static function deep_sanitize_section( array $input, array $defaults ): array {
+	public static function deep_sanitize_section( array $input, array $defaults, array $preserve = [] ): array {
 		$out = [];
 		foreach ( $defaults as $key => $default_val ) {
 			if ( ! array_key_exists( $key, $input ) ) {
-				$out[ $key ] = is_bool( $default_val ) ? false : $default_val;
+				if ( is_bool( $default_val ) ) {
+					// Unchecked checkbox — absent from POST means false.
+					$out[ $key ] = false;
+				} elseif ( array_key_exists( $key, $preserve ) ) {
+					// Field not rendered by this form — keep the stored value.
+					$out[ $key ] = $preserve[ $key ];
+				} else {
+					$out[ $key ] = $default_val;
+				}
 				continue;
 			}
 
@@ -355,7 +426,11 @@ class MM_Site_Settings {
 						) );
 					}
 				} else {
-					$out[ $key ] = self::deep_sanitize_section( $val, $default_val );
+					$out[ $key ] = self::deep_sanitize_section(
+						$val,
+						$default_val,
+						is_array( $preserve[ $key ] ?? null ) ? $preserve[ $key ] : []
+					);
 				}
 			} elseif ( is_bool( $default_val ) ) {
 				$out[ $key ] = (bool) $val;
@@ -501,25 +576,21 @@ class MM_Site_Settings {
 					'post' => [
 						'single_title'       => '%%post_title%% %%sep%% %%sitetitle%%',
 						'archive_title'      => 'Blog %%sep%% %%sitetitle%%',
-						'description_source' => 'excerpt',
 						'noindex'            => false,
 						'noindex_archive'    => false,
 					],
 					'page' => [
 						'single_title'       => '%%post_title%% %%sep%% %%sitetitle%%',
-						'description_source' => 'excerpt',
 						'noindex'            => false,
 					],
 				],
 				'taxonomies' => [
 					'category' => [
 						'archive_title'      => '%%term_title%% %%sep%% %%sitetitle%%',
-						'description_source' => 'term_description',
 						'noindex'            => false,
 					],
 					'post_tag' => [
 						'archive_title'      => '%%term_title%% %%sep%% %%sitetitle%%',
-						'description_source' => 'term_description',
 						'noindex'            => false,
 					],
 				],
@@ -532,6 +603,7 @@ class MM_Site_Settings {
 				'og_default_image_id'   => 0,
 				'og_locale'             => 'en_US',
 				'fb_app_id'             => '',
+				'fb_page_id'            => '',
 				'twitter_site'          => '',
 				'twitter_card_type'     => 'summary_large_image',
 				'accounts'              => [
@@ -562,8 +634,6 @@ class MM_Site_Settings {
 				'mm_course'      => 'menu',
 				'mm_how_to'      => 'menu',
 				'mm_faq_page'    => 'menu',
-				'mm_business'    => 'menu',
-				'mm_organization'=> 'menu',
 			],
 		],
 
@@ -608,7 +678,9 @@ class MM_Site_Settings {
 				'noindex_default'      => false,
 				'title_template'       => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
 				'description_template' => '%%author_bio%%',
-				'person_schema'        => true,
+				'person_schema_posts'  => true,
+				'person_schema_pages'  => true,
+				'person_schema_archives' => true,
 				'profile_social_fields'=> true,
 			],
 
@@ -700,7 +772,7 @@ class MM_Site_Settings {
 			],
 			'lat'                  => '',
 			'lng'                  => '',
-			'location_type'        => 'brick_and_mortar',  // 'brick_and_mortar' | 'service_area'
+			'location_type'        => 'brick_and_mortar',  // 'brick_and_mortar' | 'service_area' | 'none'
 			'google_maps_api_key'  => '',
 			'show_sms'             => true,
 			'show_phone'           => true,
@@ -708,6 +780,12 @@ class MM_Site_Settings {
 			'show_vcard'           => true,
 			'show_json'            => true,
 			'show_csv'             => true,
+			'contact_form_enabled' => true,
+			'contact_form_subject_prefix' => '',
+			'contact_form_submit_text' => 'Submit',
+			'contact_form_tos_page_id' => 0,
+			'contact_form_recaptcha_site' => '',
+			'contact_form_recaptcha_secret' => '',
 			'booking_link'         => '',
 			'booking_link_label'   => 'Book Now',
 			'booking_link_new_tab' => true,
@@ -740,12 +818,48 @@ class MM_Site_Settings {
 	private function load(): void {
 		if ( null === $this->settings_data ) {
 			$saved              = get_option( MM_META_OPT_SETTINGS, [] );
-			$this->settings_data = self::deep_merge( self::settings_defaults(), is_array( $saved ) ? $saved : [] );
+			$this->settings_data = self::deep_merge( self::settings_defaults(), self::normalize_legacy_settings( is_array( $saved ) ? $saved : [] ) );
 		}
 		if ( null === $this->business_data ) {
 			$saved             = get_option( MM_META_OPT_BUSINESS, [] );
 			$this->business_data = self::deep_merge( self::business_defaults(), is_array( $saved ) ? $saved : [] );
 		}
+	}
+
+	/**
+	 * Normalize legacy saved shapes before the defaults merge.
+	 *
+	 * Older versions stored sitemap.post_types as a flat list of slugs and
+	 * sitemap.html_sitemap as a boolean. A list merged under a map default
+	 * lands under integer keys and the stored slugs are lost, so both shapes
+	 * are converted to the canonical structure first.
+	 */
+	public static function normalize_legacy_settings( array $data ): array {
+		if ( isset( $data['sitemap'] ) && is_array( $data['sitemap'] ) ) {
+			$pts = $data['sitemap']['post_types'] ?? null;
+			if ( is_array( $pts ) ) {
+				$clean = [];
+				if ( array_is_list( $pts ) ) {
+					foreach ( $pts as $slug ) {
+						if ( is_string( $slug ) && '' !== $slug ) {
+							$clean[ $slug ] = true;
+						}
+					}
+				} else {
+					foreach ( $pts as $slug => $on ) {
+						if ( is_string( $slug ) && '' !== $slug ) {
+							$clean[ $slug ] = (bool) $on;
+						}
+					}
+				}
+				$data['sitemap']['post_types'] = $clean;
+			}
+			$hs = $data['sitemap']['html_sitemap'] ?? null;
+			if ( null !== $hs && ! is_array( $hs ) ) {
+				$data['sitemap']['html_sitemap'] = [ 'enabled' => (bool) $hs ];
+			}
+		}
+		return $data;
 	}
 
 	public static function deep_merge( array $base, array $override, bool $merge_lists = false ): array {
