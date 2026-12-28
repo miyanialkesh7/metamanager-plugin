@@ -30,7 +30,7 @@ while ( have_posts() ) {
 			?>
 		</div>
 
-		<?php if ( ! empty( $biz["contact_form_enabled"] ) ) : ?>
+		<?php if ( ! empty( $biz['contact_form_enabled'] ) ) : ?>
 		<div class="mm-contact-form-wrap">
 			<h2 class="mm-contact-form-heading"><?php esc_html_e( 'Send Us a Message', 'metamanager' ); ?></h2>
 			<form id="mm-contact-form" class="mm-contact-form" method="post">
@@ -61,8 +61,8 @@ while ( have_posts() ) {
 
 				<?php
 				// Terms of Service & Privacy Policy agreement.
-				$pp_url = get_privacy_policy_url();
-				$tos_id = (int) ( $biz["contact_form_tos_page_id"] ?? 0 );
+				$pp_url  = get_privacy_policy_url();
+				$tos_id  = (int) ( $biz['contact_form_tos_page_id'] ?? 0 );
 				$tos_url = $tos_id ? get_permalink( $tos_id ) : '';
 				?>
 				<div class="mm-form-field mm-form-checkbox">
@@ -74,13 +74,13 @@ while ( have_posts() ) {
 								<?php if ( $tos_url ) : ?>
 								<a href="<?php echo esc_url( $tos_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Terms of Service', 'metamanager' ); ?></a>
 								<?php else : ?>
-								<?php esc_html_e( 'Terms of Service', 'metamanager' ); ?>
+									<?php esc_html_e( 'Terms of Service', 'metamanager' ); ?>
 								<?php endif; ?>
 								<?php esc_html_e( 'and', 'metamanager' ); ?>
 								<?php if ( $pp_url ) : ?>
 								<a href="<?php echo esc_url( $pp_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Privacy Policy', 'metamanager' ); ?></a>
 								<?php else : ?>
-								<?php esc_html_e( 'Privacy Policy', 'metamanager' ); ?>
+									<?php esc_html_e( 'Privacy Policy', 'metamanager' ); ?>
 								<?php endif; ?>
 								<?php esc_html_e( 'for this website', 'metamanager' ); ?>
 							</span>
@@ -90,7 +90,7 @@ while ( have_posts() ) {
 
 				<?php
 				// reCAPTCHA v2 invisible.
-				$rc_site = (string) ( $biz["contact_form_recaptcha_site"] ?? '' );
+				$rc_site = (string) ( $biz['contact_form_recaptcha_site'] ?? '' );
 				if ( $rc_site ) :
 					?>
 					<div class="mm-form-field mm-form-recaptcha">
@@ -101,7 +101,7 @@ while ( have_posts() ) {
 
 				<div class="mm-form-field mm-form-submit">
 					<button type="submit" id="mm-contact-submit" class="mm-contact-submit-btn">
-						<?php echo esc_html( $biz["contact_form_submit_text"] ?? __( 'Submit', 'metamanager' ) ); ?>
+						<?php echo esc_html( $biz['contact_form_submit_text'] ?? __( 'Submit', 'metamanager' ) ); ?>
 					</button>
 				</div>
 

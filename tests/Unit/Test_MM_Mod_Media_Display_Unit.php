@@ -24,9 +24,11 @@ class Test_MM_Mod_Media_Display_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_register_hooks_adds_filter_when_citation_enabled(): void {
-		$this->settings->save_settings( [
-			'media' => [ 'featured_image_citation' => true ],
-		] );
+		$this->settings->save_settings(
+			[
+				'media' => [ 'featured_image_citation' => true ],
+			]
+		);
 
 		$this->module->register_hooks();
 

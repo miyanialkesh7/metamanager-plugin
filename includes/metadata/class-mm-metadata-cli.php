@@ -42,10 +42,10 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 * @when after_wp_load
 	 */
 	public function export( array $args, array $assoc_args ): void {
-		$settings  = get_option( MM_META_OPT_SETTINGS, [] );
-		$business  = get_option( MM_META_OPT_BUSINESS, [] );
-		$format    = $assoc_args['format'] ?? 'json';
-		$flags     = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+		$settings = get_option( MM_META_OPT_SETTINGS, [] );
+		$business = get_option( MM_META_OPT_BUSINESS, [] );
+		$format   = $assoc_args['format'] ?? 'json';
+		$flags    = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
 
 		if ( 'pretty' === $format ) {
 			$flags |= JSON_PRETTY_PRINT;
@@ -94,7 +94,7 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 			$json = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		} else {
 			$json = '';
-			while ( !feof( STDIN ) ) {
+			while ( ! feof( STDIN ) ) {
 				$json .= fread( STDIN, 8192 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_operations_read
 			}
 		}
@@ -143,8 +143,10 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 		}
 
 		$parts = [];
-		if ( $has_settings ) { $parts[] = 'settings'; }
-		if ( $has_business ) { $parts[] = 'business profile'; }
+		if ( $has_settings ) {
+			$parts[] = 'settings'; }
+		if ( $has_business ) {
+			$parts[] = 'business profile'; }
 		WP_CLI::success( 'Imported ' . implode( ' + ', $parts ) . '.' );
 	}
 
@@ -188,8 +190,8 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 * @when after_wp_load
 	 */
 	public function check_links( array $args, array $assoc_args ): void {
-		$settings = MM_Site_Settings::get_instance();
-		$checker  = new MM_Mod_Links( $settings );
+		$settings  = MM_Site_Settings::get_instance();
+		$checker   = new MM_Mod_Links( $settings );
 		$check_all = isset( $assoc_args['all'] );
 
 		if ( $check_all ) {
@@ -202,11 +204,11 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 			WP_CLI::log( "Running {$runs} batch(es) for {$total} link(s)..." );
 			for ( $i = 0; $i < $runs; $i++ ) {
 				$checker->run_batch_check();
-				WP_CLI::log( "Batch " . ( $i + 1 ) . "/{$runs} done." );
+				WP_CLI::log( 'Batch ' . ( $i + 1 ) . "/{$runs} done." );
 			}
 		} else {
 			$checker->run_batch_check();
-			WP_CLI::log( "One batch checked." );
+			WP_CLI::log( 'One batch checked.' );
 		}
 
 		// Report broken count.
@@ -259,14 +261,14 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 * @when after_wp_load
 	 */
 	public function backfill_links( array $args, array $assoc_args ): void {
-		$settings = MM_Site_Settings::get_instance();
-		$mod      = new MM_Mod_Links( $settings );
-		$batch    = 50;
-		$offset   = 0;
-		$progress = null;
+		$settings      = MM_Site_Settings::get_instance();
+		$mod           = new MM_Mod_Links( $settings );
+		$batch         = 50;
+		$offset        = 0;
+		$progress      = null;
 		$new_count     = 0;
 		$skipped_count = 0;
-		$force = isset( $assoc_args['force'] );
+		$force         = isset( $assoc_args['force'] );
 
 		do {
 			$result = $mod->backfill_posts( $offset, $batch, $force );
@@ -342,23 +344,26 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 			WP_CLI::error( 'URL must start with ' . home_url() );
 		}
 
-		$response = wp_remote_get( $url, [
-			'timeout'   => 15,
-			'user-agent' => 'GCM-SEO-CLI/1.0',
-		] );
+		$response = wp_remote_get(
+			$url,
+			[
+				'timeout'    => 15,
+				'user-agent' => 'GCM-SEO-CLI/1.0',
+			]
+		);
 
 		if ( is_wp_error( $response ) ) {
 			WP_CLI::error( 'Request failed: ' . $response->get_error_message() );
 		}
 
-		$body    = wp_remote_retrieve_body( $response );
-		$code    = wp_remote_retrieve_response_code( $response );
+		$body = wp_remote_retrieve_body( $response );
+		$code = wp_remote_retrieve_response_code( $response );
 		WP_CLI::log( "HTTP {$code}" );
 
 		// Extract all <script type="application/ld+json"> blocks.
 		if ( preg_match_all( '/<script[^>]+type=["\']application\/ld\+json["\'][^>]*>(.*?)<\/script>/is', $body, $matches ) ) {
 			foreach ( $matches[1] as $i => $json ) {
-				WP_CLI::log( "\n── JSON-LD block " . ( $i + 1 ) . " ──" );
+				WP_CLI::log( "\n── JSON-LD block " . ( $i + 1 ) . ' ──' );
 				$decoded = json_decode( trim( $json ), true );
 				WP_CLI::line( wp_json_encode( $decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 			}
@@ -403,8 +408,8 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 			}
 			++$changes;
 			WP_CLI::log( "  {$label}: {$key}" );
-			WP_CLI::log( "    - " . wp_json_encode( $old_val ) );
-			WP_CLI::log( "    + " . wp_json_encode( $new_val ) );
+			WP_CLI::log( '    - ' . wp_json_encode( $old_val ) );
+			WP_CLI::log( '    + ' . wp_json_encode( $new_val ) );
 		}
 
 		if ( 0 === $changes ) {
@@ -595,7 +600,10 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 			if ( is_array( $value ) ) {
 				$value = wp_json_encode( $value );
 			}
-			$rows[] = [ 'Key' => $key, 'Value' => (string) $value ];
+			$rows[] = [
+				'Key'   => $key,
+				'Value' => (string) $value,
+			];
 		}
 		\WP_CLI\Utils\format_items( 'table', $rows, [ 'Key', 'Value' ] );
 	}
@@ -608,37 +616,37 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 		$biz      = $settings->all_business();
 
 		$field_map = [
-			'name'           => [ 'name' ],
-			'type'           => [ 'type' ],
-			'description'    => [ 'description' ],
-			'street'         => [ 'address', 'street' ],
-			'city'           => [ 'address', 'city' ],
-			'state'          => [ 'address', 'state' ],
-			'zip'            => [ 'address', 'zip' ],
-			'country'        => [ 'address', 'country' ],
-			'phone'          => [ 'phone' ],
-			'email'          => [ 'email' ],
-			'location-type'  => [ 'location_type' ],
-			'lat'            => [ 'lat' ],
-			'lng'            => [ 'lng' ],
-			'show-phone'     => [ 'show_phone' ],
-			'show-sms'       => [ 'show_sms' ],
-			'show-email'     => [ 'show_email' ],
-			'show-vcard'     => [ 'show_vcard' ],
-			'show-json'      => [ 'show_json' ],
-			'show-csv'       => [ 'show_csv' ],
-			'booking-link'   => [ 'booking_link' ],
-			'booking-label'  => [ 'booking_link_label' ],
-			'booking-new-tab' => [ 'booking_link_new_tab' ],
-			'price-range'    => [ 'price_range' ],
-			'founding-date'  => [ 'founding_date' ],
-			'employees'      => [ 'number_of_employees' ],
-			'google-maps-key' => [ 'google_maps_api_key' ],
-			'contact-form-enabled'         => [ 'contact_form_enabled' ],
-			'contact-form-subject-prefix'  => [ 'contact_form_subject_prefix' ],
-			'contact-form-submit-text'     => [ 'contact_form_submit_text' ],
-			'contact-form-tos-page'        => [ 'contact_form_tos_page_id' ],
-			'contact-form-recaptcha-site'  => [ 'contact_form_recaptcha_site' ],
+			'name'                          => [ 'name' ],
+			'type'                          => [ 'type' ],
+			'description'                   => [ 'description' ],
+			'street'                        => [ 'address', 'street' ],
+			'city'                          => [ 'address', 'city' ],
+			'state'                         => [ 'address', 'state' ],
+			'zip'                           => [ 'address', 'zip' ],
+			'country'                       => [ 'address', 'country' ],
+			'phone'                         => [ 'phone' ],
+			'email'                         => [ 'email' ],
+			'location-type'                 => [ 'location_type' ],
+			'lat'                           => [ 'lat' ],
+			'lng'                           => [ 'lng' ],
+			'show-phone'                    => [ 'show_phone' ],
+			'show-sms'                      => [ 'show_sms' ],
+			'show-email'                    => [ 'show_email' ],
+			'show-vcard'                    => [ 'show_vcard' ],
+			'show-json'                     => [ 'show_json' ],
+			'show-csv'                      => [ 'show_csv' ],
+			'booking-link'                  => [ 'booking_link' ],
+			'booking-label'                 => [ 'booking_link_label' ],
+			'booking-new-tab'               => [ 'booking_link_new_tab' ],
+			'price-range'                   => [ 'price_range' ],
+			'founding-date'                 => [ 'founding_date' ],
+			'employees'                     => [ 'number_of_employees' ],
+			'google-maps-key'               => [ 'google_maps_api_key' ],
+			'contact-form-enabled'          => [ 'contact_form_enabled' ],
+			'contact-form-subject-prefix'   => [ 'contact_form_subject_prefix' ],
+			'contact-form-submit-text'      => [ 'contact_form_submit_text' ],
+			'contact-form-tos-page'         => [ 'contact_form_tos_page_id' ],
+			'contact-form-recaptcha-site'   => [ 'contact_form_recaptcha_site' ],
 			'contact-form-recaptcha-secret' => [ 'contact_form_recaptcha_secret' ],
 		];
 
@@ -661,7 +669,7 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 		}
 
 		if ( isset( $assoc_args['service-areas'] ) ) {
-			$areas = array_filter( array_map( 'trim', explode( ';', (string) $assoc_args['service-areas'] ) ) );
+			$areas                = array_filter( array_map( 'trim', explode( ';', (string) $assoc_args['service-areas'] ) ) );
 			$biz['service_areas'] = array_values( $areas );
 			++$changes;
 		}
@@ -748,7 +756,10 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 
 		$rows = [];
 		foreach ( $keys as $k ) {
-			$rows[] = [ 'Key' => $k, 'Value' => (string) $settings->get( "titles.{$k}", '' ) ];
+			$rows[] = [
+				'Key'   => $k,
+				'Value' => (string) $settings->get( "titles.{$k}", '' ),
+			];
 		}
 		\WP_CLI\Utils\format_items( 'table', $rows, [ 'Key', 'Value' ] );
 	}
@@ -764,11 +775,11 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 		}
 
 		$field_map = [
-			'home-title'        => 'home_title',
-			'home-description'  => 'home_description',
-			'separator'         => 'separator',
-			'search-title'      => 'search_title',
-			'404-title'         => '404_title',
+			'home-title'       => 'home_title',
+			'home-description' => 'home_description',
+			'separator'        => 'separator',
+			'search-title'     => 'search_title',
+			'404-title'        => '404_title',
 		];
 
 		$changes = 0;
@@ -788,7 +799,7 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 		$raw  = get_option( MM_META_OPT_SETTINGS, [] );
 		$full = is_array( $raw ) ? $raw : [];
 		// Ensure defaults are present for all sections.
-		$full = MM_Site_Settings::deep_merge( MM_Site_Settings::settings_defaults(), $full );
+		$full           = MM_Site_Settings::deep_merge( MM_Site_Settings::settings_defaults(), $full );
 		$full['titles'] = array_merge( $full['titles'] ?? [], $titles );
 		$settings->save_settings( $full );
 		WP_CLI::success( sprintf( 'Title settings updated (%d fields).', $changes ) );
@@ -852,7 +863,11 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 
 		$rows = [];
 		foreach ( $prefs as $label => $key ) {
-			$rows[] = [ 'Option' => $key, 'Label' => $label, 'Value' => get_option( $key, '' ) ];
+			$rows[] = [
+				'Option' => $key,
+				'Label'  => $label,
+				'Value'  => get_option( $key, '' ),
+			];
 		}
 
 		if ( 'json' === $format ) {
@@ -874,10 +889,9 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 *
 	 *   wp metamanager metadata pref get mm_compress_level
 	 *
-
 	 * @when after_wp_load
 	 */
-		private function pref_get( array $args, array $assoc_args ): void {
+	private function pref_get( array $args, array $assoc_args ): void {
 		$key = $args[0] ?? '';
 		if ( ! $key ) {
 			WP_CLI::error( 'Usage: wp metamanager metadata pref get <key>' );
@@ -906,10 +920,9 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 *   wp metamanager metadata pref set mm_compress_level 3
 	 *   wp metamanager metadata pref set mm_notify_email ops@example.com
 	 *
-
 	 * @when after_wp_load
 	 */
-		private function pref_set( array $args, array $assoc_args ): void {
+	private function pref_set( array $args, array $assoc_args ): void {
 		$key   = $args[0] ?? '';
 		$value = $args[1] ?? '';
 		if ( ! $key ) {
@@ -930,16 +943,16 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 */
 	private function get_pref_map(): array {
 		return [
-			'Compress level'              => 'mm_compress_level',
-			'Max revisions'               => 'mm_max_revisions',
-			'Failure notifications'       => 'mm_notify_enabled',
-			'Notification email'          => 'mm_notify_email',
-			'REST API disabled'           => 'mm_api_disabled',
-			'REST API allowed IPs'        => 'mm_api_allowed_ips',
-			'Upload receipt CC'           => 'mm_upload_notify_extra_email',
-			'Auto provenance'             => 'mm_auto_provenance',
-			'Delete data on uninstall'    => 'mm_delete_data_on_uninstall',
-			'Contact card style'          => 'mm_meta_contact_style',
+			'Compress level'           => 'mm_compress_level',
+			'Max revisions'            => 'mm_max_revisions',
+			'Failure notifications'    => 'mm_notify_enabled',
+			'Notification email'       => 'mm_notify_email',
+			'REST API disabled'        => 'mm_api_disabled',
+			'REST API allowed IPs'     => 'mm_api_allowed_ips',
+			'Upload receipt CC'        => 'mm_upload_notify_extra_email',
+			'Auto provenance'          => 'mm_auto_provenance',
+			'Delete data on uninstall' => 'mm_delete_data_on_uninstall',
+			'Contact card style'       => 'mm_meta_contact_style',
 		];
 	}
 
@@ -1034,7 +1047,7 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 		$items = [];
 		foreach ( $rows as $row ) {
 			$status_label = $row->is_ignored ? 'ignored' : ( $row->is_broken ? 'broken' : 'ok' );
-			$items[] = [
+			$items[]      = [
 				'ID'      => $row->id,
 				'URL'     => $row->url,
 				'Status'  => $status_label,
@@ -1062,10 +1075,9 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 *   wp metamanager metadata links set-ignored 5 ignore
 	 *   wp metamanager metadata links set-ignored 5 unignore
 	 *
-
 	 * @when after_wp_load
 	 */
-		private function links_set_ignored( array $args, array $assoc_args ): void {
+	private function links_set_ignored( array $args, array $assoc_args ): void {
 		global $wpdb;
 		$table = MM_Mod_Links::table_name();
 
@@ -1096,10 +1108,9 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 *
 	 *   wp metamanager metadata links recheck 5
 	 *
-
 	 * @when after_wp_load
 	 */
-		private function links_recheck( array $args, array $assoc_args ): void {
+	private function links_recheck( array $args, array $assoc_args ): void {
 		global $wpdb;
 		$table = MM_Mod_Links::table_name();
 
@@ -1114,18 +1125,43 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 			WP_CLI::error( "Link {$id} not found." );
 		}
 
-		$response = wp_remote_head( $row->url, [ 'timeout' => 15, 'sslverify' => true ] );
+		$response = wp_remote_head(
+			$row->url,
+			[
+				'timeout'   => 15,
+				'sslverify' => true,
+			]
+		);
 		if ( is_wp_error( $response ) ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$wpdb->update( $table, [ 'is_broken' => 1, 'last_checked' => current_time( 'mysql' ) ], [ 'id' => $id ], [ '%d', '%s' ], [ '%d' ] );
+			$wpdb->update(
+				$table,
+				[
+					'is_broken'    => 1,
+					'last_checked' => current_time( 'mysql' ),
+				],
+				[ 'id' => $id ],
+				[ '%d', '%s' ],
+				[ '%d' ]
+			);
 			WP_CLI::warning( "Link {$id} check failed: " . $response->get_error_message() );
 			return;
 		}
 
-		$code     = (int) wp_remote_retrieve_response_code( $response );
+		$code      = (int) wp_remote_retrieve_response_code( $response );
 		$is_broken = ( $code >= 200 && $code < 400 ) ? 0 : 1;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->update( $table, [ 'http_code' => $code, 'is_broken' => $is_broken, 'last_checked' => current_time( 'mysql' ) ], [ 'id' => $id ], [ '%d', '%d', '%s' ], [ '%d' ] );
+		$wpdb->update(
+			$table,
+			[
+				'http_code'    => $code,
+				'is_broken'    => $is_broken,
+				'last_checked' => current_time( 'mysql' ),
+			],
+			[ 'id' => $id ],
+			[ '%d', '%d', '%s' ],
+			[ '%d' ]
+		);
 		$label = $is_broken ? 'broken' : 'ok';
 		WP_CLI::success( "Link {$id}: HTTP {$code} → {$label}" );
 	}
@@ -1137,10 +1173,9 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 *
 	 *   wp metamanager metadata links purge --yes
 	 *
-
 	 * @when after_wp_load
 	 */
-		private function links_purge( array $args, array $assoc_args ): void {
+	private function links_purge( array $args, array $assoc_args ): void {
 		if ( ! \WP_CLI\Utils\get_flag_value( $assoc_args, 'yes' ) ) {
 			WP_CLI::error( 'Add --yes to confirm purging the link table.' );
 		}
@@ -1241,10 +1276,9 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 *
 	 *   wp metamanager metadata receipts dismiss 3
 	 *
-
 	 * @when after_wp_load
 	 */
-		private function receipts_dismiss( array $args, array $assoc_args ): void {
+	private function receipts_dismiss( array $args, array $assoc_args ): void {
 		$key = (string) ( $args[0] ?? '' );
 		if ( ! $key ) {
 			WP_CLI::error( 'Usage: wp metamanager metadata receipts dismiss <key>' );
@@ -1272,10 +1306,9 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 	 *
 	 *   wp metamanager metadata receipts list
 	 *
-
 	 * @when after_wp_load
 	 */
-		private function receipts_list( array $args, array $assoc_args ): void {
+	private function receipts_list( array $args, array $assoc_args ): void {
 		$failures = MM_Upload_Notify::get_failed_notices();
 		if ( empty( $failures ) ) {
 			WP_CLI::line( 'No failed notifications.' );
@@ -1286,10 +1319,10 @@ class MM_Metadata_CLI extends \WP_CLI_Command {
 		$rows   = [];
 		foreach ( $failures as $key => $entry ) {
 			$rows[] = [
-				'Key'      => $key,
-				'To'       => (string) ( $entry['to'] ?? '' ),
-				'Subject'  => (string) ( $entry['subject'] ?? '' ),
-				'Retries'  => (int) ( $entry['retry_count'] ?? 0 ),
+				'Key'     => $key,
+				'To'      => (string) ( $entry['to'] ?? '' ),
+				'Subject' => (string) ( $entry['subject'] ?? '' ),
+				'Retries' => (int) ( $entry['retry_count'] ?? 0 ),
 			];
 		}
 

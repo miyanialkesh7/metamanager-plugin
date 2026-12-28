@@ -62,13 +62,15 @@ class MM_CLI extends \WP_CLI_Command {
 				[ 'image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'image/tiff' ],
 				MM_Metadata::VIDEO_MIME_TYPES
 			);
-			$ids = get_posts( [
-				'post_type'      => 'attachment',
-				'post_mime_type' => $compressible_mimes,
-				'post_status'    => 'inherit',
-				'numberposts'    => -1,
-				'fields'         => 'ids',
-			] );
+			$ids                = get_posts(
+				[
+					'post_type'      => 'attachment',
+					'post_mime_type' => $compressible_mimes,
+					'post_status'    => 'inherit',
+					'numberposts'    => -1,
+					'fields'         => 'ids',
+				]
+			);
 			if ( empty( $ids ) ) {
 				\WP_CLI::success( 'No compressible files found.' );
 				return;
@@ -85,11 +87,13 @@ class MM_CLI extends \WP_CLI_Command {
 		}
 
 		$result = MM_Media_Service::compress( $ids, 'cli', $force );
-		\WP_CLI::success( sprintf(
-			'Queued compression for %d file(s). Skipped: %d.',
-			$result['count'],
-			$result['skipped']
-		) );
+		\WP_CLI::success(
+			sprintf(
+				'Queued compression for %d file(s). Skipped: %d.',
+				$result['count'],
+				$result['skipped']
+			)
+		);
 	}
 
 	// -----------------------------------------------------------------------
@@ -150,13 +154,15 @@ class MM_CLI extends \WP_CLI_Command {
 				MM_Metadata::AUDIO_MIME_TYPES,
 				MM_Metadata::PDF_MIME_TYPES
 			);
-			$ids = get_posts( [
-				'post_type'      => 'attachment',
-				'post_mime_type' => $supported_mimes,
-				'post_status'    => 'inherit',
-				'numberposts'    => -1,
-				'fields'         => 'ids',
-			] );
+			$ids             = get_posts(
+				[
+					'post_type'      => 'attachment',
+					'post_mime_type' => $supported_mimes,
+					'post_status'    => 'inherit',
+					'numberposts'    => -1,
+					'fields'         => 'ids',
+				]
+			);
 			if ( empty( $ids ) ) {
 				\WP_CLI::success( 'No supported files found.' );
 				return;
@@ -217,10 +223,22 @@ class MM_CLI extends \WP_CLI_Command {
 				\WP_CLI\Utils\format_items(
 					'table',
 					[
-						[ 'Type' => 'WebP',        'Pending' => $webp ],
-						[ 'Type' => 'Compression', 'Pending' => $comp ],
-						[ 'Type' => 'Metadata',    'Pending' => $meta ],
-						[ 'Type' => 'Total',       'Pending' => $total ],
+						[
+							'Type'    => 'WebP',
+							'Pending' => $webp,
+						],
+						[
+							'Type'    => 'Compression',
+							'Pending' => $comp,
+						],
+						[
+							'Type'    => 'Metadata',
+							'Pending' => $meta,
+						],
+						[
+							'Type'    => 'Total',
+							'Pending' => $total,
+						],
 					],
 					[ 'Type', 'Pending' ]
 				);
@@ -229,31 +247,33 @@ class MM_CLI extends \WP_CLI_Command {
 				$meta_running     = MM_Status::meta_daemon_running();
 				$webp_running     = MM_Status::webp_daemon_running();
 				\WP_CLI::line( 'Compress daemon: ' . ( $compress_running ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
-				\WP_CLI::line( 'Metadata daemon: ' . ( $meta_running     ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
-				\WP_CLI::line( 'WebP daemon: '     . ( $webp_running     ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
+				\WP_CLI::line( 'Metadata daemon: ' . ( $meta_running ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
+				\WP_CLI::line( 'WebP daemon: ' . ( $webp_running ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
 				break;
 
 			case 'list':
-				$result = MM_DB::get_jobs( [
-					'search'   => (string) ( $assoc_args['search'] ?? '' ),
-					'status'   => (string) ( $assoc_args['status'] ?? '' ),
-					'orderby'  => (string) ( $assoc_args['orderby'] ?? 'id' ),
-					'order'    => (string) ( $assoc_args['order'] ?? 'DESC' ),
-					'per_page' => (int) ( $assoc_args['per_page'] ?? 20 ),
-					'paged'    => (int) ( $assoc_args['paged'] ?? 1 ),
-				] );
-				$rows = [];
+				$result = MM_DB::get_jobs(
+					[
+						'search'   => (string) ( $assoc_args['search'] ?? '' ),
+						'status'   => (string) ( $assoc_args['status'] ?? '' ),
+						'orderby'  => (string) ( $assoc_args['orderby'] ?? 'id' ),
+						'order'    => (string) ( $assoc_args['order'] ?? 'DESC' ),
+						'per_page' => (int) ( $assoc_args['per_page'] ?? 20 ),
+						'paged'    => (int) ( $assoc_args['paged'] ?? 1 ),
+					]
+				);
+				$rows   = [];
 				foreach ( $result['jobs'] as $job ) {
 					$rows[] = [
-						'ID'          => $job->id,
-						'Type'        => $job->job_type,
-					'Image'       => $job->image_name,
-					'Size'        => $job->size,
-						'Status'      => $job->status,
-						'Submitted'   => $job->submitted_at,
-						'Completed'   => $job->completed_at ?? '',
-						'Before'      => $job->bytes_before ? size_format( (int) $job->bytes_before ) : '',
-						'After'       => $job->bytes_after ? size_format( (int) $job->bytes_after ) : '',
+						'ID'        => $job->id,
+						'Type'      => $job->job_type,
+						'Image'     => $job->image_name,
+						'Size'      => $job->size,
+						'Status'    => $job->status,
+						'Submitted' => $job->submitted_at,
+						'Completed' => $job->completed_at ?? '',
+						'Before'    => $job->bytes_before ? size_format( (int) $job->bytes_before ) : '',
+						'After'     => $job->bytes_after ? size_format( (int) $job->bytes_after ) : '',
 					];
 				}
 				\WP_CLI\Utils\format_items( 'table', $rows, [ 'ID', 'Type', 'Image', 'Size', 'Status', 'Submitted', 'Completed', 'Before', 'After' ] );
@@ -334,15 +354,17 @@ class MM_CLI extends \WP_CLI_Command {
 			MM_Metadata::PDF_MIME_TYPES
 		);
 
-		$all_ids  = get_posts( [
-			'post_type'      => 'attachment',
-			'post_mime_type' => $supported_mimes,
-			'post_status'    => 'inherit',
-			'numberposts'    => -1,
-			'fields'         => 'ids',
-			'orderby'        => 'ID',
-			'order'          => 'ASC',
-		] );
+		$all_ids  = get_posts(
+			[
+				'post_type'      => 'attachment',
+				'post_mime_type' => $supported_mimes,
+				'post_status'    => 'inherit',
+				'numberposts'    => -1,
+				'fields'         => 'ids',
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
+			]
+		);
 		$done_ids = MM_DB::get_ids_with_completed_job( 'metadata' );
 		$ids      = array_values( array_diff( array_map( 'intval', $all_ids ), $done_ids ) );
 
@@ -352,11 +374,13 @@ class MM_CLI extends \WP_CLI_Command {
 		}
 
 		$result = MM_Media_Service::scan( $ids, 'cli' );
-		\WP_CLI::success( sprintf(
-			'Scanned %d file(s): queued daemon import jobs. Skipped: %d. WordPress fields will be populated once the daemon processes each file.',
-			$result['count'],
-			$result['skipped']
-		) );
+		\WP_CLI::success(
+			sprintf(
+				'Scanned %d file(s): queued daemon import jobs. Skipped: %d. WordPress fields will be populated once the daemon processes each file.',
+				$result['count'],
+				$result['skipped']
+			)
+		);
 	}
 
 	// -----------------------------------------------------------------------
@@ -403,13 +427,15 @@ class MM_CLI extends \WP_CLI_Command {
 				MM_Metadata::AUDIO_MIME_TYPES,
 				MM_Metadata::PDF_MIME_TYPES
 			);
-			$ids = get_posts( [
-				'post_type'      => 'attachment',
-				'post_mime_type' => $supported_mimes,
-				'post_status'    => 'inherit',
-				'numberposts'    => -1,
-				'fields'         => 'ids',
-			] );
+			$ids             = get_posts(
+				[
+					'post_type'      => 'attachment',
+					'post_mime_type' => $supported_mimes,
+					'post_status'    => 'inherit',
+					'numberposts'    => -1,
+					'fields'         => 'ids',
+				]
+			);
 			if ( empty( $ids ) ) {
 				\WP_CLI::success( 'No supported files found.' );
 				return;
@@ -429,17 +455,24 @@ class MM_CLI extends \WP_CLI_Command {
 		// Skip already-embedded unless --force.
 		if ( ! $force ) {
 			$done_ids = MM_DB::get_ids_with_completed_job( 'metadata' );
-			$ids      = array_values( array_filter( array_map( 'intval', $ids ), function( $id ) use ( $done_ids ) {
-				return ! in_array( $id, $done_ids, true ) || ! MM_DB::has_any_completed_metadata( $id );
-			} ) );
+			$ids      = array_values(
+				array_filter(
+					array_map( 'intval', $ids ),
+					function ( $id ) use ( $done_ids ) {
+						return ! in_array( $id, $done_ids, true ) || ! MM_DB::has_any_completed_metadata( $id );
+					}
+				)
+			);
 		}
 
 		$result = MM_Media_Service::embed_metadata( $ids, 'cli', [], $subtype );
-		\WP_CLI::success( sprintf(
-			'Queued embed jobs for %d file(s). Skipped: %d.',
-			$result['count'],
-			$result['skipped']
-		) );
+		\WP_CLI::success(
+			sprintf(
+				'Queued embed jobs for %d file(s). Skipped: %d.',
+				$result['count'],
+				$result['skipped']
+			)
+		);
 	}
 
 	// -----------------------------------------------------------------------
@@ -458,7 +491,7 @@ class MM_CLI extends \WP_CLI_Command {
 	public function stats( array $args ): void {
 		$stats = MM_DB::get_stats();
 
-		$bytes_saved    = (int) ( $stats['bytes_saved']    ?? 0 );
+		$bytes_saved    = (int) ( $stats['bytes_saved'] ?? 0 );
 		$bytes_original = (int) ( $stats['bytes_original'] ?? 0 );
 		$pct            = $bytes_original > 0
 			? round( $bytes_saved / $bytes_original * 100, 1 )
@@ -467,11 +500,26 @@ class MM_CLI extends \WP_CLI_Command {
 		\WP_CLI\Utils\format_items(
 			'table',
 			[
-				[ 'Metric' => 'Total jobs',          'Value' => number_format( (int) $stats['total_jobs'] ) ],
-				[ 'Metric' => 'Completed',           'Value' => number_format( (int) $stats['completed'] ) ],
-				[ 'Metric' => 'Failed',              'Value' => number_format( (int) $stats['failed'] ) ],
-				[ 'Metric' => 'Unique attachments',  'Value' => number_format( (int) $stats['unique_attachments'] ) ],
-				[ 'Metric' => 'Bytes saved',         'Value' => size_format( $bytes_saved ) . " ({$pct}%)" ],
+				[
+					'Metric' => 'Total jobs',
+					'Value'  => number_format( (int) $stats['total_jobs'] ),
+				],
+				[
+					'Metric' => 'Completed',
+					'Value'  => number_format( (int) $stats['completed'] ),
+				],
+				[
+					'Metric' => 'Failed',
+					'Value'  => number_format( (int) $stats['failed'] ),
+				],
+				[
+					'Metric' => 'Unique attachments',
+					'Value'  => number_format( (int) $stats['unique_attachments'] ),
+				],
+				[
+					'Metric' => 'Bytes saved',
+					'Value'  => size_format( $bytes_saved ) . " ({$pct}%)",
+				],
 			],
 			[ 'Metric', 'Value' ]
 		);
@@ -526,12 +574,14 @@ class MM_CLI extends \WP_CLI_Command {
 
 		$target = $args[0] ?? '';
 		if ( 'all' === strtolower( $target ) ) {
-			$ids = get_posts( [
-				'post_type'      => 'attachment',
-				'post_mime_type' => 'image',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-			] );
+			$ids = get_posts(
+				[
+					'post_type'      => 'attachment',
+					'post_mime_type' => 'image',
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
+				]
+			);
 		} else {
 			$ids = array_filter( array_map( 'intval', explode( ',', $target ) ) );
 		}
@@ -540,13 +590,17 @@ class MM_CLI extends \WP_CLI_Command {
 			\WP_CLI::error( 'No matching images found.' );
 		}
 
-		$result = MM_Media_Service::set_licensing( $ids, [
-			'creator'   => $creator,
-			'credit'    => $credit,
-			'copyright' => $copyright,
-			'license'   => $license,
-			'acquire'   => $acquire,
-		], 'cli' );
+		$result = MM_Media_Service::set_licensing(
+			$ids,
+			[
+				'creator'   => $creator,
+				'credit'    => $credit,
+				'copyright' => $copyright,
+				'license'   => $license,
+				'acquire'   => $acquire,
+			],
+			'cli'
+		);
 
 		if ( ! empty( $result['errors'] ) ) {
 			\WP_CLI::error( implode( ' ', $result['errors'] ) );
@@ -588,12 +642,14 @@ class MM_CLI extends \WP_CLI_Command {
 
 		$target = $args[0] ?? '';
 		if ( 'all' === strtolower( $target ) ) {
-			$ids = get_posts( [
-				'post_type'      => 'attachment',
-				'post_mime_type' => 'image',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-			] );
+			$ids = get_posts(
+				[
+					'post_type'      => 'attachment',
+					'post_mime_type' => 'image',
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
+				]
+			);
 		} else {
 			$ids = array_filter( array_map( 'intval', explode( ',', $target ) ) );
 		}
@@ -704,12 +760,14 @@ class MM_CLI extends \WP_CLI_Command {
 
 		$target = $args[0] ?? '';
 		if ( 'all' === strtolower( $target ) ) {
-			$ids = get_posts( [
-				'post_type'      => 'attachment',
-				'post_mime_type' => 'image',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-			] );
+			$ids = get_posts(
+				[
+					'post_type'      => 'attachment',
+					'post_mime_type' => 'image',
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
+				]
+			);
 		} else {
 			$ids = array_filter( array_map( 'intval', explode( ',', $target ) ) );
 		}
@@ -742,26 +800,29 @@ class MM_CLI extends \WP_CLI_Command {
 		}
 
 		$meta_keys = [
-			'Creator'          => MM_Metadata::META_CREATOR,
-			'Copyright'        => MM_Metadata::META_COPYRIGHT,
-			'Owner'            => MM_Metadata::META_OWNER,
-			'Headline'         => MM_Metadata::META_HEADLINE,
-			'Credit'           => MM_Metadata::META_CREDIT,
-			'Keywords'         => MM_Metadata::META_KEYWORDS,
-			'Date'             => MM_Metadata::META_DATE,
-			'City'             => MM_Metadata::META_CITY,
-			'State'            => MM_Metadata::META_STATE,
-			'Country'          => MM_Metadata::META_COUNTRY,
-			'Rating'           => MM_Metadata::META_RATING,
-			'License'          => MM_Metadata::META_LICENSE,
-			'AcquireLicense'   => MM_Metadata::META_ACQUIRE_LICENSE_PAGE,
-			'GPS Latitude'     => MM_Metadata::META_GPS_LAT,
-			'GPS Longitude'    => MM_Metadata::META_GPS_LON,
+			'Creator'        => MM_Metadata::META_CREATOR,
+			'Copyright'      => MM_Metadata::META_COPYRIGHT,
+			'Owner'          => MM_Metadata::META_OWNER,
+			'Headline'       => MM_Metadata::META_HEADLINE,
+			'Credit'         => MM_Metadata::META_CREDIT,
+			'Keywords'       => MM_Metadata::META_KEYWORDS,
+			'Date'           => MM_Metadata::META_DATE,
+			'City'           => MM_Metadata::META_CITY,
+			'State'          => MM_Metadata::META_STATE,
+			'Country'        => MM_Metadata::META_COUNTRY,
+			'Rating'         => MM_Metadata::META_RATING,
+			'License'        => MM_Metadata::META_LICENSE,
+			'AcquireLicense' => MM_Metadata::META_ACQUIRE_LICENSE_PAGE,
+			'GPS Latitude'   => MM_Metadata::META_GPS_LAT,
+			'GPS Longitude'  => MM_Metadata::META_GPS_LON,
 		];
 
 		$rows = [];
 		foreach ( $meta_keys as $label => $key ) {
-			$rows[] = [ 'Field' => $label, 'Value' => (string) get_post_meta( $id, $key, true ) ];
+			$rows[] = [
+				'Field' => $label,
+				'Value' => (string) get_post_meta( $id, $key, true ),
+			];
 		}
 		\WP_CLI\Utils\format_items( 'table', $rows, [ 'Field', 'Value' ] );
 	}
@@ -792,10 +853,10 @@ class MM_CLI extends \WP_CLI_Command {
 		$items = [];
 		foreach ( $rows as $row ) {
 			$items[] = [
-				'Version'      => $row['version'],
-				'Created'      => $row['created_at'],
-				'Source'       => $row['change_source'],
-				'Meta values'  => wp_json_encode( $row['meta_values'] ),
+				'Version'     => $row['version'],
+				'Created'     => $row['created_at'],
+				'Source'      => $row['change_source'],
+				'Meta values' => wp_json_encode( $row['meta_values'] ),
 			];
 		}
 		\WP_CLI\Utils\format_items( 'table', $items, [ 'Version', 'Created', 'Source', 'Meta values' ] );
@@ -834,12 +895,30 @@ class MM_CLI extends \WP_CLI_Command {
 		$pending    = MM_DB::get_pending_job_types( $id );
 
 		$rows = [
-			[ 'Field' => 'ID',              'Value' => $id ],
-			[ 'Field' => 'File',            'Value' => (string) get_attached_file( $id ) ],
-			[ 'Field' => 'MIME',            'Value' => $mime ],
-			[ 'Field' => 'Compressed',      'Value' => $compressed ? 'yes' : 'no' ],
-			[ 'Field' => 'Meta synced',     'Value' => $synced ? 'yes' : 'no' ],
-			[ 'Field' => 'Pending jobs',    'Value' => $pending ? implode( ', ', $pending ) : 'none' ],
+			[
+				'Field' => 'ID',
+				'Value' => $id,
+			],
+			[
+				'Field' => 'File',
+				'Value' => (string) get_attached_file( $id ),
+			],
+			[
+				'Field' => 'MIME',
+				'Value' => $mime,
+			],
+			[
+				'Field' => 'Compressed',
+				'Value' => $compressed ? 'yes' : 'no',
+			],
+			[
+				'Field' => 'Meta synced',
+				'Value' => $synced ? 'yes' : 'no',
+			],
+			[
+				'Field' => 'Pending jobs',
+				'Value' => $pending ? implode( ', ', $pending ) : 'none',
+			],
 		];
 		\WP_CLI\Utils\format_items( 'table', $rows, [ 'Field', 'Value' ] );
 	}
@@ -871,7 +950,10 @@ class MM_CLI extends \WP_CLI_Command {
 		if ( 'table' === $format ) {
 			$rows = [];
 			foreach ( $status as $key => $value ) {
-				$rows[] = [ 'Key' => $key, 'Value' => is_scalar( $value ) ? (string) $value : json_encode( $value ) ];
+				$rows[] = [
+					'Key'   => $key,
+					'Value' => is_scalar( $value ) ? (string) $value : json_encode( $value ),
+				];
 			}
 			\WP_CLI\Utils\format_items( 'table', $rows, [ 'Key', 'Value' ] );
 		} else {

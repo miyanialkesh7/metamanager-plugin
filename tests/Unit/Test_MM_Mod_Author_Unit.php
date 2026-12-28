@@ -13,8 +13,8 @@ class Test_MM_Mod_Author_Unit extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		MM_Site_Settings::reset_instance();
-		$this->settings       = MM_Site_Settings::get_instance();
-		$this->author_module  = new MM_Mod_Author( $this->settings );
+		$this->settings      = MM_Site_Settings::get_instance();
+		$this->author_module = new MM_Mod_Author( $this->settings );
 	}
 
 	public function tear_down(): void {
@@ -42,10 +42,12 @@ class Test_MM_Mod_Author_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_adds_person_node_on_author_archive(): void {
-		$user_id = $this->factory->user->create( [
-			'display_name' => 'Test Author',
-			'description'  => 'A test author bio.',
-		] );
+		$user_id = $this->factory->user->create(
+			[
+				'display_name' => 'Test Author',
+				'description'  => 'A test author bio.',
+			]
+		);
 
 		$this->go_to( get_author_posts_url( $user_id ) );
 
@@ -65,10 +67,12 @@ class Test_MM_Mod_Author_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_populate_includes_description_on_author_archive(): void {
-		$user_id = $this->factory->user->create( [
-			'display_name' => 'Author With Bio',
-			'description'  => 'This is the bio.',
-		] );
+		$user_id = $this->factory->user->create(
+			[
+				'display_name' => 'Author With Bio',
+				'description'  => 'This is the bio.',
+			]
+		);
 
 		$this->go_to( get_author_posts_url( $user_id ) );
 
@@ -105,17 +109,19 @@ class Test_MM_Mod_Author_Unit extends WP_UnitTestCase {
 
 	public function test_populate_person_node_on_cpt_respects_posts_setting(): void {
 		$user_id = $this->factory->user->create( [ 'display_name' => 'CPT Author' ] );
-		$post_id = $this->factory->post->create( [
-			'post_type'   => 'mm_service',
-			'post_title'  => 'A Service',
-			'post_author' => $user_id,
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_type'   => 'mm_service',
+				'post_title'  => 'A Service',
+				'post_author' => $user_id,
+			]
+		);
 		$this->go_to( get_permalink( $post_id ) );
 
 		$context = new MM_Page_Context();
 		$data    = $this->empty_data();
 		$this->author_module->populate( $data, $context, $this->settings );
-		$person  = $this->find_person_node( $data );
+		$person = $this->find_person_node( $data );
 		$this->assertNotNull( $person, 'Person node expected on CPT singulars when the posts setting is on' );
 		$this->assertSame( 'CPT Author', $person['name'] );
 

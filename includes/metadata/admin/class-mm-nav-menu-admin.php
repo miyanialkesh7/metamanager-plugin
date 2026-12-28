@@ -45,7 +45,12 @@ class MM_Nav_Menu_Admin {
 		if ( $blog_url ) {
 			$groups['blog'] = [
 				'label' => __( 'Blog', 'metamanager' ),
-				'items' => [ [ 'title' => __( 'Blog Archive', 'metamanager' ), 'url' => $blog_url ] ],
+				'items' => [
+					[
+						'title' => __( 'Blog Archive', 'metamanager' ),
+						'url'   => $blog_url,
+					],
+				],
 			];
 		}
 
@@ -53,14 +58,23 @@ class MM_Nav_Menu_Admin {
 		// visibility (companion plugins register their own types), not just
 		// this plugin's schema CPTs.
 		$cpt_items = [];
-		$cpt_types = get_post_types( [ 'has_archive' => true, 'show_in_nav_menus' => true ], 'objects' );
+		$cpt_types = get_post_types(
+			[
+				'has_archive'       => true,
+				'show_in_nav_menus' => true,
+			],
+			'objects'
+		);
 		foreach ( $cpt_types as $slug => $pt_obj ) {
 			if ( in_array( $slug, [ 'post', 'page', 'attachment' ], true ) ) {
 				continue;
 			}
 			$url = get_post_type_archive_link( $slug );
 			if ( $url ) {
-				$cpt_items[] = [ 'title' => $pt_obj->labels->name, 'url' => $url ];
+				$cpt_items[] = [
+					'title' => $pt_obj->labels->name,
+					'url'   => $url,
+				];
 			}
 		}
 		usort(
@@ -78,9 +92,15 @@ class MM_Nav_Menu_Admin {
 
 		// Taxonomy archives
 		$taxonomies = get_taxonomies( [ 'public' => true ], 'names' );
-		$tax_items = [];
+		$tax_items  = [];
 		foreach ( $taxonomies as $tax ) {
-			$terms = get_terms( [ 'taxonomy' => $tax, 'hide_empty' => false, 'number' => 50 ] );
+			$terms = get_terms(
+				[
+					'taxonomy'   => $tax,
+					'hide_empty' => false,
+					'number'     => 50,
+				]
+			);
 			if ( is_wp_error( $terms ) || empty( $terms ) ) {
 				continue;
 			}
@@ -88,7 +108,11 @@ class MM_Nav_Menu_Admin {
 			foreach ( $terms as $term ) {
 				$url = get_term_link( $term );
 				if ( ! is_wp_error( $url ) ) {
-					$tax_items[] = [ 'title' => $term->name, 'url' => $url, 'group' => $tax_obj->labels->name ?? $tax ];
+					$tax_items[] = [
+						'title' => $term->name,
+						'url'   => $url,
+						'group' => $tax_obj->labels->name ?? $tax,
+					];
 				}
 			}
 		}
@@ -112,7 +136,7 @@ class MM_Nav_Menu_Admin {
 				</p>
 				<ul class="categorychecklist form-no-clear" id="mm-archives-list">
 					<?php foreach ( $groups as $key => $group ) : ?>
-					<?php foreach ( $group['items'] as $item ) : ?>
+						<?php foreach ( $group['items'] as $item ) : ?>
 					<li data-group="<?php echo esc_attr( $key ); ?>">
 						<label class="menu-item-title">
 							<input type="checkbox" class="mm-archive-check"
@@ -162,5 +186,4 @@ class MM_Nav_Menu_Admin {
 		</script>
 		<?php
 	}
-
 }

@@ -99,19 +99,24 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 		$post_data = [
 			'mm_meta_settings' => [
 				'social' => [
-					'og_enabled'        => '1',
-					'twitter_enabled'   => '1',
-					'og_locale'         => 'en_US',
-					'og_default_image'  => '',
+					'og_enabled'          => '1',
+					'twitter_enabled'     => '1',
+					'og_locale'           => 'en_US',
+					'og_default_image'    => '',
 					'og_default_image_id' => '0',
-					'fb_app_id'         => '',
-					'twitter_site'      => '',
-					'twitter_card_type' => 'summary_large_image',
-					'accounts'          => [
-						'facebook' => '', 'instagram' => '', 'pinterest' => '',
-						'youtube'  => '', 'linkedin' => '', 'twitter' => '', 'bluesky' => '',
+					'fb_app_id'           => '',
+					'twitter_site'        => '',
+					'twitter_card_type'   => 'summary_large_image',
+					'accounts'            => [
+						'facebook'  => '',
+						'instagram' => '',
+						'pinterest' => '',
+						'youtube'   => '',
+						'linkedin'  => '',
+						'twitter'   => '',
+						'bluesky'   => '',
 					],
-					'pinterest_verify' => '',
+					'pinterest_verify'    => '',
 				],
 			],
 		];
@@ -132,7 +137,7 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Set paginate_append to false.
-		$all = MM_Site_Settings::settings_defaults();
+		$all                              = MM_Site_Settings::settings_defaults();
 		$all['titles']['paginate_append'] = false;
 		update_option( MM_META_OPT_SETTINGS, $all );
 		MM_Site_Settings::reset_instance();
@@ -143,12 +148,12 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 		$post_data = [
 			'mm_meta_settings' => [
 				'titles' => [
-					'separator'          => '|',
-					'home_title'         => '%%sitetitle%% %%sep%% %%tagline%%',
-					'home_description'   => '',
-					'paginate_append'    => '1',
+					'separator'            => '|',
+					'home_title'           => '%%sitetitle%% %%sep%% %%tagline%%',
+					'home_description'     => '',
+					'paginate_append'      => '1',
 					'date_archive_noindex' => '1',
-					'search_noindex'     => '1',
+					'search_noindex'       => '1',
 				],
 			],
 		];
@@ -168,7 +173,7 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 	public function test_options_php_routing_schema_section(): void {
 		$this->seed_full_option();
 
-		$all = MM_Site_Settings::settings_defaults();
+		$all                          = MM_Site_Settings::settings_defaults();
 		$all['schema']['breadcrumbs'] = false;
 		update_option( MM_META_OPT_SETTINGS, $all );
 		MM_Site_Settings::reset_instance();
@@ -198,7 +203,7 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 	public function test_options_php_routing_robots_section(): void {
 		$this->seed_full_option();
 
-		$all = MM_Site_Settings::settings_defaults();
+		$all                      = MM_Site_Settings::settings_defaults();
 		$all['robots']['enabled'] = false;
 		update_option( MM_META_OPT_SETTINGS, $all );
 		MM_Site_Settings::reset_instance();
@@ -226,7 +231,7 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 	public function test_options_php_routing_hygiene_section(): void {
 		$this->seed_full_option();
 
-		$all = MM_Site_Settings::settings_defaults();
+		$all                                = MM_Site_Settings::settings_defaults();
 		$all['hygiene']['remove_generator'] = false;
 		$all['hygiene']['remove_shortlink'] = false;
 		update_option( MM_META_OPT_SETTINGS, $all );
@@ -263,7 +268,7 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 	public function test_options_php_routing_feed_section(): void {
 		$this->seed_full_option();
 
-		$all = MM_Site_Settings::settings_defaults();
+		$all                            = MM_Site_Settings::settings_defaults();
 		$all['feed']['cleanup_enabled'] = false;
 		update_option( MM_META_OPT_SETTINGS, $all );
 		MM_Site_Settings::reset_instance();
@@ -296,7 +301,7 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 	public function test_options_php_routing_authors_section(): void {
 		$this->seed_full_option();
 
-		$all = MM_Site_Settings::settings_defaults();
+		$all                       = MM_Site_Settings::settings_defaults();
 		$all['authors']['enabled'] = false;
 		update_option( MM_META_OPT_SETTINGS, $all );
 		MM_Site_Settings::reset_instance();
@@ -306,12 +311,12 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 		$post_data = [
 			'mm_meta_settings' => [
 				'authors' => [
-					'enabled'              => '1',
-					'noindex_default'      => '1',
-					'person_schema_posts'  => '1',
-					'person_schema_pages'  => '1',
+					'enabled'                => '1',
+					'noindex_default'        => '1',
+					'person_schema_posts'    => '1',
+					'person_schema_pages'    => '1',
 					'person_schema_archives' => '1',
-					'profile_social_fields' => '1',
+					'profile_social_fields'  => '1',
 				],
 			],
 		];
@@ -332,8 +337,8 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 	public function test_options_php_routing_sitemaps_section(): void {
 		$this->seed_full_option();
 
-		$all = MM_Site_Settings::settings_defaults();
-		$all['sitemap']['enabled'] = false;
+		$all                          = MM_Site_Settings::settings_defaults();
+		$all['sitemap']['enabled']    = false;
 		$all['sitemap']['post_types'] = [];
 		update_option( MM_META_OPT_SETTINGS, $all );
 		MM_Site_Settings::reset_instance();
@@ -351,13 +356,13 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 					'video_selfhosted'           => '0',
 					'ping_google'                => '1',
 					'ping_bing'                  => '1',
-					'post_types' => [
+					'post_types'                 => [
 						'post' => '1',
 						'page' => '1',
 					],
-					'taxonomies' => [
-						'category'  => '1',
-						'post_tag'  => '1',
+					'taxonomies'                 => [
+						'category' => '1',
+						'post_tag' => '1',
 					],
 				],
 			],
@@ -405,19 +410,24 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 		$post_data = [
 			'mm_meta_settings' => [
 				'social' => [
-					'og_enabled'        => '0',
-					'twitter_enabled'   => '1',
-					'og_locale'         => 'en_US',
-					'og_default_image'  => '',
+					'og_enabled'          => '0',
+					'twitter_enabled'     => '1',
+					'og_locale'           => 'en_US',
+					'og_default_image'    => '',
 					'og_default_image_id' => '0',
-					'fb_app_id'         => '',
-					'twitter_site'      => '',
-					'twitter_card_type' => 'summary_large_image',
-					'accounts'          => [
-						'facebook' => '', 'instagram' => '', 'pinterest' => '',
-						'youtube'  => '', 'linkedin' => '', 'twitter' => '', 'bluesky' => '',
+					'fb_app_id'           => '',
+					'twitter_site'        => '',
+					'twitter_card_type'   => 'summary_large_image',
+					'accounts'            => [
+						'facebook'  => '',
+						'instagram' => '',
+						'pinterest' => '',
+						'youtube'   => '',
+						'linkedin'  => '',
+						'twitter'   => '',
+						'bluesky'   => '',
 					],
-					'pinterest_verify' => '',
+					'pinterest_verify'    => '',
 				],
 			],
 		];
@@ -447,19 +457,24 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 		$post_data = [
 			'mm_meta_settings' => [
 				'social' => [
-					'og_enabled'        => '0',
-					'twitter_enabled'   => '0',
-					'og_locale'         => 'en_US',
-					'og_default_image'  => '',
+					'og_enabled'          => '0',
+					'twitter_enabled'     => '0',
+					'og_locale'           => 'en_US',
+					'og_default_image'    => '',
 					'og_default_image_id' => '0',
-					'fb_app_id'         => '',
-					'twitter_site'      => '',
-					'twitter_card_type' => 'summary_large_image',
-					'accounts'          => [
-						'facebook' => '', 'instagram' => '', 'pinterest' => '',
-						'youtube'  => '', 'linkedin' => '', 'twitter' => '', 'bluesky' => '',
+					'fb_app_id'           => '',
+					'twitter_site'        => '',
+					'twitter_card_type'   => 'summary_large_image',
+					'accounts'            => [
+						'facebook'  => '',
+						'instagram' => '',
+						'pinterest' => '',
+						'youtube'   => '',
+						'linkedin'  => '',
+						'twitter'   => '',
+						'bluesky'   => '',
 					],
-					'pinterest_verify' => '',
+					'pinterest_verify'    => '',
 				],
 			],
 		];
@@ -491,13 +506,13 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 		$post_data = [
 			'mm_meta_settings' => [
 				'social' => [
-					'og_locale'         => 'en_US',
-					'og_default_image'  => '',
+					'og_locale'           => 'en_US',
+					'og_default_image'    => '',
 					'og_default_image_id' => '0',
-					'fb_app_id'         => '',
-					'twitter_site'      => '',
-					'twitter_card_type' => 'summary_large_image',
-					'accounts'          => [
+					'fb_app_id'           => '',
+					'twitter_site'        => '',
+					'twitter_card_type'   => 'summary_large_image',
+					'accounts'            => [
 						'facebook'  => 'https://facebook.com/test',
 						'instagram' => '',
 						'pinterest' => '',
@@ -506,7 +521,7 @@ class Test_MM_Site_Settings_Save_Full_Chain extends WP_UnitTestCase {
 						'twitter'   => '',
 						'bluesky'   => '',
 					],
-					'pinterest_verify' => '',
+					'pinterest_verify'    => '',
 					// og_enabled and twitter_enabled ABSENT = unchecked
 				],
 			],

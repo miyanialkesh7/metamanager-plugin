@@ -20,7 +20,7 @@ class Test_MM_Security extends WP_UnitTestCase {
 
 	public function set_up(): void {
 		parent::set_up();
-		$this->author_id    = $this->factory->user->create( [ 'role' => 'author' ] );
+		$this->author_id     = $this->factory->user->create( [ 'role' => 'author' ] );
 		$this->subscriber_id = $this->factory->user->create( [ 'role' => 'subscriber' ] );
 	}
 
@@ -29,10 +29,12 @@ class Test_MM_Security extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	public function test_output_escapes_html_in_title(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title' => '<script>alert("XSS")</script>',
-			'post_type'  => 'post',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title' => '<script>alert("XSS")</script>',
+				'post_type'  => 'post',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 		$title = wp_title( '|', false, 'right' );
@@ -47,10 +49,12 @@ class Test_MM_Security extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	public function test_output_escapes_html_in_description(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title'   => 'Normal Title',
-			'post_excerpt' => 'Safe text <img src=x onerror=alert(1)> and more text.',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'   => 'Normal Title',
+				'post_excerpt' => 'Safe text <img src=x onerror=alert(1)> and more text.',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 		$context  = new MM_Page_Context();
@@ -71,10 +75,12 @@ class Test_MM_Security extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	public function test_output_escapes_special_chars_in_og_tags(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title'   => 'Tom & Jerry\'s "Big" <Adventure>',
-			'post_excerpt' => 'A "description" with <special> & characters.',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'   => 'Tom & Jerry\'s "Big" <Adventure>',
+				'post_excerpt' => 'A "description" with <special> & characters.',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 		$context  = new MM_Page_Context();
@@ -95,11 +101,13 @@ class Test_MM_Security extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	public function test_json_ld_escapes_special_chars(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title'   => 'Quotes "and" Ampersands & <Tags>',
-			'post_type'    => 'post',
-			'post_content' => 'Content.',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'   => 'Quotes "and" Ampersands & <Tags>',
+				'post_type'    => 'post',
+				'post_content' => 'Content.',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 		$context  = new MM_Page_Context();
@@ -124,10 +132,12 @@ class Test_MM_Security extends WP_UnitTestCase {
 
 	public function test_sql_injection_in_orderby_is_rejected(): void {
 		MM_DB::create_or_update_tables();
-		$jobs = MM_DB::get_jobs( [
-			'orderby' => 'id DROP TABLE',
-			'order'   => 'ASC',
-		] );
+		$jobs = MM_DB::get_jobs(
+			[
+				'orderby' => 'id DROP TABLE',
+				'order'   => 'ASC',
+			]
+		);
 		$this->assertIsArray( $jobs );
 	}
 
@@ -167,7 +177,7 @@ class Test_MM_Security extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	public function test_post_meta_save_rejects_unauthorized_user(): void {
-		$post_id = $this->factory->post->create( [ 'post_author' => 999 ] );
+		$post_id  = $this->factory->post->create( [ 'post_author' => 999 ] );
 		$settings = MM_Site_Settings::get_instance();
 		$panel    = new MM_Post_Meta_Panel( $settings );
 
@@ -187,7 +197,7 @@ class Test_MM_Security extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	public function test_term_meta_save_rejects_unauthorized_user(): void {
-		$term = $this->factory->category->create( [ 'name' => 'Security Test' ] );
+		$term     = $this->factory->category->create( [ 'name' => 'Security Test' ] );
 		$settings = MM_Site_Settings::get_instance();
 		$panel    = new MM_Term_Meta_Panel( $settings );
 

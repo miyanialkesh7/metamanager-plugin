@@ -39,9 +39,11 @@ class Test_MM_Mod_Robots_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_generate_includes_disallow_paths(): void {
-		$this->settings->save_settings( [
-			'robots' => [ 'disallow' => [ '/wp-admin/', '/secret/' ] ],
-		] );
+		$this->settings->save_settings(
+			[
+				'robots' => [ 'disallow' => [ '/wp-admin/', '/secret/' ] ],
+			]
+		);
 
 		$output = $this->module->generate( '', true );
 
@@ -50,9 +52,11 @@ class Test_MM_Mod_Robots_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_generate_skips_blank_disallow_paths(): void {
-		$this->settings->save_settings( [
-			'robots' => [ 'disallow' => [ '', '   ', '/keep/' ] ],
-		] );
+		$this->settings->save_settings(
+			[
+				'robots' => [ 'disallow' => [ '', '   ', '/keep/' ] ],
+			]
+		);
 
 		$lines = explode( "\n", $this->module->generate( '', true ) );
 
@@ -61,9 +65,11 @@ class Test_MM_Mod_Robots_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_generate_includes_allow_paths(): void {
-		$this->settings->save_settings( [
-			'robots' => [ 'allow' => [ '/wp-admin/admin-ajax.php' ] ],
-		] );
+		$this->settings->save_settings(
+			[
+				'robots' => [ 'allow' => [ '/wp-admin/admin-ajax.php' ] ],
+			]
+		);
 
 		$output = $this->module->generate( '', true );
 
@@ -71,25 +77,31 @@ class Test_MM_Mod_Robots_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_generate_includes_numeric_crawl_delay(): void {
-		$this->settings->save_settings( [
-			'robots' => [ 'crawl_delay' => '10' ],
-		] );
+		$this->settings->save_settings(
+			[
+				'robots' => [ 'crawl_delay' => '10' ],
+			]
+		);
 
 		$this->assertStringContainsString( 'Crawl-delay: 10', $this->module->generate( '', true ) );
 	}
 
 	public function test_generate_skips_non_numeric_crawl_delay(): void {
-		$this->settings->save_settings( [
-			'robots' => [ 'crawl_delay' => 'soon' ],
-		] );
+		$this->settings->save_settings(
+			[
+				'robots' => [ 'crawl_delay' => 'soon' ],
+			]
+		);
 
 		$this->assertStringNotContainsString( 'Crawl-delay:', $this->module->generate( '', true ) );
 	}
 
 	public function test_generate_appends_custom_directives_line_by_line(): void {
-		$this->settings->save_settings( [
-			'robots' => [ 'custom' => "User-agent: BadBot\nDisallow: /\n\n" ],
-		] );
+		$this->settings->save_settings(
+			[
+				'robots' => [ 'custom' => "User-agent: BadBot\nDisallow: /\n\n" ],
+			]
+		);
 
 		$output = $this->module->generate( '', true );
 
@@ -103,9 +115,11 @@ class Test_MM_Mod_Robots_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_generate_omits_sitemap_when_disabled(): void {
-		$this->settings->save_settings( [
-			'sitemap' => [ 'enabled' => false ],
-		] );
+		$this->settings->save_settings(
+			[
+				'sitemap' => [ 'enabled' => false ],
+			]
+		);
 
 		$output = $this->module->generate( '', true );
 
@@ -119,9 +133,11 @@ class Test_MM_Mod_Robots_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_register_hooks_skips_filter_when_disabled(): void {
-		$this->settings->save_settings( [
-			'robots' => [ 'enabled' => false ],
-		] );
+		$this->settings->save_settings(
+			[
+				'robots' => [ 'enabled' => false ],
+			]
+		);
 
 		$this->module->register_hooks();
 

@@ -17,10 +17,12 @@ class Test_MM_Post_Meta_Panel extends WP_UnitTestCase {
 		parent::set_up();
 		MM_Site_Settings::reset_instance();
 		$this->panel   = new MM_Post_Meta_Panel( MM_Site_Settings::get_instance() );
-		$this->post_id = $this->factory->post->create( [
-			'post_title'  => 'Test Post',
-			'post_author' => get_current_user_id(),
-		] );
+		$this->post_id = $this->factory->post->create(
+			[
+				'post_title'  => 'Test Post',
+				'post_author' => get_current_user_id(),
+			]
+		);
 	}
 
 	public function tear_down(): void {
@@ -33,10 +35,12 @@ class Test_MM_Post_Meta_Panel extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_save_meta_skips_revision(): void {
-		$rev_id = $this->factory->post->create( [
-			'post_type'   => 'revision',
-			'post_parent' => $this->post_id,
-		] );
+		$rev_id = $this->factory->post->create(
+			[
+				'post_type'   => 'revision',
+				'post_parent' => $this->post_id,
+			]
+		);
 
 		$this->panel->save_meta( $rev_id, get_post( $rev_id ) );
 		// Meta not set — get_post_meta returns '' for non-existent keys.
@@ -44,12 +48,14 @@ class Test_MM_Post_Meta_Panel extends WP_UnitTestCase {
 	}
 
 	public function test_save_meta_skips_autosave(): void {
-		$auto_id = $this->factory->post->create( [
-			'post_title'  => 'Autosave',
-			'post_type'   => 'revision',
-			'post_parent' => $this->post_id,
-			'post_status' => 'auto-draft',
-		] );
+		$auto_id = $this->factory->post->create(
+			[
+				'post_title'  => 'Autosave',
+				'post_type'   => 'revision',
+				'post_parent' => $this->post_id,
+				'post_status' => 'auto-draft',
+			]
+		);
 
 		$this->panel->save_meta( $auto_id, get_post( $auto_id ) );
 		$this->assertEmpty( get_post_meta( $auto_id, MM_META_KEY, true ) );
@@ -105,9 +111,11 @@ class Test_MM_Post_Meta_Panel extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = $this->base_post( [
-			'mm_meta_canonical' => 'https://example.com/page with spaces/',
-		] );
+		$_POST = $this->base_post(
+			[
+				'mm_meta_canonical' => 'https://example.com/page with spaces/',
+			]
+		);
 
 		$this->panel->save_meta( $this->post_id, get_post( $this->post_id ) );
 		$raw  = get_post_meta( $this->post_id, MM_META_KEY, true );
@@ -211,13 +219,15 @@ class Test_MM_Post_Meta_Panel extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = $this->base_post( [
-			'mm_meta_noindex'      => '1',
-			'mm_meta_nofollow'     => '0',
-			'mm_meta_noarchive'    => '',  // null (default)
-			'mm_meta_nosnippet'    => '1',
-			'mm_meta_noimageindex' => '0',
-		] );
+		$_POST = $this->base_post(
+			[
+				'mm_meta_noindex'      => '1',
+				'mm_meta_nofollow'     => '0',
+				'mm_meta_noarchive'    => '',  // null (default)
+				'mm_meta_nosnippet'    => '1',
+				'mm_meta_noimageindex' => '0',
+			]
+		);
 		$this->panel->save_meta( $this->post_id, get_post( $this->post_id ) );
 		$meta = json_decode( get_post_meta( $this->post_id, MM_META_KEY, true ), true );
 
@@ -238,13 +248,15 @@ class Test_MM_Post_Meta_Panel extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = $this->base_post( [
-			'mm_meta_schema_fields' => [
-				'name'        => '  <script>alert(1)</script>My Business  ',
-				'description' => 'Safe text',
-				''            => 'empty key should be stripped',
-			],
-		] );
+		$_POST = $this->base_post(
+			[
+				'mm_meta_schema_fields' => [
+					'name'        => '  <script>alert(1)</script>My Business  ',
+					'description' => 'Safe text',
+					''            => 'empty key should be stripped',
+				],
+			]
+		);
 		$this->panel->save_meta( $this->post_id, get_post( $this->post_id ) );
 		$meta = json_decode( get_post_meta( $this->post_id, MM_META_KEY, true ), true );
 
@@ -265,10 +277,12 @@ class Test_MM_Post_Meta_Panel extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = $this->base_post( [
-			'mm_meta_schema_type'      => 'BlogPosting',
-			'mm_meta_breadcrumb_label' => 'Home > Blog',
-		] );
+		$_POST = $this->base_post(
+			[
+				'mm_meta_schema_type'      => 'BlogPosting',
+				'mm_meta_breadcrumb_label' => 'Home > Blog',
+			]
+		);
 		$this->panel->save_meta( $this->post_id, get_post( $this->post_id ) );
 		$meta = json_decode( get_post_meta( $this->post_id, MM_META_KEY, true ), true );
 
@@ -319,18 +333,21 @@ class Test_MM_Post_Meta_Panel extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	private function base_post( array $overrides = [] ): array {
-		return array_merge( [
-			'mm_meta_post_nonce'       => wp_create_nonce( 'mm_meta_post_meta_save' ),
-			'mm_meta_canonical'        => '',
-			'mm_meta_schema_type'      => '',
-			'mm_meta_breadcrumb_label' => '',
-			'mm_meta_exclude_sitemap'  => 0,
-			'mm_meta_noindex'          => '',
-			'mm_meta_nofollow'         => '',
-			'mm_meta_noarchive'        => '',
-			'mm_meta_nosnippet'        => '',
-			'mm_meta_noimageindex'     => '',
-			'mm_meta_schema_fields'    => [],
-		], $overrides );
+		return array_merge(
+			[
+				'mm_meta_post_nonce'       => wp_create_nonce( 'mm_meta_post_meta_save' ),
+				'mm_meta_canonical'        => '',
+				'mm_meta_schema_type'      => '',
+				'mm_meta_breadcrumb_label' => '',
+				'mm_meta_exclude_sitemap'  => 0,
+				'mm_meta_noindex'          => '',
+				'mm_meta_nofollow'         => '',
+				'mm_meta_noarchive'        => '',
+				'mm_meta_nosnippet'        => '',
+				'mm_meta_noimageindex'     => '',
+				'mm_meta_schema_fields'    => [],
+			],
+			$overrides
+		);
 	}
 }

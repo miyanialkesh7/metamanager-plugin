@@ -36,7 +36,7 @@ class Test_MM_Mod_Hygiene_Unit extends WP_UnitTestCase {
 
 	public function test_remove_pingback_header_unsets_pingback_only(): void {
 		$headers = [
-			'X-Pingback'  => 'https://example.com/xmlrpc.php',
+			'X-Pingback'   => 'https://example.com/xmlrpc.php',
 			'Content-Type' => 'text/html',
 		];
 
@@ -80,14 +80,16 @@ class Test_MM_Mod_Hygiene_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_register_hooks_respects_disabled_settings(): void {
-		$this->settings->save_settings( [
-			'hygiene' => [
-				'remove_pingback_header'   => false,
-				'remove_x_powered_by'      => false,
-				'remove_wp_dns_prefetch'   => false,
-				'remove_generator'         => false,
-			],
-		] );
+		$this->settings->save_settings(
+			[
+				'hygiene' => [
+					'remove_pingback_header' => false,
+					'remove_x_powered_by'    => false,
+					'remove_wp_dns_prefetch' => false,
+					'remove_generator'       => false,
+				],
+			]
+		);
 
 		$this->module->register_hooks();
 

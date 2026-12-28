@@ -75,10 +75,13 @@ class MM_Abilities {
 		if ( $registry && method_exists( $registry, 'is_registered' ) && $registry->is_registered( 'site' ) ) {
 			return;
 		}
-		wp_register_ability_category( 'site', array(
-			'label'       => __( 'Site', 'metamanager' ),
-			'description' => 'Site content, SEO, and server status reports.',
-		) );
+		wp_register_ability_category(
+			'site',
+			array(
+				'label'       => __( 'Site', 'metamanager' ),
+				'description' => 'Site content, SEO, and server status reports.',
+			)
+		);
 	}
 
 	public function register_abilities(): void {
@@ -170,27 +173,38 @@ class MM_Abilities {
 		// GCM server status lives in the GCM Coworker (gcm/*).
 		// MXRoute mail status lives in mxroute/queue-status.
 		// Only MetaManager's own daemon status is reported here.
-		wp_register_ability( 'metamanager/get-daemon-status', array(
-			'label'         => __( 'Get Daemon Status', 'metamanager' ),
-			'description'   => 'Read the MetaManager daemon status: daemon running state and PIDs, queue depths, tool availability, WP-Cron history.',
-			'category'      => 'site',
-			'input_schema'  => array( 'type' => 'object', 'properties' => new stdClass() ),
-			'output_schema' => array(
-				'type'       => 'object',
-				'properties' => array(
-					'ts'             => array( 'type' => 'string' ),
-					'plugin_version' => array( 'type' => 'string' ),
-					'daemon_version' => array( 'type' => [ 'string', 'null' ] ),
-					'daemons'        => array( 'type' => 'object' ),
-					'queues'         => array( 'type' => 'object' ),
-					'tools'          => array( 'type' => 'object' ),
-					'cron'           => array( 'type' => 'object' ),
+		wp_register_ability(
+			'metamanager/get-daemon-status',
+			array(
+				'label'               => __( 'Get Daemon Status', 'metamanager' ),
+				'description'         => 'Read the MetaManager daemon status: daemon running state and PIDs, queue depths, tool availability, WP-Cron history.',
+				'category'            => 'site',
+				'input_schema'        => array(
+					'type'       => 'object',
+					'properties' => new stdClass(),
 				),
-			),
-			'execute_callback'    => array( $this, 'ability_get_daemon_status' ),
-			'permission_callback' => array( $this, 'can_use' ),
-			'meta'                => array( 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ),
-		) );
+				'output_schema'       => array(
+					'type'       => 'object',
+					'properties' => array(
+						'ts'             => array( 'type' => 'string' ),
+						'plugin_version' => array( 'type' => 'string' ),
+						'daemon_version' => array( 'type' => [ 'string', 'null' ] ),
+						'daemons'        => array( 'type' => 'object' ),
+						'queues'         => array( 'type' => 'object' ),
+						'tools'          => array( 'type' => 'object' ),
+						'cron'           => array( 'type' => 'object' ),
+					),
+				),
+				'execute_callback'    => array( $this, 'ability_get_daemon_status' ),
+				'permission_callback' => array( $this, 'can_use' ),
+				'meta'                => array(
+					'mcp.public'   => true,
+					'tier'         => 'read',
+					'public'       => true,
+					'show_in_rest' => true,
+				),
+			)
+		);
 	}
 
 	/**
@@ -205,41 +219,73 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_get_post_meta(): void {
-		wp_register_ability( 'metamanager/get-post-meta', [
-			'label'       => 'Get Post Metadata',
-			'description' => 'Read SEO metadata (title, description, OG tags, schema type) for a WordPress post or page.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'post_id' => [
-						'type'        => 'integer',
-						'description' => 'The post ID to read metadata for.',
+		wp_register_ability(
+			'metamanager/get-post-meta',
+			[
+				'label'               => 'Get Post Metadata',
+				'description'         => 'Read SEO metadata (title, description, OG tags, schema type) for a WordPress post or page.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'post_id' => [
+							'type'        => 'integer',
+							'description' => 'The post ID to read metadata for.',
+						],
+					],
+					'required'   => [ 'post_id' ],
+				],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'post_id'          => [ 'type' => 'integer' ],
+						'title'            => [
+							'type'        => 'string',
+							'description' => 'SEO title override.',
+						],
+						'description'      => [
+							'type'        => 'string',
+							'description' => 'Meta description override.',
+						],
+						'canonical'        => [
+							'type'        => 'string',
+							'description' => 'Canonical URL override.',
+						],
+						'noindex'          => [
+							'type'        => [ 'string', 'null' ],
+							'description' => 'robots noindex: "yes", "no", or null (default).',
+						],
+						'nofollow'         => [ 'type' => [ 'string', 'null' ] ],
+						'og_title'         => [
+							'type'        => 'string',
+							'description' => 'Open Graph title override.',
+						],
+						'og_description'   => [ 'type' => 'string' ],
+						'og_image_url'     => [
+							'type'        => 'string',
+							'description' => 'Open Graph image URL.',
+						],
+						'schema_type'      => [
+							'type'        => 'string',
+							'description' => 'Schema.org type (e.g. BlogPosting, Product).',
+						],
+						'breadcrumb_label' => [ 'type' => 'string' ],
+						'schema_fields'    => [
+							'type'        => 'object',
+							'description' => 'Per-type schema field overrides.',
+						],
 					],
 				],
-				'required' => [ 'post_id' ],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'post_id'    => [ 'type' => 'integer' ],
-					'title'      => [ 'type' => 'string', 'description' => 'SEO title override.' ],
-					'description' => [ 'type' => 'string', 'description' => 'Meta description override.' ],
-					'canonical'  => [ 'type' => 'string', 'description' => 'Canonical URL override.' ],
-					'noindex'    => [ 'type' => [ 'string', 'null' ], 'description' => 'robots noindex: "yes", "no", or null (default).' ],
-					'nofollow'   => [ 'type' => [ 'string', 'null' ] ],
-					'og_title'   => [ 'type' => 'string', 'description' => 'Open Graph title override.' ],
-					'og_description' => [ 'type' => 'string' ],
-					'og_image_url'   => [ 'type' => 'string', 'description' => 'Open Graph image URL.' ],
-					'schema_type'    => [ 'type' => 'string', 'description' => 'Schema.org type (e.g. BlogPosting, Product).' ],
-					'breadcrumb_label' => [ 'type' => 'string' ],
-					'schema_fields' => [ 'type' => 'object', 'description' => 'Per-type schema field overrides.' ],
+				'execute_callback'    => [ $this, 'ability_get_post_meta' ],
+				'permission_callback' => [ $this, 'can_use' ],
+				'meta'                => [
+					'mcp.public'   => true,
+					'tier'         => 'read',
+					'public'       => true,
+					'show_in_rest' => true,
 				],
-			],
-			'execute_callback'    => [ $this, 'ability_get_post_meta' ],
-			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
-		] );
+			]
+		);
 	}
 
 	/**
@@ -263,44 +309,93 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_update_post_meta(): void {
-		wp_register_ability( 'metamanager/update-post-meta', [
-			'label'       => 'Update Post Metadata',
-			'description' => 'Write SEO metadata fields for a WordPress post or page. Only provided fields are updated; omitted fields remain unchanged.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'post_id'      => [ 'type' => 'integer', 'description' => 'The post ID to update.' ],
-					'title'        => [ 'type' => 'string', 'description' => 'SEO title override.' ],
-					'description'  => [ 'type' => 'string', 'description' => 'Meta description override.' ],
-					'canonical'    => [ 'type' => 'string', 'description' => 'Canonical URL.' ],
-					'noindex'      => [ 'type' => 'string', 'enum' => [ 'yes', 'no' ] ],
-					'nofollow'     => [ 'type' => 'string', 'enum' => [ 'yes', 'no' ] ],
-					'noarchive'    => [ 'type' => 'string', 'enum' => [ 'yes', 'no' ] ],
-					'nosnippet'    => [ 'type' => 'string', 'enum' => [ 'yes', 'no' ] ],
-					'noimageindex' => [ 'type' => 'string', 'enum' => [ 'yes', 'no' ] ],
-					'og_title'     => [ 'type' => 'string' ],
-					'og_description' => [ 'type' => 'string' ],
-					'og_image_id'  => [ 'type' => 'integer', 'description' => 'OG image attachment ID.' ],
-					'og_image_url' => [ 'type' => 'string', 'description' => 'OG image URL or attachment ID.' ],
-					'schema_type'  => [ 'type' => 'string', 'description' => 'Schema.org type.' ],
-					'schema_fields' => [ 'type' => 'object', 'description' => 'Schema field overrides.' ],
-					'breadcrumb_label' => [ 'type' => 'string' ],
-					'exclude_sitemap' => [ 'type' => 'string', 'enum' => [ 'yes', 'no' ] ],
+		wp_register_ability(
+			'metamanager/update-post-meta',
+			[
+				'label'               => 'Update Post Metadata',
+				'description'         => 'Write SEO metadata fields for a WordPress post or page. Only provided fields are updated; omitted fields remain unchanged.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'post_id'          => [
+							'type'        => 'integer',
+							'description' => 'The post ID to update.',
+						],
+						'title'            => [
+							'type'        => 'string',
+							'description' => 'SEO title override.',
+						],
+						'description'      => [
+							'type'        => 'string',
+							'description' => 'Meta description override.',
+						],
+						'canonical'        => [
+							'type'        => 'string',
+							'description' => 'Canonical URL.',
+						],
+						'noindex'          => [
+							'type' => 'string',
+							'enum' => [ 'yes', 'no' ],
+						],
+						'nofollow'         => [
+							'type' => 'string',
+							'enum' => [ 'yes', 'no' ],
+						],
+						'noarchive'        => [
+							'type' => 'string',
+							'enum' => [ 'yes', 'no' ],
+						],
+						'nosnippet'        => [
+							'type' => 'string',
+							'enum' => [ 'yes', 'no' ],
+						],
+						'noimageindex'     => [
+							'type' => 'string',
+							'enum' => [ 'yes', 'no' ],
+						],
+						'og_title'         => [ 'type' => 'string' ],
+						'og_description'   => [ 'type' => 'string' ],
+						'og_image_id'      => [
+							'type'        => 'integer',
+							'description' => 'OG image attachment ID.',
+						],
+						'og_image_url'     => [
+							'type'        => 'string',
+							'description' => 'OG image URL or attachment ID.',
+						],
+						'schema_type'      => [
+							'type'        => 'string',
+							'description' => 'Schema.org type.',
+						],
+						'schema_fields'    => [
+							'type'        => 'object',
+							'description' => 'Schema field overrides.',
+						],
+						'breadcrumb_label' => [ 'type' => 'string' ],
+						'exclude_sitemap'  => [
+							'type' => 'string',
+							'enum' => [ 'yes', 'no' ],
+						],
+					],
+					'required'   => [ 'post_id' ],
 				],
-				'required' => [ 'post_id' ],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'success' => [ 'type' => 'boolean' ],
-					'post_id' => [ 'type' => 'integer' ],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'success' => [ 'type' => 'boolean' ],
+						'post_id' => [ 'type' => 'integer' ],
+					],
 				],
-			],
-			'execute_callback'    => [ $this, 'ability_update_post_meta' ],
-			'permission_callback' => [ $this, 'can_edit_meta' ],
-			'meta'        => [ 'mcp.public' => true, 'public' => true, 'show_in_rest' => true ],
-		] );
+				'execute_callback'    => [ $this, 'ability_update_post_meta' ],
+				'permission_callback' => [ $this, 'can_edit_meta' ],
+				'meta'                => [
+					'mcp.public'   => true,
+					'public'       => true,
+					'show_in_rest' => true,
+				],
+			]
+		);
 	}
 
 	/**
@@ -321,10 +416,24 @@ class MM_Abilities {
 		$existing = $settings->get_post_meta( $post_id );
 
 		// Merge only provided fields.
-		$updatable = [ 'title', 'description', 'canonical', 'noindex', 'nofollow',
-			'noarchive', 'nosnippet', 'noimageindex', 'og_title', 'og_description',
-			'og_image_id', 'og_image_url', 'schema_type', 'breadcrumb_label', 'schema_fields',
-			'exclude_sitemap' ];
+		$updatable = [
+			'title',
+			'description',
+			'canonical',
+			'noindex',
+			'nofollow',
+			'noarchive',
+			'nosnippet',
+			'noimageindex',
+			'og_title',
+			'og_description',
+			'og_image_id',
+			'og_image_url',
+			'schema_type',
+			'breadcrumb_label',
+			'schema_fields',
+			'exclude_sitemap',
+		];
 
 		foreach ( $updatable as $field ) {
 			if ( array_key_exists( $field, $input ) ) {
@@ -334,7 +443,10 @@ class MM_Abilities {
 
 		$settings->save_post_meta( $post_id, $existing );
 
-		return [ 'success' => true, 'post_id' => $post_id ];
+		return [
+			'success' => true,
+			'post_id' => $post_id,
+		];
 	}
 
 	// -------------------------------------------------------------------------
@@ -342,31 +454,42 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_get_schema(): void {
-		wp_register_ability( 'metamanager/get-schema', [
-			'label'       => 'Get Schema Output',
-			'description' => 'Fetch the complete JSON-LD schema output for a given URL. Returns the full @graph.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'url' => [
-						'type'        => 'string',
-						'description' => 'The URL to fetch schema for. Must be on this site.',
+		wp_register_ability(
+			'metamanager/get-schema',
+			[
+				'label'               => 'Get Schema Output',
+				'description'         => 'Fetch the complete JSON-LD schema output for a given URL. Returns the full @graph.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'url' => [
+							'type'        => 'string',
+							'description' => 'The URL to fetch schema for. Must be on this site.',
+						],
+					],
+					'required'   => [ 'url' ],
+				],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'url'    => [ 'type' => 'string' ],
+						'schema' => [
+							'type'        => 'object',
+							'description' => 'The JSON-LD output with @context and @graph.',
+						],
 					],
 				],
-				'required' => [ 'url' ],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'url'    => [ 'type' => 'string' ],
-					'schema' => [ 'type' => 'object', 'description' => 'The JSON-LD output with @context and @graph.' ],
+				'execute_callback'    => [ $this, 'ability_get_schema' ],
+				'permission_callback' => [ $this, 'can_use' ],
+				'meta'                => [
+					'mcp.public'   => true,
+					'tier'         => 'read',
+					'public'       => true,
+					'show_in_rest' => true,
 				],
-			],
-			'execute_callback'    => [ $this, 'ability_get_schema' ],
-			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
-		] );
+			]
+		);
 	}
 
 	/**
@@ -379,24 +502,29 @@ class MM_Abilities {
 			return new WP_Error( 'invalid_url', 'A valid URL on this site is required.' );
 		}
 
-		$host = wp_parse_url( $url, PHP_URL_HOST );
+		$host      = wp_parse_url( $url, PHP_URL_HOST );
 		$site_host = wp_parse_url( home_url(), PHP_URL_HOST );
 		if ( $host !== $site_host ) {
 			return new WP_Error( 'external_url', 'URL must belong to this site.' );
 		}
 
 		// Temporarily switch context to the requested URL.
-		$context = new MM_Page_Context();
+		$context  = new MM_Page_Context();
 		$settings = MM_Site_Settings::get_instance();
 		$emitter  = new MM_Head_Emitter( $context, $settings );
 
 		// Parse the URL path to set up the context.
-		$path = wp_parse_url( $url, PHP_URL_PATH ) ?: '/';
+		$path                   = wp_parse_url( $url, PHP_URL_PATH ) ?: '/';
 		$_SERVER['REQUEST_URI'] = $path;
 
 		// Force a fresh context parse.
 		$context = new MM_Page_Context();
-		$data    = [ 'title' => '', 'meta' => [], 'links' => [], 'schema' => [] ];
+		$data    = [
+			'title'  => '',
+			'meta'   => [],
+			'links'  => [],
+			'schema' => [],
+		];
 
 		// Populate all modules.
 		( new MM_Mod_Head_Meta( $settings ) )->populate( $data, $context, $settings );
@@ -419,33 +547,47 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_get_business_profile(): void {
-		wp_register_ability( 'metamanager/get-business-profile', [
-			'label'       => 'Get Business Profile',
-			'description' => 'Retrieve the site-wide LocalBusiness or Organization entity including name, address, phone, hours, and social profiles.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'type'         => [ 'type' => 'string', 'description' => 'Organization or LocalBusiness.' ],
-					'name'         => [ 'type' => 'string' ],
-					'description'  => [ 'type' => 'string' ],
-					'telephone'    => [ 'type' => 'string' ],
-					'email'        => [ 'type' => 'string' ],
-					'address'      => [ 'type' => 'object' ],
-					'geo'          => [ 'type' => 'object' ],
-					'hours'        => [ 'type' => 'array' ],
-					'price_range'  => [ 'type' => 'string' ],
-					'same_as'      => [ 'type' => 'array', 'description' => 'Social profile URLs.' ],
+		wp_register_ability(
+			'metamanager/get-business-profile',
+			[
+				'label'               => 'Get Business Profile',
+				'description'         => 'Retrieve the site-wide LocalBusiness or Organization entity including name, address, phone, hours, and social profiles.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [],
 				],
-			],
-			'execute_callback'    => [ $this, 'ability_get_business_profile' ],
-			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
-		] );
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'type'        => [
+							'type'        => 'string',
+							'description' => 'Organization or LocalBusiness.',
+						],
+						'name'        => [ 'type' => 'string' ],
+						'description' => [ 'type' => 'string' ],
+						'telephone'   => [ 'type' => 'string' ],
+						'email'       => [ 'type' => 'string' ],
+						'address'     => [ 'type' => 'object' ],
+						'geo'         => [ 'type' => 'object' ],
+						'hours'       => [ 'type' => 'array' ],
+						'price_range' => [ 'type' => 'string' ],
+						'same_as'     => [
+							'type'        => 'array',
+							'description' => 'Social profile URLs.',
+						],
+					],
+				],
+				'execute_callback'    => [ $this, 'ability_get_business_profile' ],
+				'permission_callback' => [ $this, 'can_use' ],
+				'meta'                => [
+					'mcp.public'   => true,
+					'tier'         => 'read',
+					'public'       => true,
+					'show_in_rest' => true,
+				],
+			]
+		);
 	}
 
 	/**
@@ -460,36 +602,46 @@ class MM_Abilities {
 		$addr     = $local['address'] ?? [];
 
 		$profile = [
-			'type'        => $entity,
-			'name'        => $local['name'] ?? get_bloginfo( 'name' ),
-			'description' => $local['description'] ?? get_bloginfo( 'description' ),
-			'telephone'   => $local['phone'] ?? '',
-			'email'       => $local['email'] ?? '',
-			'address'     => [
+			'type'          => $entity,
+			'name'          => $local['name'] ?? get_bloginfo( 'name' ),
+			'description'   => $local['description'] ?? get_bloginfo( 'description' ),
+			'telephone'     => $local['phone'] ?? '',
+			'email'         => $local['email'] ?? '',
+			'address'       => [
 				'street'  => $addr['street'] ?? '',
 				'city'    => $addr['city'] ?? '',
 				'region'  => $addr['state'] ?? '',
 				'postal'  => $addr['zip'] ?? '',
 				'country' => $addr['country'] ?? '',
 			],
-			'geo' => [
+			'geo'           => [
 				'latitude'  => $local['lat'] ?? '',
 				'longitude' => $local['lng'] ?? '',
 			],
 			'location_type' => $local['location_type'] ?? '',
 			'service_areas' => array_values( (array) ( $local['service_areas'] ?? [] ) ),
-			'hours'       => array_values( (array) ( $local['hours'] ?? [] ) ),
-			'price_range' => $local['price_range'] ?? '',
-			'same_as'     => array_values( array_filter( array_map( 'esc_url_raw', array_merge(
-				array_filter( (array) ( $social['accounts'] ?? [] ) ),
-				array_filter( (array) ( $local['accounts'] ?? [] ) )
-			) ) ) ),
+			'hours'         => array_values( (array) ( $local['hours'] ?? [] ) ),
+			'price_range'   => $local['price_range'] ?? '',
+			'same_as'       => array_values(
+				array_filter(
+					array_map(
+						'esc_url_raw',
+						array_merge(
+							array_filter( (array) ( $social['accounts'] ?? [] ) ),
+							array_filter( (array) ( $local['accounts'] ?? [] ) )
+						)
+					)
+				)
+			),
 		];
 
 		// Remove empty values.
-		return array_filter( $profile, function ( $v ) {
-			return is_array( $v ) || $v !== '';
-		} );
+		return array_filter(
+			$profile,
+			function ( $v ) {
+				return is_array( $v ) || $v !== '';
+			}
+		);
 	}
 
 	// -------------------------------------------------------------------------
@@ -497,77 +649,95 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_update_business_profile(): void {
-		wp_register_ability( 'metamanager/update-business-profile', [
-			'label'       => 'Update Business Profile',
-			'description' => 'Update business profile fields: name, type, description, address, phone, email, location_type, service_areas, geo coordinates. Goes through save_business() for validation and geocoding.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'name'          => [ 'type' => 'string' ],
-					'type'          => [ 'type' => 'string' ],
-					'description'   => [ 'type' => 'string' ],
-					'phone'         => [ 'type' => 'string' ],
-					'email'         => [ 'type' => 'string' ],
-					'address'       => [
-						'type'       => 'object',
-						'properties' => [
-							'street'  => [ 'type' => 'string' ],
-							'city'    => [ 'type' => 'string' ],
-							'state'   => [ 'type' => 'string' ],
-							'zip'     => [ 'type' => 'string' ],
-							'country' => [ 'type' => 'string' ],
+		wp_register_ability(
+			'metamanager/update-business-profile',
+			[
+				'label'               => 'Update Business Profile',
+				'description'         => 'Update business profile fields: name, type, description, address, phone, email, location_type, service_areas, geo coordinates. Goes through save_business() for validation and geocoding.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'name'                          => [ 'type' => 'string' ],
+						'type'                          => [ 'type' => 'string' ],
+						'description'                   => [ 'type' => 'string' ],
+						'phone'                         => [ 'type' => 'string' ],
+						'email'                         => [ 'type' => 'string' ],
+						'address'                       => [
+							'type'       => 'object',
+							'properties' => [
+								'street'  => [ 'type' => 'string' ],
+								'city'    => [ 'type' => 'string' ],
+								'state'   => [ 'type' => 'string' ],
+								'zip'     => [ 'type' => 'string' ],
+								'country' => [ 'type' => 'string' ],
+							],
+						],
+						'location_type'                 => [
+							'type' => 'string',
+							'enum' => [ 'brick_and_mortar', 'service_area', 'none' ],
+						],
+						'service_areas'                 => [
+							'type'  => 'array',
+							'items' => [ 'type' => 'string' ],
+						],
+						'lat'                           => [ 'type' => 'string' ],
+						'lng'                           => [ 'type' => 'string' ],
+						'show_phone'                    => [ 'type' => 'boolean' ],
+						'show_sms'                      => [ 'type' => 'boolean' ],
+						'show_email'                    => [ 'type' => 'boolean' ],
+						'show_vcard'                    => [ 'type' => 'boolean' ],
+						'show_json'                     => [ 'type' => 'boolean' ],
+						'show_csv'                      => [ 'type' => 'boolean' ],
+						'booking_link'                  => [ 'type' => 'string' ],
+						'booking_link_label'            => [ 'type' => 'string' ],
+						'booking_link_new_tab'          => [ 'type' => 'boolean' ],
+						'price_range'                   => [ 'type' => 'string' ],
+						'founding_date'                 => [ 'type' => 'string' ],
+						'number_of_employees'           => [ 'type' => 'string' ],
+						'google_maps_api_key'           => [ 'type' => 'string' ],
+						'payment_accepted'              => [
+							'type'  => 'array',
+							'items' => [ 'type' => 'string' ],
+						],
+						'accounts'                      => [
+							'type'       => 'object',
+							'properties' => [
+								'facebook'  => [ 'type' => 'string' ],
+								'instagram' => [ 'type' => 'string' ],
+								'linkedin'  => [ 'type' => 'string' ],
+								'youtube'   => [ 'type' => 'string' ],
+								'twitter'   => [ 'type' => 'string' ],
+								'bluesky'   => [ 'type' => 'string' ],
+								'pinterest' => [ 'type' => 'string' ],
+							],
+						],
+						'contact_form_enabled'          => [ 'type' => 'boolean' ],
+						'contact_form_subject_prefix'   => [ 'type' => 'string' ],
+						'contact_form_submit_text'      => [ 'type' => 'string' ],
+						'contact_form_tos_page_id'      => [ 'type' => 'integer' ],
+						'contact_form_recaptcha_site'   => [ 'type' => 'string' ],
+						'contact_form_recaptcha_secret' => [ 'type' => 'string' ],
+					],
+				],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'success' => [ 'type' => 'boolean' ],
+						'updated' => [
+							'type'  => 'array',
+							'items' => [ 'type' => 'string' ],
 						],
 					],
-					'location_type' => [ 'type' => 'string', 'enum' => [ 'brick_and_mortar', 'service_area', 'none' ] ],
-					'service_areas' => [ 'type' => 'array', 'items' => [ 'type' => 'string' ] ],
-					'lat'           => [ 'type' => 'string' ],
-					'lng'           => [ 'type' => 'string' ],
-					'show_phone'    => [ 'type' => 'boolean' ],
-					'show_sms'      => [ 'type' => 'boolean' ],
-					'show_email'    => [ 'type' => 'boolean' ],
-					'show_vcard'    => [ 'type' => 'boolean' ],
-					'show_json'     => [ 'type' => 'boolean' ],
-					'show_csv'      => [ 'type' => 'boolean' ],
-					'booking_link'  => [ 'type' => 'string' ],
-					'booking_link_label' => [ 'type' => 'string' ],
-					'booking_link_new_tab' => [ 'type' => 'boolean' ],
-					'price_range'   => [ 'type' => 'string' ],
-					'founding_date' => [ 'type' => 'string' ],
-					'number_of_employees' => [ 'type' => 'string' ],
-					'google_maps_api_key' => [ 'type' => 'string' ],
-					'payment_accepted' => [ 'type' => 'array', 'items' => [ 'type' => 'string' ] ],
-					'accounts'      => [
-						'type'       => 'object',
-						'properties' => [
-							'facebook'  => [ 'type' => 'string' ],
-							'instagram' => [ 'type' => 'string' ],
-							'linkedin'  => [ 'type' => 'string' ],
-							'youtube'   => [ 'type' => 'string' ],
-							'twitter'   => [ 'type' => 'string' ],
-							'bluesky'   => [ 'type' => 'string' ],
-							'pinterest' => [ 'type' => 'string' ],
-						],
-					],
-					'contact_form_enabled' => [ 'type' => 'boolean' ],
-					'contact_form_subject_prefix' => [ 'type' => 'string' ],
-					'contact_form_submit_text' => [ 'type' => 'string' ],
-					'contact_form_tos_page_id' => [ 'type' => 'integer' ],
-					'contact_form_recaptcha_site' => [ 'type' => 'string' ],
-					'contact_form_recaptcha_secret' => [ 'type' => 'string' ],
 				],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'success' => [ 'type' => 'boolean' ],
-					'updated' => [ 'type' => 'array', 'items' => [ 'type' => 'string' ] ],
+				'permission_callback' => [ $this, 'can_manage_site' ],
+				'execute_callback'    => [ $this, 'ability_update_business_profile' ],
+				'meta'                => [
+					'public'       => true,
+					'show_in_rest' => true,
 				],
-			],
-			'permission_callback' => [ $this, 'can_manage_site' ],
-			'execute_callback'    => [ $this, 'ability_update_business_profile' ],
-			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
-		] );
+			]
+		);
 	}
 
 	public function ability_update_business_profile( array $input ) {
@@ -576,27 +746,27 @@ class MM_Abilities {
 		$updated  = [];
 
 		$field_map = [
-			'name'          => 'name',
-			'type'          => 'type',
-			'description'   => 'description',
-			'phone'         => 'phone',
-			'email'         => 'email',
-			'location_type' => 'location_type',
-			'lat'           => 'lat',
-			'lng'           => 'lng',
-			'show_phone'    => 'show_phone',
-			'show_sms'      => 'show_sms',
-			'show_email'    => 'show_email',
-			'show_vcard'    => 'show_vcard',
-			'show_json'     => 'show_json',
-			'show_csv'      => 'show_csv',
-			'booking_link'  => 'booking_link',
-			'booking_link_label' => 'booking_link_label',
-			'booking_link_new_tab' => 'booking_link_new_tab',
-			'price_range'   => 'price_range',
-			'founding_date' => 'founding_date',
-			'number_of_employees' => 'number_of_employees',
-			'google_maps_api_key' => 'google_maps_api_key',
+			'name'                          => 'name',
+			'type'                          => 'type',
+			'description'                   => 'description',
+			'phone'                         => 'phone',
+			'email'                         => 'email',
+			'location_type'                 => 'location_type',
+			'lat'                           => 'lat',
+			'lng'                           => 'lng',
+			'show_phone'                    => 'show_phone',
+			'show_sms'                      => 'show_sms',
+			'show_email'                    => 'show_email',
+			'show_vcard'                    => 'show_vcard',
+			'show_json'                     => 'show_json',
+			'show_csv'                      => 'show_csv',
+			'booking_link'                  => 'booking_link',
+			'booking_link_label'            => 'booking_link_label',
+			'booking_link_new_tab'          => 'booking_link_new_tab',
+			'price_range'                   => 'price_range',
+			'founding_date'                 => 'founding_date',
+			'number_of_employees'           => 'number_of_employees',
+			'google_maps_api_key'           => 'google_maps_api_key',
 			'contact_form_enabled'          => 'contact_form_enabled',
 			'contact_form_subject_prefix'   => 'contact_form_subject_prefix',
 			'contact_form_submit_text'      => 'contact_form_submit_text',
@@ -640,11 +810,17 @@ class MM_Abilities {
 		}
 
 		if ( empty( $updated ) ) {
-			return [ 'success' => false, 'updated' => [] ];
+			return [
+				'success' => false,
+				'updated' => [],
+			];
 		}
 
 		$settings->save_business( $biz );
-		return [ 'success' => true, 'updated' => $updated ];
+		return [
+			'success' => true,
+			'updated' => $updated,
+		];
 	}
 
 	// -------------------------------------------------------------------------
@@ -652,29 +828,35 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_get_settings(): void {
-		wp_register_ability( 'metamanager/get-settings', [
-			'label'       => 'Get Site Settings',
-			'description' => 'Read MetaManager settings sections: titles, social, schema, sitemap, robots, authors, hygiene, feed, links. Provide a section name or omit for all.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'section' => [
-						'type'        => 'string',
-						'description' => 'Section to read: titles, social, schema, sitemap, robots, authors, hygiene, feed, links, discovery, media, templates, listing.',
+		wp_register_ability(
+			'metamanager/get-settings',
+			[
+				'label'               => 'Get Site Settings',
+				'description'         => 'Read MetaManager settings sections: titles, social, schema, sitemap, robots, authors, hygiene, feed, links. Provide a section name or omit for all.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'section' => [
+							'type'        => 'string',
+							'description' => 'Section to read: titles, social, schema, sitemap, robots, authors, hygiene, feed, links, discovery, media, templates, listing.',
+						],
 					],
 				],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'settings' => [ 'type' => 'object' ],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'settings' => [ 'type' => 'object' ],
+					],
 				],
-			],
-			'permission_callback' => [ $this, 'can_manage_site' ],
-			'execute_callback'    => [ $this, 'ability_get_settings' ],
-			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
-		] );
+				'permission_callback' => [ $this, 'can_manage_site' ],
+				'execute_callback'    => [ $this, 'ability_get_settings' ],
+				'meta'                => [
+					'public'       => true,
+					'show_in_rest' => true,
+				],
+			]
+		);
 	}
 
 	public function ability_get_settings( array $input ) {
@@ -686,7 +868,7 @@ class MM_Abilities {
 		}
 
 		$sections = [ 'titles', 'social', 'schema', 'sitemap', 'robots', 'authors', 'hygiene', 'feed', 'links', 'discovery', 'media', 'templates', 'listing' ];
-		$out = [];
+		$out      = [];
 		foreach ( $sections as $s ) {
 			$out[ $s ] = $settings->get( $s, [] );
 		}
@@ -698,35 +880,44 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_update_settings(): void {
-		wp_register_ability( 'metamanager/update-settings', [
-			'label'       => 'Update Site Settings',
-			'description' => 'Update MetaManager settings sections: titles, social, schema, sitemap, robots, authors, hygiene, feed, links. Merges provided keys into existing settings.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'section' => [
-						'type'        => 'string',
-						'description' => 'Section to update: titles, social, schema, sitemap, robots, authors, hygiene, feed, links, discovery, media, templates, listing.',
+		wp_register_ability(
+			'metamanager/update-settings',
+			[
+				'label'               => 'Update Site Settings',
+				'description'         => 'Update MetaManager settings sections: titles, social, schema, sitemap, robots, authors, hygiene, feed, links. Merges provided keys into existing settings.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'section' => [
+							'type'        => 'string',
+							'description' => 'Section to update: titles, social, schema, sitemap, robots, authors, hygiene, feed, links, discovery, media, templates, listing.',
+						],
+						'values'  => [
+							'type'        => 'object',
+							'description' => 'Key-value pairs to set within the section. Merged into existing values.',
+						],
 					],
-					'values' => [
-						'type'        => 'object',
-						'description' => 'Key-value pairs to set within the section. Merged into existing values.',
+					'required'   => [ 'section', 'values' ],
+				],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'success' => [ 'type' => 'boolean' ],
+						'updated' => [
+							'type'  => 'array',
+							'items' => [ 'type' => 'string' ],
+						],
 					],
 				],
-				'required' => [ 'section', 'values' ],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'success' => [ 'type' => 'boolean' ],
-					'updated' => [ 'type' => 'array', 'items' => [ 'type' => 'string' ] ],
+				'permission_callback' => [ $this, 'can_manage_site' ],
+				'execute_callback'    => [ $this, 'ability_update_settings' ],
+				'meta'                => [
+					'public'       => true,
+					'show_in_rest' => true,
 				],
-			],
-			'permission_callback' => [ $this, 'can_manage_site' ],
-			'execute_callback'    => [ $this, 'ability_update_settings' ],
-			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
-		] );
+			]
+		);
 	}
 
 	public function ability_update_settings( array $input ) {
@@ -749,13 +940,16 @@ class MM_Abilities {
 		$current = array_merge( $current, $values );
 
 		// Merge into full settings and save.
-		$raw  = get_option( MM_META_OPT_SETTINGS, [] );
-		$full = is_array( $raw ) ? $raw : [];
-		$full = MM_Site_Settings::deep_merge( MM_Site_Settings::settings_defaults(), $full );
+		$raw              = get_option( MM_META_OPT_SETTINGS, [] );
+		$full             = is_array( $raw ) ? $raw : [];
+		$full             = MM_Site_Settings::deep_merge( MM_Site_Settings::settings_defaults(), $full );
 		$full[ $section ] = $current;
 		$settings->save_settings( $full );
 
-		return [ 'success' => true, 'updated' => array_keys( $values ) ];
+		return [
+			'success' => true,
+			'updated' => array_keys( $values ),
+		];
 	}
 
 	// -------------------------------------------------------------------------
@@ -763,35 +957,43 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_get_navigation(): void {
-		wp_register_ability( 'metamanager/get-navigation', [
-			'label'       => 'Get Navigation Menu',
-			'description' => 'Retrieve the primary navigation menu items from the theme\'s primary menu location. Returns the menu name and ordered items with URLs.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'menu_name' => [ 'type' => 'string' ],
-					'items'     => [
-						'type'  => 'array',
-						'items' => [
-							'type'       => 'object',
-							'properties' => [
-								'name'     => [ 'type' => 'string' ],
-								'url'      => [ 'type' => 'string' ],
-								'position' => [ 'type' => 'integer' ],
+		wp_register_ability(
+			'metamanager/get-navigation',
+			[
+				'label'               => 'Get Navigation Menu',
+				'description'         => 'Retrieve the primary navigation menu items from the theme\'s primary menu location. Returns the menu name and ordered items with URLs.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [],
+				],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'menu_name' => [ 'type' => 'string' ],
+						'items'     => [
+							'type'  => 'array',
+							'items' => [
+								'type'       => 'object',
+								'properties' => [
+									'name'     => [ 'type' => 'string' ],
+									'url'      => [ 'type' => 'string' ],
+									'position' => [ 'type' => 'integer' ],
+								],
 							],
 						],
 					],
 				],
-			],
-			'execute_callback'    => [ $this, 'ability_get_navigation' ],
-			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
-		] );
+				'execute_callback'    => [ $this, 'ability_get_navigation' ],
+				'permission_callback' => [ $this, 'can_use' ],
+				'meta'                => [
+					'mcp.public'   => true,
+					'tier'         => 'read',
+					'public'       => true,
+					'show_in_rest' => true,
+				],
+			]
+		);
 	}
 
 	/**
@@ -801,10 +1003,16 @@ class MM_Abilities {
 	public function ability_get_navigation( array $input ) {
 		$menu = MM_Mod_Base::get_primary_menu();
 		if ( ! $menu ) {
-			return [ 'menu_name' => '', 'items' => [] ];
+			return [
+				'menu_name' => '',
+				'items'     => [],
+			];
 		}
 
-		return [ 'menu_name' => $menu['name'], 'items' => $menu['items'] ];
+		return [
+			'menu_name' => $menu['name'],
+			'items'     => $menu['items'],
+		];
 	}
 
 	// -------------------------------------------------------------------------
@@ -812,34 +1020,48 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_get_term_meta(): void {
-		wp_register_ability( 'metamanager/get-term-meta', [
-			'label'       => 'Get Term Metadata',
-			'description' => 'Read SEO metadata (title, description, OG tags) for a taxonomy term (category, tag, etc.).',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'term_id'  => [ 'type' => 'integer', 'description' => 'The term ID.' ],
-					'taxonomy' => [ 'type' => 'string', 'description' => 'The taxonomy slug (e.g. "category", "post_tag").' ],
+		wp_register_ability(
+			'metamanager/get-term-meta',
+			[
+				'label'               => 'Get Term Metadata',
+				'description'         => 'Read SEO metadata (title, description, OG tags) for a taxonomy term (category, tag, etc.).',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'term_id'  => [
+							'type'        => 'integer',
+							'description' => 'The term ID.',
+						],
+						'taxonomy' => [
+							'type'        => 'string',
+							'description' => 'The taxonomy slug (e.g. "category", "post_tag").',
+						],
+					],
+					'required'   => [ 'term_id', 'taxonomy' ],
 				],
-				'required' => [ 'term_id', 'taxonomy' ],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'term_id'     => [ 'type' => 'integer' ],
-					'taxonomy'    => [ 'type' => 'string' ],
-					'title'       => [ 'type' => 'string' ],
-					'description' => [ 'type' => 'string' ],
-					'og_title'    => [ 'type' => 'string' ],
-					'og_description' => [ 'type' => 'string' ],
-					'og_image_url' => [ 'type' => 'string' ],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'term_id'        => [ 'type' => 'integer' ],
+						'taxonomy'       => [ 'type' => 'string' ],
+						'title'          => [ 'type' => 'string' ],
+						'description'    => [ 'type' => 'string' ],
+						'og_title'       => [ 'type' => 'string' ],
+						'og_description' => [ 'type' => 'string' ],
+						'og_image_url'   => [ 'type' => 'string' ],
+					],
 				],
-			],
-			'execute_callback'    => [ $this, 'ability_get_term_meta' ],
-			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
-		] );
+				'execute_callback'    => [ $this, 'ability_get_term_meta' ],
+				'permission_callback' => [ $this, 'can_use' ],
+				'meta'                => [
+					'mcp.public'   => true,
+					'tier'         => 'read',
+					'public'       => true,
+					'show_in_rest' => true,
+				],
+			]
+		);
 	}
 
 	/**
@@ -862,10 +1084,13 @@ class MM_Abilities {
 		$settings = MM_Site_Settings::get_instance();
 		$meta     = $settings->get_term_meta( $term_id );
 
-		return array_merge( [
-			'term_id'  => $term_id,
-			'taxonomy' => $taxonomy,
-		], $meta );
+		return array_merge(
+			[
+				'term_id'  => $term_id,
+				'taxonomy' => $taxonomy,
+			],
+			$meta
+		);
 	}
 
 	// -------------------------------------------------------------------------
@@ -873,36 +1098,51 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_update_term_meta(): void {
-		wp_register_ability( 'metamanager/update-term-meta', [
-			'label'       => 'Update Term Metadata',
-			'description' => 'Write SEO metadata for a taxonomy term (category, tag, etc.). Only provided fields are updated.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'term_id'     => [ 'type' => 'integer' ],
-					'taxonomy'    => [ 'type' => 'string' ],
-					'og_title'    => [ 'type' => 'string' ],
-					'og_description' => [ 'type' => 'string' ],
-					'og_image_id' => [ 'type' => 'integer' ],
-					'noindex'     => [ 'type' => 'string', 'enum' => [ 'yes', 'no' ] ],
-					'nofollow'    => [ 'type' => 'string', 'enum' => [ 'yes', 'no' ] ],
-					'breadcrumb_label' => [ 'type' => 'string' ],
-					'exclude_sitemap' => [ 'type' => 'string', 'enum' => [ 'yes', 'no' ] ],
+		wp_register_ability(
+			'metamanager/update-term-meta',
+			[
+				'label'               => 'Update Term Metadata',
+				'description'         => 'Write SEO metadata for a taxonomy term (category, tag, etc.). Only provided fields are updated.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'term_id'          => [ 'type' => 'integer' ],
+						'taxonomy'         => [ 'type' => 'string' ],
+						'og_title'         => [ 'type' => 'string' ],
+						'og_description'   => [ 'type' => 'string' ],
+						'og_image_id'      => [ 'type' => 'integer' ],
+						'noindex'          => [
+							'type' => 'string',
+							'enum' => [ 'yes', 'no' ],
+						],
+						'nofollow'         => [
+							'type' => 'string',
+							'enum' => [ 'yes', 'no' ],
+						],
+						'breadcrumb_label' => [ 'type' => 'string' ],
+						'exclude_sitemap'  => [
+							'type' => 'string',
+							'enum' => [ 'yes', 'no' ],
+						],
+					],
+					'required'   => [ 'term_id', 'taxonomy' ],
 				],
-				'required' => [ 'term_id', 'taxonomy' ],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'success' => [ 'type' => 'boolean' ],
-					'term_id' => [ 'type' => 'integer' ],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'success' => [ 'type' => 'boolean' ],
+						'term_id' => [ 'type' => 'integer' ],
+					],
 				],
-			],
-			'permission_callback' => [ $this, 'can_manage_site' ],
-			'execute_callback'    => [ $this, 'ability_update_term_meta' ],
-			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
-		] );
+				'permission_callback' => [ $this, 'can_manage_site' ],
+				'execute_callback'    => [ $this, 'ability_update_term_meta' ],
+				'meta'                => [
+					'public'       => true,
+					'show_in_rest' => true,
+				],
+			]
+		);
 	}
 
 	public function ability_update_term_meta( array $input ) {
@@ -912,8 +1152,8 @@ class MM_Abilities {
 			return new WP_Error( 'invalid_term', 'Term not found.' );
 		}
 
-		$settings = MM_Site_Settings::get_instance();
-		$existing = $settings->get_term_meta( $term_id );
+		$settings  = MM_Site_Settings::get_instance();
+		$existing  = $settings->get_term_meta( $term_id );
 		$updatable = [ 'og_title', 'og_description', 'og_image_id', 'noindex', 'nofollow', 'breadcrumb_label', 'exclude_sitemap' ];
 
 		$updated = [];
@@ -924,10 +1164,16 @@ class MM_Abilities {
 			}
 		}
 		if ( empty( $updated ) ) {
-			return [ 'success' => false, 'term_id' => $term_id ];
+			return [
+				'success' => false,
+				'term_id' => $term_id,
+			];
 		}
 		$settings->save_term_meta( $term_id, $existing );
-		return [ 'success' => true, 'term_id' => $term_id ];
+		return [
+			'success' => true,
+			'term_id' => $term_id,
+		];
 	}
 
 	// -------------------------------------------------------------------------
@@ -935,39 +1181,59 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_get_jobs(): void {
-		wp_register_ability( 'metamanager/get-jobs', [
-			'label'       => 'Get Processing Jobs',
-			'description' => 'List media processing jobs (compression, metadata, import) with search and status filters.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'search'   => [ 'type' => 'string', 'description' => 'Search by image name or job type.' ],
-					'status'   => [ 'type' => 'string', 'enum' => [ 'pending', 'completed', 'failed', 'not_pending' ] ],
-					'per_page' => [ 'type' => 'integer', 'default' => 20 ],
-					'paged'    => [ 'type' => 'integer', 'default' => 1 ],
+		wp_register_ability(
+			'metamanager/get-jobs',
+			[
+				'label'               => 'Get Processing Jobs',
+				'description'         => 'List media processing jobs (compression, metadata, import) with search and status filters.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'search'   => [
+							'type'        => 'string',
+							'description' => 'Search by image name or job type.',
+						],
+						'status'   => [
+							'type' => 'string',
+							'enum' => [ 'pending', 'completed', 'failed', 'not_pending' ],
+						],
+						'per_page' => [
+							'type'    => 'integer',
+							'default' => 20,
+						],
+						'paged'    => [
+							'type'    => 'integer',
+							'default' => 1,
+						],
+					],
 				],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'jobs'  => [ 'type' => 'array' ],
-					'total' => [ 'type' => 'integer' ],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'jobs'  => [ 'type' => 'array' ],
+						'total' => [ 'type' => 'integer' ],
+					],
 				],
-			],
-			'permission_callback' => [ $this, 'can_manage_site' ],
-			'execute_callback'    => [ $this, 'ability_get_jobs' ],
-			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
-		] );
+				'permission_callback' => [ $this, 'can_manage_site' ],
+				'execute_callback'    => [ $this, 'ability_get_jobs' ],
+				'meta'                => [
+					'public'       => true,
+					'show_in_rest' => true,
+				],
+			]
+		);
 	}
 
 	public function ability_get_jobs( array $input ) {
-		$result = MM_DB::get_jobs( [
-			'search'   => (string) ( $input['search'] ?? '' ),
-			'status'   => (string) ( $input['status'] ?? '' ),
-			'per_page' => (int) ( $input['per_page'] ?? 20 ),
-			'paged'    => (int) ( $input['paged'] ?? 1 ),
-		] );
+		$result = MM_DB::get_jobs(
+			[
+				'search'   => (string) ( $input['search'] ?? '' ),
+				'status'   => (string) ( $input['status'] ?? '' ),
+				'per_page' => (int) ( $input['per_page'] ?? 20 ),
+				'paged'    => (int) ( $input['paged'] ?? 1 ),
+			]
+		);
 		return [
 			'jobs'  => array_map( fn( $j ) => (array) $j, $result['jobs'] ),
 			'total' => $result['total'],
@@ -979,41 +1245,73 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_manage_jobs(): void {
-		wp_register_ability( 'metamanager/manage-jobs', [
-			'label'       => 'Manage Processing Jobs',
-			'description' => 'Requeue failed jobs, trigger library scan, queue compression or metadata embed, or generate WebP copies for JPEG/PNG attachments (the WebP is registered as a child attachment; page content is never rewritten).',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'action'      => [
-						'type'        => 'string',
-						'enum'        => [ 'requeue', 'scan', 'compress', 'embed', 'set-licensing', 'generate-webp' ],
-						'description' => 'Action to perform.',
+		wp_register_ability(
+			'metamanager/manage-jobs',
+			[
+				'label'               => 'Manage Processing Jobs',
+				'description'         => 'Requeue failed jobs, trigger library scan, queue compression or metadata embed, or generate WebP copies for JPEG/PNG attachments (the WebP is registered as a child attachment; page content is never rewritten).',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'action'         => [
+							'type'        => 'string',
+							'enum'        => [ 'requeue', 'scan', 'compress', 'embed', 'set-licensing', 'generate-webp' ],
+							'description' => 'Action to perform.',
+						],
+						'job_id'         => [
+							'type'        => 'integer',
+							'description' => 'For requeue: the job ID.',
+						],
+						'attachment_ids' => [
+							'type'        => 'array',
+							'items'       => [ 'type' => 'integer' ],
+							'description' => 'For compress/embed/set-licensing/generate-webp: attachment IDs.',
+						],
+						'license'        => [
+							'type'        => 'string',
+							'description' => 'For set-licensing: license URL.',
+						],
+						'credit'         => [
+							'type'        => 'string',
+							'description' => 'For set-licensing: credit text.',
+						],
+						'acquire'        => [
+							'type'        => 'string',
+							'description' => 'For set-licensing: acquire license URL.',
+						],
+						'creator'        => [
+							'type'        => 'string',
+							'description' => 'For set-licensing: creator / photographer name.',
+						],
+						'copyright'      => [
+							'type'        => 'string',
+							'description' => 'For set-licensing: copyright notice.',
+						],
+						'subtype'        => [
+							'type'        => 'string',
+							'enum'        => [ 'provenance', 'copyright', 'geocode', 'edit', 'import' ],
+							'description' => 'For embed: job subtype label. Default: auto-detected.',
+						],
 					],
-					'job_id'      => [ 'type' => 'integer', 'description' => 'For requeue: the job ID.' ],
-					'attachment_ids' => [ 'type' => 'array', 'items' => [ 'type' => 'integer' ], 'description' => 'For compress/embed/set-licensing/generate-webp: attachment IDs.' ],
-					'license'     => [ 'type' => 'string', 'description' => 'For set-licensing: license URL.' ],
-					'credit'      => [ 'type' => 'string', 'description' => 'For set-licensing: credit text.' ],
-					'acquire'     => [ 'type' => 'string', 'description' => 'For set-licensing: acquire license URL.' ],
-					'creator'     => [ 'type' => 'string', 'description' => 'For set-licensing: creator / photographer name.' ],
-					'copyright'   => [ 'type' => 'string', 'description' => 'For set-licensing: copyright notice.' ],
-					'subtype'     => [ 'type' => 'string', 'enum' => [ 'provenance', 'copyright', 'geocode', 'edit', 'import' ], 'description' => 'For embed: job subtype label. Default: auto-detected.' ],
+					'required'   => [ 'action' ],
 				],
-				'required' => [ 'action' ],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'success' => [ 'type' => 'boolean' ],
-					'message' => [ 'type' => 'string' ],
-					'count'   => [ 'type' => 'integer' ],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'success' => [ 'type' => 'boolean' ],
+						'message' => [ 'type' => 'string' ],
+						'count'   => [ 'type' => 'integer' ],
+					],
 				],
-			],
-			'permission_callback' => [ $this, 'can_manage_site' ],
-			'execute_callback'    => [ $this, 'ability_manage_jobs' ],
-			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
-		] );
+				'permission_callback' => [ $this, 'can_manage_site' ],
+				'execute_callback'    => [ $this, 'ability_manage_jobs' ],
+				'meta'                => [
+					'public'       => true,
+					'show_in_rest' => true,
+				],
+			]
+		);
 	}
 
 	public function ability_manage_jobs( array $input ) {
@@ -1033,21 +1331,38 @@ class MM_Abilities {
 					return new WP_Error( 'not_failed', "Job {$job_id} is not failed (status: {$job->status})." );
 				}
 				MM_Job_Queue::requeue( $job_id );
-				return [ 'success' => true, 'message' => "Job {$job_id} requeued.", 'count' => 1 ];
+				return [
+					'success' => true,
+					'message' => "Job {$job_id} requeued.",
+					'count'   => 1,
+				];
 
 			case 'scan':
-				$ids = get_posts( [
-					'post_type'      => 'attachment',
-					'posts_per_page' => -1,
-					'fields'         => 'ids',
-					'meta_query'     => [
-						'relation' => 'OR',
-						[ 'key' => '_mm_imported', 'compare' => 'NOT EXISTS' ],
-						[ 'key' => '_mm_imported', 'value' => '1', 'compare' => '!=' ],
-					],
-				] );
+				$ids    = get_posts(
+					[
+						'post_type'      => 'attachment',
+						'posts_per_page' => -1,
+						'fields'         => 'ids',
+						'meta_query'     => [
+							'relation' => 'OR',
+							[
+								'key'     => '_mm_imported',
+								'compare' => 'NOT EXISTS',
+							],
+							[
+								'key'     => '_mm_imported',
+								'value'   => '1',
+								'compare' => '!=',
+							],
+						],
+					]
+				);
 				$result = MM_Media_Service::scan( $ids, 'ability_scan' );
-				return [ 'success' => true, 'message' => "Library scan queued for {$result['count']} attachments.", 'count' => $result['count'] ];
+				return [
+					'success' => true,
+					'message' => "Library scan queued for {$result['count']} attachments.",
+					'count'   => $result['count'],
+				];
 
 			case 'compress':
 				$ids = array_filter( array_map( 'absint', (array) ( $input['attachment_ids'] ?? [] ) ) );
@@ -1055,7 +1370,11 @@ class MM_Abilities {
 					return new WP_Error( 'missing_ids', 'attachment_ids is required for compress.' );
 				}
 				$result = MM_Media_Service::compress( $ids, 'ability_compress' );
-				return [ 'success' => true, 'message' => "Compression queued for {$result['count']} attachments.", 'count' => $result['count'] ];
+				return [
+					'success' => true,
+					'message' => "Compression queued for {$result['count']} attachments.",
+					'count'   => $result['count'],
+				];
 
 			case 'embed':
 				$ids = array_filter( array_map( 'absint', (array) ( $input['attachment_ids'] ?? [] ) ) );
@@ -1063,25 +1382,37 @@ class MM_Abilities {
 					return new WP_Error( 'missing_ids', 'attachment_ids is required for embed.' );
 				}
 				$subtype = sanitize_key( $input['subtype'] ?? '' );
-				$result = MM_Media_Service::embed_metadata( $ids, 'ability_embed', [], $subtype );
-				return [ 'success' => true, 'message' => "Metadata embed queued for {$result['count']} attachments.", 'count' => $result['count'] ];
+				$result  = MM_Media_Service::embed_metadata( $ids, 'ability_embed', [], $subtype );
+				return [
+					'success' => true,
+					'message' => "Metadata embed queued for {$result['count']} attachments.",
+					'count'   => $result['count'],
+				];
 
 			case 'set-licensing':
 				$ids = array_filter( array_map( 'absint', (array) ( $input['attachment_ids'] ?? [] ) ) );
 				if ( empty( $ids ) ) {
 					return new WP_Error( 'missing_ids', 'attachment_ids is required for set-licensing.' );
 				}
-				$result = MM_Media_Service::set_licensing( $ids, [
-					'creator'   => (string) ( $input['creator'] ?? '' ),
-					'credit'    => (string) ( $input['credit'] ?? '' ),
-					'copyright' => (string) ( $input['copyright'] ?? '' ),
-					'license'   => (string) ( $input['license'] ?? '' ),
-					'acquire'   => (string) ( $input['acquire'] ?? '' ),
-				], 'ability_licensing' );
+				$result = MM_Media_Service::set_licensing(
+					$ids,
+					[
+						'creator'   => (string) ( $input['creator'] ?? '' ),
+						'credit'    => (string) ( $input['credit'] ?? '' ),
+						'copyright' => (string) ( $input['copyright'] ?? '' ),
+						'license'   => (string) ( $input['license'] ?? '' ),
+						'acquire'   => (string) ( $input['acquire'] ?? '' ),
+					],
+					'ability_licensing'
+				);
 				if ( ! empty( $result['errors'] ) ) {
 					return new WP_Error( 'licensing_error', implode( ' ', $result['errors'] ) );
 				}
-				return [ 'success' => true, 'message' => "Attribution applied to {$result['count']} images. Metadata sync jobs queued.", 'count' => $result['count'] ];
+				return [
+					'success' => true,
+					'message' => "Attribution applied to {$result['count']} images. Metadata sync jobs queued.",
+					'count'   => $result['count'],
+				];
 
 			case 'generate-webp':
 				$ids = array_filter( array_map( 'absint', (array) ( $input['attachment_ids'] ?? [] ) ) );
@@ -1092,7 +1423,11 @@ class MM_Abilities {
 				if ( ! empty( $result['errors'] ) ) {
 					return new WP_Error( 'webp_error', implode( ' ', $result['errors'] ) );
 				}
-				return [ 'success' => true, 'message' => "WebP generation queued for {$result['count']} attachment(s) ({$result['skipped']} skipped).", 'count' => $result['count'] ];
+				return [
+					'success' => true,
+					'message' => "WebP generation queued for {$result['count']} attachment(s) ({$result['skipped']} skipped).",
+					'count'   => $result['count'],
+				];
 
 			default:
 				return new WP_Error( 'invalid_action', 'Valid actions: requeue, scan, compress, embed, set-licensing, generate-webp' );
@@ -1104,50 +1439,62 @@ class MM_Abilities {
 	// -------------------------------------------------------------------------
 
 	private function register_geocode_images(): void {
-		wp_register_ability( 'metamanager/geocode-images', [
-			'label'       => 'Geocode Image Addresses',
-			'description' => 'Reverse-geocode GPS coordinates to address fields (city, state, country) on images. Only populates empty fields — never overwrites existing values. Requires Google Maps API key in business profile.',
-			'category'    => 'site',
-			'input_schema'  => [
-				'type'       => 'object',
-				'properties' => [
-					'attachment_ids' => [
-						'type'        => 'array',
-						'items'       => [ 'type' => 'integer' ],
-						'description' => 'Attachment IDs to geocode. Omit for all images.',
+		wp_register_ability(
+			'metamanager/geocode-images',
+			[
+				'label'               => 'Geocode Image Addresses',
+				'description'         => 'Reverse-geocode GPS coordinates to address fields (city, state, country) on images. Only populates empty fields — never overwrites existing values. Requires Google Maps API key in business profile.',
+				'category'            => 'site',
+				'input_schema'        => [
+					'type'       => 'object',
+					'properties' => [
+						'attachment_ids' => [
+							'type'        => 'array',
+							'items'       => [ 'type' => 'integer' ],
+							'description' => 'Attachment IDs to geocode. Omit for all images.',
+						],
 					],
 				],
-			],
-			'output_schema' => [
-				'type'       => 'object',
-				'properties' => [
-					'success' => [ 'type' => 'boolean' ],
-					'message' => [ 'type' => 'string' ],
-					'count'   => [ 'type' => 'integer' ],
+				'output_schema'       => [
+					'type'       => 'object',
+					'properties' => [
+						'success' => [ 'type' => 'boolean' ],
+						'message' => [ 'type' => 'string' ],
+						'count'   => [ 'type' => 'integer' ],
+					],
 				],
-			],
-			'permission_callback' => [ $this, 'can_manage_site' ],
-			'execute_callback'    => [ $this, 'ability_geocode_images' ],
-			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
-		] );
+				'permission_callback' => [ $this, 'can_manage_site' ],
+				'execute_callback'    => [ $this, 'ability_geocode_images' ],
+				'meta'                => [
+					'public'       => true,
+					'show_in_rest' => true,
+				],
+			]
+		);
 	}
 
 	public function ability_geocode_images( array $input ) {
 		$ids = $input['attachment_ids'] ?? [];
 		if ( empty( $ids ) ) {
-			$ids = get_posts( [
-				'post_type'      => 'attachment',
-				'post_mime_type' => 'image',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-			] );
+			$ids = get_posts(
+				[
+					'post_type'      => 'attachment',
+					'post_mime_type' => 'image',
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
+				]
+			);
 		}
 
 		$result = MM_Media_Service::geocode( array_map( 'absint', (array) $ids ), 'ability_geocode' );
 		if ( ! empty( $result['errors'] ) ) {
 			return new WP_Error( 'geocode_error', implode( ' ', $result['errors'] ) );
 		}
-		return [ 'success' => true, 'message' => "Geocoded {$result['count']} images ({$result['skipped']} skipped).", 'count' => $result['count'] ];
+		return [
+			'success' => true,
+			'message' => "Geocoded {$result['count']} images ({$result['skipped']} skipped).",
+			'count'   => $result['count'],
+		];
 	}
 
 	// -------------------------------------------------------------------------
@@ -1158,6 +1505,4 @@ class MM_Abilities {
 	// free; writes are gated per target; trash/restore are marked
 	// destructive for the chat's typed-confirmation tier.
 	// -------------------------------------------------------------------------
-
-
 }

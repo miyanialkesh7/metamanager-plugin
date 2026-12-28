@@ -123,13 +123,13 @@ class Test_MM_Settings extends WP_UnitTestCase {
 
 	public function test_get_current_ip_returns_sanitized_string(): void {
 		$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
-		$ip = MM_Settings::get_current_ip();
+		$ip                     = MM_Settings::get_current_ip();
 		$this->assertSame( '127.0.0.1', $ip );
 	}
 
 	public function test_get_current_ip_strips_malicious_input(): void {
 		$_SERVER['REMOTE_ADDR'] = '127.0.0.1<script>alert(1)</script>';
-		$ip = MM_Settings::get_current_ip();
+		$ip                     = MM_Settings::get_current_ip();
 		// sanitize_text_field strips tags; result should not contain '<'.
 		$this->assertStringNotContainsString( '<', $ip );
 	}

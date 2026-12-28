@@ -269,19 +269,35 @@ class MM_Status {
 
 		// Audio and PDF are not compressed by Metamanager daemons.
 		if ( ! $is_image && ! $is_video ) {
-			return [ 'status' => 'na', 'label' => '—', 'color' => '#bbb' ];
+			return [
+				'status' => 'na',
+				'label'  => '—',
+				'color'  => '#bbb',
+			];
 		}
 
 		// Videos only have a single 'full' size (ffmpeg remux).
 		if ( $is_video ) {
 			$file = get_attached_file( $attachment_id );
 			if ( ! $file || ! file_exists( $file ) ) {
-				return [ 'status' => 'na', 'label' => '—', 'color' => '#bbb' ];
+				return [
+					'status' => 'na',
+					'label'  => '—',
+					'color'  => '#bbb',
+				];
 			}
 			if ( self::is_compressed( $attachment_id, 'full' ) ) {
-				return [ 'status' => 'all', 'label' => '✔ Compressed', 'color' => '#13bb2c' ];
+				return [
+					'status' => 'all',
+					'label'  => '✔ Compressed',
+					'color'  => '#13bb2c',
+				];
 			}
-			return [ 'status' => 'none', 'label' => '✘ Not Compressed', 'color' => '#e54c3c' ];
+			return [
+				'status' => 'none',
+				'label'  => '✘ Not Compressed',
+				'color'  => '#e54c3c',
+			];
 		}
 
 		$meta = wp_get_attachment_metadata( $attachment_id ) ?: [];
@@ -313,12 +329,24 @@ class MM_Status {
 		}
 
 		if ( $all_compressed && $any_compressed ) {
-			return [ 'status' => 'all', 'label' => '✔ Compressed', 'color' => '#13bb2c' ];
+			return [
+				'status' => 'all',
+				'label'  => '✔ Compressed',
+				'color'  => '#13bb2c',
+			];
 		}
 		if ( $any_compressed ) {
-			return [ 'status' => 'partial', 'label' => '● Partial', 'color' => '#e6b800' ];
+			return [
+				'status' => 'partial',
+				'label'  => '● Partial',
+				'color'  => '#e6b800',
+			];
 		}
-		return [ 'status' => 'none', 'label' => '✘ Not Compressed', 'color' => '#e54c3c' ];
+		return [
+			'status' => 'none',
+			'label'  => '✘ Not Compressed',
+			'color'  => '#e54c3c',
+		];
 	}
 
 	// -----------------------------------------------------------------------
@@ -332,15 +360,15 @@ class MM_Status {
 	 */
 	public static function system_status(): array {
 		return [
-			'daemon_package'    => self::daemon_package_installed(),
-			'exiftool'         => self::exiftool_available(),
-			'jpegtran'         => self::jpegtran_available(),
-			'optipng'          => self::optipng_available(),
-			'cwebp'            => self::cwebp_available(),
-			'ffmpeg'           => self::ffmpeg_available(),
-			'compress_daemon'  => self::compress_daemon_running(),
-			'meta_daemon'      => self::meta_daemon_running(),
-			'webp_daemon'      => self::webp_daemon_running(),
+			'daemon_package'  => self::daemon_package_installed(),
+			'exiftool'        => self::exiftool_available(),
+			'jpegtran'        => self::jpegtran_available(),
+			'optipng'         => self::optipng_available(),
+			'cwebp'           => self::cwebp_available(),
+			'ffmpeg'          => self::ffmpeg_available(),
+			'compress_daemon' => self::compress_daemon_running(),
+			'meta_daemon'     => self::meta_daemon_running(),
+			'webp_daemon'     => self::webp_daemon_running(),
 		];
 	}
 
@@ -353,7 +381,7 @@ class MM_Status {
 	 * @return void
 	 */
 	public static function write_status_json(): void {
-		$job_root = defined( 'MM_JOB_ROOT' ) ? MM_JOB_ROOT : WP_CONTENT_DIR . '/metamanager-jobs';
+		$job_root    = defined( 'MM_JOB_ROOT' ) ? MM_JOB_ROOT : WP_CONTENT_DIR . '/metamanager-jobs';
 		$status_file = $job_root . '/metamanager-status.json';
 
 		$system = self::system_status();
@@ -381,15 +409,16 @@ class MM_Status {
 
 		// Version info.
 		$daemon_ver_file = '/usr/local/lib/metamanager/VERSION';
-		$installed_ver = ( file_exists( $daemon_ver_file ) ) ? trim( (string) file_get_contents( $daemon_ver_file ) ) : null;
-		if ( '' === $installed_ver ) { $installed_ver = null; }
-		$plugin_ver    = defined( 'MM_VERSION' ) ? MM_VERSION : 'unknown';
+		$installed_ver   = ( file_exists( $daemon_ver_file ) ) ? trim( (string) file_get_contents( $daemon_ver_file ) ) : null;
+		if ( '' === $installed_ver ) {
+			$installed_ver = null; }
+		$plugin_ver = defined( 'MM_VERSION' ) ? MM_VERSION : 'unknown';
 
 		$data = array(
-			'ts'              => gmdate( 'Y-m-d\TH:i:s\Z' ),
-			'plugin_version'  => $plugin_ver,
-			'daemon_version'  => $installed_ver,
-			'daemons'         => array(
+			'ts'             => gmdate( 'Y-m-d\TH:i:s\Z' ),
+			'plugin_version' => $plugin_ver,
+			'daemon_version' => $installed_ver,
+			'daemons'        => array(
 				'compress' => array(
 					'running' => $system['compress_daemon'],
 					'pid'     => $compress_pid,
@@ -403,22 +432,22 @@ class MM_Status {
 					'pid'     => $webp_pid,
 				),
 			),
-			'queues'          => array(
+			'queues'         => array(
 				'compress'  => $compress_queue,
 				'meta'      => $meta_queue,
 				'webp'      => $webp_queue,
 				'completed' => $completed,
 				'failed'    => $failed,
 			),
-			'tools'           => array(
-				'exiftool'  => $system['exiftool'],
-				'jpegtran'  => $system['jpegtran'],
-				'optipng'   => $system['optipng'],
-				'cwebp'     => $system['cwebp'],
-				'ffmpeg'    => $system['ffmpeg'],
+			'tools'          => array(
+				'exiftool' => $system['exiftool'],
+				'jpegtran' => $system['jpegtran'],
+				'optipng'  => $system['optipng'],
+				'cwebp'    => $system['cwebp'],
+				'ffmpeg'   => $system['ffmpeg'],
 			),
-			'cron'            => MM_Cron_Tracker::get_all(),
-			'links'           => self::link_stats(),
+			'cron'           => MM_Cron_Tracker::get_all(),
+			'links'          => self::link_stats(),
 		);
 
 		$json = wp_json_encode( $data, JSON_PRETTY_PRINT );
@@ -443,7 +472,12 @@ class MM_Status {
 		global $wpdb;
 		$table = MM_Mod_Links::table_name();
 		if ( ! $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) ) {
-			return array( 'total' => 0, 'broken' => 0, 'ignored' => 0, 'last_checked' => null );
+			return array(
+				'total'        => 0,
+				'broken'       => 0,
+				'ignored'      => 0,
+				'last_checked' => null,
+			);
 		}
 		$total    = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE is_ignored = 0', $table ) );
 		$broken   = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE is_broken = 1 AND is_ignored = 0', $table ) );

@@ -41,7 +41,7 @@ if ( ! is_array( $job ) ) {
 }
 
 // Determine status from directory.
-$status = ( false !== strpos( $result_file, '/failed/' ) ) ? 'failed' : 'completed';
+$status        = ( false !== strpos( $result_file, '/failed/' ) ) ? 'failed' : 'completed';
 $job['status'] = $status;
 
 // Log to DB — fail loudly, no retry.
@@ -51,10 +51,12 @@ if ( ! MM_DB::log_job( $job ) ) {
 		mkdir( $failed_log_dir, 0755, true );
 	}
 	rename( $result_file, $failed_log_dir . basename( $result_file ) );
-	error_log( sprintf(
-		'[Metamanager] ERROR: DB insert failed for %s. Moved to failed-log.',
-		basename( $result_file )
-	) );
+	error_log(
+		sprintf(
+			'[Metamanager] ERROR: DB insert failed for %s. Moved to failed-log.',
+			basename( $result_file )
+		)
+	);
 	exit( 1 );
 }
 
@@ -74,10 +76,27 @@ if ( 'import' === ( $job['job_type'] ?? '' ) && 'completed' === $status ) {
 				// enqueue_all_sizes includes full size — no duplicate write-back.
 				$meta = wp_get_attachment_metadata( $att_id );
 				if ( is_array( $meta ) ) {
-					MM_Job_Queue::enqueue_all_sizes( $att_id, $meta, 'metadata', [ 'trigger' => 'import', 'job_subtype' => 'import' ] );
+					MM_Job_Queue::enqueue_all_sizes(
+						$att_id,
+						$meta,
+						'metadata',
+						[
+							'trigger'     => 'import',
+							'job_subtype' => 'import',
+						]
+					);
 				}
 			} elseif ( $file && file_exists( $file ) && MM_Metadata::can_write_meta( $mime ) ) {
-				MM_Job_Queue::write_job( 'metadata', $att_id, $file, 'full', [ 'trigger' => 'import', 'job_subtype' => 'import' ] );
+				MM_Job_Queue::write_job(
+					'metadata',
+					$att_id,
+					$file,
+					'full',
+					[
+						'trigger'     => 'import',
+						'job_subtype' => 'import',
+					]
+				);
 			}
 		}
 	}

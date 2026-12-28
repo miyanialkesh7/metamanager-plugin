@@ -45,7 +45,7 @@ if ( ! class_exists( 'MM_Metadata' ) ) {
 }
 
 // Determine format category from extension.
-$ext = strtolower( pathinfo( $file_path, PATHINFO_EXTENSION ) );
+$ext      = strtolower( pathinfo( $file_path, PATHINFO_EXTENSION ) );
 $category = match ( $ext ) {
 	'jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'tiff', 'tif' => 'image',
 	'mp3'                                                     => 'mp3',
@@ -73,14 +73,14 @@ if ( empty( $fields ) ) {
 $args_list = [];
 
 // Helper: add a tag=value pair if value is non-empty.
-$add_tag = function( string $tag, string $value ) use ( &$args_list ): void {
+$add_tag = function ( string $tag, string $value ) use ( &$args_list ): void {
 	if ( '' !== $value ) {
 		$args_list[] = "-{$tag}={$value}";
 	}
 };
 
 // Helper: append keywords with += (merge with existing).
-$add_keywords = function( string $tag, string $value ) use ( &$args_list ): void {
+$add_keywords = function ( string $tag, string $value ) use ( &$args_list ): void {
 	if ( '' !== $value ) {
 		// Split on "; " or ";" or space.
 		$parts = preg_split( '/;\s*|\s+/', $value, -1, PREG_SPLIT_NO_EMPTY );
@@ -253,11 +253,15 @@ $cmd = array_merge( $cmd, $args_list, [ '--', $file_path ] );
 
 // Run exiftool.
 // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open -- required for exiftool
-$proc = proc_open( $cmd, [
-	0 => [ 'pipe', 'r' ],
-	1 => [ 'pipe', 'w' ],
-	2 => [ 'pipe', 'w' ],
-], $pipes );
+$proc = proc_open(
+	$cmd,
+	[
+		0 => [ 'pipe', 'r' ],
+		1 => [ 'pipe', 'w' ],
+		2 => [ 'pipe', 'w' ],
+	],
+	$pipes
+);
 
 if ( ! is_resource( $proc ) ) {
 	fwrite( STDERR, "Failed to run exiftool\n" );
@@ -282,11 +286,15 @@ if ( in_array( $ext, [ 'jpg', 'jpeg', 'png' ], true ) ) {
 	if ( $webp_path !== $file_path && file_exists( $webp_path ) ) {
 		$webp_cmd = array_merge( [ $exiftool, '-overwrite_original' ], $args_list, [ '--', $webp_path ] );
 		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open -- required for exiftool
-$webp_proc = proc_open( $webp_cmd, [
-			0 => [ 'pipe', 'r' ],
-			1 => [ 'pipe', 'w' ],
-			2 => [ 'pipe', 'w' ],
-		], $webp_pipes );
+		$webp_proc = proc_open(
+			$webp_cmd,
+			[
+				0 => [ 'pipe', 'r' ],
+				1 => [ 'pipe', 'w' ],
+				2 => [ 'pipe', 'w' ],
+			],
+			$webp_pipes
+		);
 		if ( is_resource( $webp_proc ) ) {
 			fclose( $webp_pipes[0] );
 			stream_get_contents( $webp_pipes[1] );

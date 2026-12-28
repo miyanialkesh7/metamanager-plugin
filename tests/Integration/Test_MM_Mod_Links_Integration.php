@@ -25,7 +25,7 @@ class Test_MM_Mod_Links_Integration extends WP_UnitTestCase {
 			MM_Mod_Links::create_table();
 		}
 		global $wpdb;
-		$table   = MM_Mod_Links::table_name();
+		$table = MM_Mod_Links::table_name();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->suppress_errors( true );
 		$result = $wpdb->query( "SELECT 1 FROM {$table} LIMIT 0" );
@@ -52,25 +52,29 @@ class Test_MM_Mod_Links_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_extract_from_post_finds_links(): void {
-		$post_id = $this->factory->post->create( [
-			'post_content' => '<p>Visit <a href="https://example.com">Example</a> and <a href="https://wordpress.org">WordPress</a>.</p>',
-			'post_status'  => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_content' => '<p>Visit <a href="https://example.com">Example</a> and <a href="https://wordpress.org">WordPress</a>.</p>',
+				'post_status'  => 'publish',
+			]
+		);
 
 		$this->links->extract_from_post( $post_id, get_post( $post_id ) );
 
 		global $wpdb;
-		$table  = MM_Mod_Links::table_name();
-		$count  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE post_id = %d", $post_id ) );
+		$table = MM_Mod_Links::table_name();
+		$count = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE post_id = %d", $post_id ) );
 
 		$this->assertSame( 2, $count );
 	}
 
 	public function test_extract_from_post_skips_mailto_links(): void {
-		$post_id = $this->factory->post->create( [
-			'post_content' => '<p>Email <a href="mailto:test@example.com">us</a>.</p>',
-			'post_status'  => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_content' => '<p>Email <a href="mailto:test@example.com">us</a>.</p>',
+				'post_status'  => 'publish',
+			]
+		);
 
 		$this->links->extract_from_post( $post_id, get_post( $post_id ) );
 
@@ -85,10 +89,12 @@ class Test_MM_Mod_Links_Integration extends WP_UnitTestCase {
 		global $wpdb;
 		$table = MM_Mod_Links::table_name();
 
-		$post_id = $this->factory->post->create( [
-			'post_content' => '<p><a href="javascript:void(0)">Click</a>.</p>',
-			'post_status'  => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_content' => '<p><a href="javascript:void(0)">Click</a>.</p>',
+				'post_status'  => 'publish',
+			]
+		);
 
 		// The save_post hook may fire during factory->create() and insert data
 		// before we get here. Measure the delta to isolate extract_from_post().
@@ -104,10 +110,12 @@ class Test_MM_Mod_Links_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_extract_from_post_skips_draft_posts(): void {
-		$post_id = $this->factory->post->create( [
-			'post_content' => '<p><a href="https://example.com">Link</a></p>',
-			'post_status'  => 'draft',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_content' => '<p><a href="https://example.com">Link</a></p>',
+				'post_status'  => 'draft',
+			]
+		);
 
 		$this->links->extract_from_post( $post_id, get_post( $post_id ) );
 
@@ -123,10 +131,12 @@ class Test_MM_Mod_Links_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_purge_for_post_removes_all_links(): void {
-		$post_id = $this->factory->post->create( [
-			'post_content' => '<p><a href="https://example.com">Link</a></p>',
-			'post_status'  => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_content' => '<p><a href="https://example.com">Link</a></p>',
+				'post_status'  => 'publish',
+			]
+		);
 
 		$this->links->extract_from_post( $post_id, get_post( $post_id ) );
 
@@ -147,10 +157,12 @@ class Test_MM_Mod_Links_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_backfill_posts_returns_structured_result(): void {
-		$this->factory->post->create( [
-			'post_content' => '<p><a href="https://example.com">Link</a></p>',
-			'post_status'  => 'publish',
-		] );
+		$this->factory->post->create(
+			[
+				'post_content' => '<p><a href="https://example.com">Link</a></p>',
+				'post_status'  => 'publish',
+			]
+		);
 
 		$result = $this->links->backfill_posts( 0, 10 );
 

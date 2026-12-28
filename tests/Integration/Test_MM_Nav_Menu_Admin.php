@@ -12,12 +12,15 @@
 class Test_MM_Nav_Menu_Admin extends WP_UnitTestCase {
 
 	public function test_archives_box_includes_companion_cpt_archives(): void {
-		register_post_type( 'mmx_companion', [
-			'public'          => true,
-			'has_archive'     => true,
-			'show_in_nav_menus' => true,
-			'labels'          => [ 'name' => 'Companion Listings' ],
-		] );
+		register_post_type(
+			'mmx_companion',
+			[
+				'public'            => true,
+				'has_archive'       => true,
+				'show_in_nav_menus' => true,
+				'labels'            => [ 'name' => 'Companion Listings' ],
+			]
+		);
 
 		$admin = new MM_Nav_Menu_Admin();
 		ob_start();
@@ -47,12 +50,15 @@ class Test_MM_Nav_Menu_Admin extends WP_UnitTestCase {
 	}
 
 	public function test_archives_box_skips_types_hidden_from_nav_menus(): void {
-		register_post_type( 'mmx_hidden', [
-			'public'          => false,
-			'has_archive'     => true,
-			'show_in_nav_menus' => false,
-			'labels'          => [ 'name' => 'Hidden Archive Type' ],
-		] );
+		register_post_type(
+			'mmx_hidden',
+			[
+				'public'            => false,
+				'has_archive'       => true,
+				'show_in_nav_menus' => false,
+				'labels'            => [ 'name' => 'Hidden Archive Type' ],
+			]
+		);
 
 		$admin = new MM_Nav_Menu_Admin();
 		ob_start();

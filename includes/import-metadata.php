@@ -64,14 +64,31 @@ MM_Metadata::apply_import_result( $attachment_id, $tags );
 $file = get_attached_file( $attachment_id );
 $mime = (string) get_post_mime_type( $attachment_id );
 if ( $file && file_exists( $file ) && MM_Metadata::can_write_meta( $mime ) ) {
-	MM_Job_Queue::write_job( 'metadata', $attachment_id, $file, 'full', [ 'trigger' => 'import', 'job_subtype' => 'import' ] );
+	MM_Job_Queue::write_job(
+		'metadata',
+		$attachment_id,
+		$file,
+		'full',
+		[
+			'trigger'     => 'import',
+			'job_subtype' => 'import',
+		]
+	);
 }
 
 // Queue all image sizes for metadata sync.
 if ( wp_attachment_is_image( $attachment_id ) ) {
 	$meta = wp_get_attachment_metadata( $attachment_id );
 	if ( is_array( $meta ) ) {
-		MM_Job_Queue::enqueue_all_sizes( $attachment_id, $meta, 'metadata', [ 'trigger' => 'import', 'job_subtype' => 'import' ] );
+		MM_Job_Queue::enqueue_all_sizes(
+			$attachment_id,
+			$meta,
+			'metadata',
+			[
+				'trigger'     => 'import',
+				'job_subtype' => 'import',
+			]
+		);
 	}
 }
 

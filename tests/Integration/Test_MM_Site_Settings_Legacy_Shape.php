@@ -23,12 +23,15 @@ class Test_MM_Site_Settings_Legacy_Shape extends WP_UnitTestCase {
 	}
 
 	public function test_legacy_list_post_types_normalizes_to_map(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'_seed'  => 1,
-			'sitemap' => [
-				'post_types' => [ 'post', 'page', 'mm_destination' ],
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'_seed'   => 1,
+				'sitemap' => [
+					'post_types' => [ 'post', 'page', 'mm_destination' ],
+				],
+			]
+		);
 
 		$settings = $this->fresh_settings();
 		$pts      = $settings->get( 'sitemap.post_types', [] );
@@ -41,12 +44,15 @@ class Test_MM_Site_Settings_Legacy_Shape extends WP_UnitTestCase {
 	}
 
 	public function test_legacy_bool_html_sitemap_normalizes_to_array(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'_seed'  => 1,
-			'sitemap' => [
-				'html_sitemap' => true,
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'_seed'   => 1,
+				'sitemap' => [
+					'html_sitemap' => true,
+				],
+			]
+		);
 
 		$settings = $this->fresh_settings();
 		$hs       = $settings->get( 'sitemap.html_sitemap', [] );
@@ -58,12 +64,15 @@ class Test_MM_Site_Settings_Legacy_Shape extends WP_UnitTestCase {
 	}
 
 	public function test_legacy_false_bool_html_sitemap_normalizes_disabled(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'_seed'  => 1,
-			'sitemap' => [
-				'html_sitemap' => false,
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'_seed'   => 1,
+				'sitemap' => [
+					'html_sitemap' => false,
+				],
+			]
+		);
 
 		$settings = $this->fresh_settings();
 		$hs       = $settings->get( 'sitemap.html_sitemap', [] );
@@ -73,16 +82,19 @@ class Test_MM_Site_Settings_Legacy_Shape extends WP_UnitTestCase {
 	}
 
 	public function test_map_post_types_pass_through_unmodified(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'_seed'  => 1,
-			'sitemap' => [
-				'post_types' => [
-					'post'    => true,
-					'page'    => false,
-					'oua_food' => true,
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'_seed'   => 1,
+				'sitemap' => [
+					'post_types' => [
+						'post'     => true,
+						'page'     => false,
+						'oua_food' => true,
+					],
 				],
-			],
-		] );
+			]
+		);
 
 		$settings = $this->fresh_settings();
 		$pts      = $settings->get( 'sitemap.post_types', [] );
@@ -93,12 +105,15 @@ class Test_MM_Site_Settings_Legacy_Shape extends WP_UnitTestCase {
 	}
 
 	public function test_legacy_list_preserves_explicit_map_false(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'_seed'  => 1,
-			'sitemap' => [
-				'post_types' => [ 'post', 'mm_destination' ],
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'_seed'   => 1,
+				'sitemap' => [
+					'post_types' => [ 'post', 'mm_destination' ],
+				],
+			]
+		);
 
 		$settings = $this->fresh_settings();
 		$pts      = $settings->get( 'sitemap.post_types', [] );

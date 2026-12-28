@@ -13,8 +13,8 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		MM_Site_Settings::reset_instance();
-		$this->settings       = MM_Site_Settings::get_instance();
-		$this->social_module  = new MM_Mod_Social( $this->settings );
+		$this->settings      = MM_Site_Settings::get_instance();
+		$this->social_module = new MM_Mod_Social( $this->settings );
 	}
 
 	public function tear_down(): void {
@@ -27,7 +27,7 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_returns_early_when_og_disabled(): void {
-		$all = $this->settings->all();
+		$all                         = $this->settings->all();
 		$all['social']['og_enabled'] = false;
 		$this->settings->save_settings( $all );
 
@@ -76,7 +76,7 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_no_twitter_when_disabled(): void {
-		$all = $this->settings->all();
+		$all                              = $this->settings->all();
 		$all['social']['twitter_enabled'] = false;
 		$this->settings->save_settings( $all );
 
@@ -97,10 +97,12 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 
 	public function test_populate_emits_article_type_on_post(): void {
 		$user_id = $this->factory->user->create( [ 'display_name' => 'Article Author' ] );
-		$post_id = $this->factory->post->create( [
-			'post_author' => $user_id,
-			'post_status' => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_author' => $user_id,
+				'post_status' => 'publish',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 
@@ -118,10 +120,12 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_emits_website_type_on_page(): void {
-		$page_id = $this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-		] );
+		$page_id = $this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			]
+		);
 
 		$this->go_to( get_permalink( $page_id ) );
 
@@ -155,7 +159,7 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_emits_pinterest_verification(): void {
-		$all = $this->settings->all();
+		$all                               = $this->settings->all();
 		$all['social']['pinterest_verify'] = 'abc123';
 		$this->settings->save_settings( $all );
 
@@ -174,7 +178,7 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_normalizes_twitter_site_handle(): void {
-		$all = $this->settings->all();
+		$all                           = $this->settings->all();
 		$all['social']['twitter_site'] = 'mysite';
 		$this->settings->save_settings( $all );
 
@@ -189,7 +193,7 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_populate_preserves_at_prefix_in_twitter_site_handle(): void {
-		$all = $this->settings->all();
+		$all                           = $this->settings->all();
 		$all['social']['twitter_site'] = '@mysite';
 		$this->settings->save_settings( $all );
 
@@ -219,7 +223,7 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_twitter_card_large_image_when_configured(): void {
-		$all = $this->settings->all();
+		$all                                = $this->settings->all();
 		$all['social']['twitter_card_type'] = 'summary_large_image';
 		$this->settings->save_settings( $all );
 
@@ -247,8 +251,11 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 		$context = new MM_Page_Context();
 		$data    = $this->empty_data();
 		// Pre-populate title as the Head Meta module would.
-		$data['title'] = 'Post Title';
-		$data['meta'][] = [ 'name' => 'description', 'content' => 'Custom OG description.' ];
+		$data['title']  = 'Post Title';
+		$data['meta'][] = [
+			'name'    => 'description',
+			'content' => 'Custom OG description.',
+		];
 
 		$this->social_module->populate( $data, $context, $this->settings );
 
@@ -260,7 +267,7 @@ class Test_MM_Mod_Social_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_emits_fb_app_id(): void {
-		$all = $this->settings->all();
+		$all                        = $this->settings->all();
 		$all['social']['fb_app_id'] = '123456789';
 		$this->settings->save_settings( $all );
 

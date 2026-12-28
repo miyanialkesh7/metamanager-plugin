@@ -20,7 +20,7 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_get_schema_types_has_required_types(): void {
-		$types = MM_Schema_Types::get_schema_types();
+		$types    = MM_Schema_Types::get_schema_types();
 		$expected = [ 'WebPage', 'BlogPosting', 'Product', 'Event', 'Service' ];
 		foreach ( $expected as $type ) {
 			$this->assertArrayHasKey( $type, $types, "Schema type {$type} should exist" );
@@ -127,8 +127,8 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 
 	public function test_build_node_additions_product_with_brand(): void {
 		$fields = [
-			'product_brand'   => 'Acme Corp',
-			'product_price'   => '99.99',
+			'product_brand'    => 'Acme Corp',
+			'product_price'    => '99.99',
 			'product_currency' => 'EUR',
 		];
 		$result = MM_Schema_Types::build_node_additions( $fields, 'Product' );
@@ -161,7 +161,7 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 
 	public function test_build_node_additions_service(): void {
 		$fields = [
-			'service_type' => 'Plumbing',
+			'service_type'  => 'Plumbing',
 			'service_price' => '75.00',
 		];
 		$result = MM_Schema_Types::build_node_additions( $fields, 'Service' );
@@ -172,8 +172,8 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 
 	public function test_build_node_additions_event_attendance_mode(): void {
 		$fields = [
-			'event_start_date'       => '2025-06-15T10:00',
-			'event_attendance_mode'  => 'OnlineEventAttendanceMode',
+			'event_start_date'      => '2025-06-15T10:00',
+			'event_attendance_mode' => 'OnlineEventAttendanceMode',
 		];
 		$result = MM_Schema_Types::build_node_additions( $fields, 'Event' );
 
@@ -386,12 +386,12 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 
 	public function test_build_node_additions_vehicle_with_specs(): void {
 		$fields = [
-			'vessel_year'        => '2022',
-			'vessel_type'        => 'Tritoon',
-			'vessel_passengers'  => '13',
-			'vessel_manufacturer'=> 'Barletta',
-			'vessel_length'      => '24 ft',
-			'vessel_engine'      => '200HP Mercury Verado',
+			'vessel_year'         => '2022',
+			'vessel_type'         => 'Tritoon',
+			'vessel_passengers'   => '13',
+			'vessel_manufacturer' => 'Barletta',
+			'vessel_length'       => '24 ft',
+			'vessel_engine'       => '200HP Mercury Verado',
 		];
 		$result = MM_Schema_Types::build_node_additions( $fields, 'Vehicle' );
 
@@ -439,10 +439,10 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 
 	public function test_build_node_additions_course_with_price(): void {
 		$fields = [
-			'course_credential'    => 'CPR',
-			'course_price'         => '75',
-			'course_currency'      => 'USD',
-			'course_enrollment_url'=> 'https://example.com/enroll/',
+			'course_credential'     => 'CPR',
+			'course_price'          => '75',
+			'course_currency'       => 'USD',
+			'course_enrollment_url' => 'https://example.com/enroll/',
 		];
 		$result = MM_Schema_Types::build_node_additions( $fields, 'Course' );
 
@@ -465,14 +465,17 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_build_node_additions_person(): void {
-		$result = MM_Schema_Types::build_node_additions( [
-			'person_job_title'    => 'Licensed Boat Captain',
-			'person_works_for'    => 'Prime Time Charters',
-			'person_credentials'  => "USCG Licensed Master Captain\nCommercial Endorsement",
-			'person_knows_about'  => 'Offshore Navigation, Deep Sea Fishing',
-			'person_email'        => 'captain@example.com',
-			'person_phone'        => '555-123-4567',
-		], 'Person' );
+		$result = MM_Schema_Types::build_node_additions(
+			[
+				'person_job_title'   => 'Licensed Boat Captain',
+				'person_works_for'   => 'Prime Time Charters',
+				'person_credentials' => "USCG Licensed Master Captain\nCommercial Endorsement",
+				'person_knows_about' => 'Offshore Navigation, Deep Sea Fishing',
+				'person_email'       => 'captain@example.com',
+				'person_phone'       => '555-123-4567',
+			],
+			'Person'
+		);
 
 		$this->assertSame( 'Licensed Boat Captain', $result['jobTitle'] );
 		$this->assertSame( 'Prime Time Charters', $result['worksFor']['name'] );
@@ -498,11 +501,13 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_postal_address_without_street(): void {
-		$result = MM_Mod_Base::postal_address_node( [
-			'city'  => 'Monroe',
-			'state' => 'LA',
-			'zip'   => '71201',
-		] );
+		$result = MM_Mod_Base::postal_address_node(
+			[
+				'city'  => 'Monroe',
+				'state' => 'LA',
+				'zip'   => '71201',
+			]
+		);
 		$this->assertSame( 'PostalAddress', $result['@type'] );
 		$this->assertSame( 'Monroe', $result['addressLocality'] );
 		$this->assertSame( 'LA', $result['addressRegion'] );
@@ -514,5 +519,4 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 		$result = MM_Mod_Base::postal_address_node( [] );
 		$this->assertSame( [], $result );
 	}
-
-	}
+}

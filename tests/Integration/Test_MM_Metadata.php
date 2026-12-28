@@ -77,9 +77,15 @@ class Test_MM_Metadata extends WP_UnitTestCase {
 
 	/** Saving multiple keys — both persist after a second reset. */
 	public function test_partial_save_preserves_sibling_keys(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'titles' => [ 'separator' => '-', 'home_title' => 'Custom Site' ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'titles' => [
+					'separator'  => '-',
+					'home_title' => 'Custom Site',
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->assertSame( '-', MM_Site_Settings::get_instance()->get( 'titles.separator', '|' ) );
 		$this->assertSame( 'Custom Site', MM_Site_Settings::get_instance()->get( 'titles.home_title', '' ) );
@@ -240,10 +246,12 @@ class Test_MM_Metadata extends WP_UnitTestCase {
 
 	/** is_singular() is true for a published page; post_type is 'page'. */
 	public function test_page_context_single_page(): void {
-		$page_id = self::factory()->post->create( [
-			'post_status' => 'publish',
-			'post_type'   => 'page',
-		] );
+		$page_id = self::factory()->post->create(
+			[
+				'post_status' => 'publish',
+				'post_type'   => 'page',
+			]
+		);
 		$this->go_to( get_permalink( $page_id ) );
 		$context = new MM_Page_Context();
 		$this->assertTrue( $context->is_singular() );
@@ -284,10 +292,12 @@ class Test_MM_Metadata extends WP_UnitTestCase {
 
 	/** wp_head contains a <title> tag when emitter is active. */
 	public function test_head_emitter_outputs_title_tag(): void {
-		$post_id = self::factory()->post->create( [
-			'post_title'  => 'Head Emitter Test Post',
-			'post_status' => 'publish',
-		] );
+		$post_id = self::factory()->post->create(
+			[
+				'post_title'  => 'Head Emitter Test Post',
+				'post_status' => 'publish',
+			]
+		);
 		$this->go_to( get_permalink( $post_id ) );
 
 		$e = $this->make_emitter();
@@ -304,10 +314,12 @@ class Test_MM_Metadata extends WP_UnitTestCase {
 
 	/** wp_head contains <meta name="description"> when a per-post description is stored. */
 	public function test_head_emitter_outputs_meta_description(): void {
-		$post_id = self::factory()->post->create( [
-			'post_title'  => 'Description Test',
-			'post_status' => 'publish',
-		] );
+		$post_id = self::factory()->post->create(
+			[
+				'post_title'  => 'Description Test',
+				'post_status' => 'publish',
+			]
+		);
 		// _mm_meta stores a JSON object; 'description' key is the per-post override.
 		update_post_meta( $post_id, MM_META_KEY, wp_json_encode( [ 'description' => 'A great description.' ] ) );
 		$this->go_to( get_permalink( $post_id ) );

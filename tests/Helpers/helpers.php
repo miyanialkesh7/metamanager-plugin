@@ -13,20 +13,26 @@
  */
 function mm_test_make_image_attachment( array $meta = [] ): int {
 	$factory = new WP_UnitTest_Factory();
-	$id      = $factory->attachment->create( [
-		'post_mime_type' => 'image/jpeg',
-		'post_title'     => 'Test Image',
-		'post_excerpt'   => 'A test caption.',
-		'post_content'   => 'A longer description.',
-	] );
+	$id      = $factory->attachment->create(
+		[
+			'post_mime_type' => 'image/jpeg',
+			'post_title'     => 'Test Image',
+			'post_excerpt'   => 'A test caption.',
+			'post_content'   => 'A longer description.',
+		]
+	);
 
 	update_post_meta( $id, '_wp_attached_file', 'test-image.jpg' );
-	update_post_meta( $id, '_wp_attachment_metadata', [
-		'width'  => 1920,
-		'height' => 1080,
-		'file'   => 'test-image.jpg',
-		'sizes'  => [],
-	] );
+	update_post_meta(
+		$id,
+		'_wp_attachment_metadata',
+		[
+			'width'  => 1920,
+			'height' => 1080,
+			'file'   => 'test-image.jpg',
+			'sizes'  => [],
+		]
+	);
 
 	foreach ( $meta as $key => $value ) {
 		update_post_meta( $id, $key, $value );
@@ -43,11 +49,13 @@ function mm_test_make_image_attachment( array $meta = [] ): int {
  */
 function mm_test_make_video_attachment( array $meta = [] ): int {
 	$factory = new WP_UnitTest_Factory();
-	$id      = $factory->attachment->create( [
-		'post_mime_type' => 'video/mp4',
-		'post_title'     => 'Test Video',
-		'post_excerpt'   => 'A video description.',
-	] );
+	$id      = $factory->attachment->create(
+		[
+			'post_mime_type' => 'video/mp4',
+			'post_title'     => 'Test Video',
+			'post_excerpt'   => 'A video description.',
+		]
+	);
 	update_post_meta( $id, '_wp_attached_file', 'test-video.mp4' );
 
 	foreach ( $meta as $key => $value ) {
@@ -65,10 +73,12 @@ function mm_test_make_video_attachment( array $meta = [] ): int {
  */
 function mm_test_make_audio_attachment( array $meta = [] ): int {
 	$factory = new WP_UnitTest_Factory();
-	$id      = $factory->attachment->create( [
-		'post_mime_type' => 'audio/mpeg',
-		'post_title'     => 'Test Audio',
-	] );
+	$id      = $factory->attachment->create(
+		[
+			'post_mime_type' => 'audio/mpeg',
+			'post_title'     => 'Test Audio',
+		]
+	);
 	update_post_meta( $id, '_wp_attached_file', 'test-audio.mp3' );
 
 	foreach ( $meta as $key => $value ) {

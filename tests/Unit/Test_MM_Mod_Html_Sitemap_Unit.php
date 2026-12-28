@@ -39,9 +39,11 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_register_hooks_skips_shortcode_when_disabled(): void {
-		$this->settings->save_settings( [
-			'sitemap' => [ 'html_sitemap' => [ 'enabled' => false ] ],
-		] );
+		$this->settings->save_settings(
+			[
+				'sitemap' => [ 'html_sitemap' => [ 'enabled' => false ] ],
+			]
+		);
 
 		$this->module->register_hooks();
 
@@ -57,16 +59,20 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_render_lists_published_posts(): void {
-		$this->factory->post->create( [
-			'post_type' => 'post',
-			'post_status' => 'publish',
-			'post_title' => 'Visible Post',
-		] );
-		$this->factory->post->create( [
-			'post_type' => 'post',
-			'post_status' => 'draft',
-			'post_title' => 'Hidden Draft',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_title'  => 'Visible Post',
+			]
+		);
+		$this->factory->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'draft',
+				'post_title'  => 'Hidden Draft',
+			]
+		);
 
 		$out = $this->module->render_shortcode( [ 'post_types' => 'post' ] );
 
@@ -75,21 +81,27 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_render_honours_exclude_attribute(): void {
-		$keep_id = (int) $this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Keep Page',
-		] );
-		$drop_id = (int) $this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Drop Page',
-		] );
+		$keep_id = (int) $this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Keep Page',
+			]
+		);
+		$drop_id = (int) $this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Drop Page',
+			]
+		);
 
-		$out = $this->module->render_shortcode( [
-			'post_types' => 'page',
-			'exclude'    => (string) $drop_id,
-		] );
+		$out = $this->module->render_shortcode(
+			[
+				'post_types' => 'page',
+				'exclude'    => (string) $drop_id,
+			]
+		);
 
 		$this->assertStringContainsString( 'Keep Page', $out );
 		$this->assertStringNotContainsString( 'Drop Page', $out );
@@ -99,21 +111,27 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 	public function test_render_includes_global_exclusions(): void {
 		$this->settings->save_settings( [] ); // Ensure defaults loaded.
 
-		$page_a = (int) $this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Global Keep',
-		] );
-		$page_b = (int) $this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Global Drop',
-		] );
+		$page_a = (int) $this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Global Keep',
+			]
+		);
+		$page_b = (int) $this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Global Drop',
+			]
+		);
 
 		// Re-instantiate so the module picks up saved settings for exclude_ids.
-		$this->settings->save_settings( [
-			'sitemap' => [ 'html_sitemap' => [ 'exclude_ids' => [ $page_b ] ] ],
-		] );
+		$this->settings->save_settings(
+			[
+				'sitemap' => [ 'html_sitemap' => [ 'exclude_ids' => [ $page_b ] ] ],
+			]
+		);
 		$this->module = new MM_Mod_Html_Sitemap( $this->settings );
 
 		$out = $this->module->render_shortcode( [ 'post_types' => 'page' ] );
@@ -137,16 +155,20 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_render_shows_date_when_requested(): void {
-		$this->factory->post->create( [
-			'post_type'   => 'post',
-			'post_status' => 'publish',
-			'post_title'  => 'Dated Post',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_title'  => 'Dated Post',
+			]
+		);
 
-		$out = $this->module->render_shortcode( [
-			'post_types' => 'post',
-			'show_date'  => 'yes',
-		] );
+		$out = $this->module->render_shortcode(
+			[
+				'post_types' => 'post',
+				'show_date'  => 'yes',
+			]
+		);
 
 		$this->assertStringContainsString( 'Dated Post', $out );
 		$this->assertStringContainsString( 'gcm-sitemap-date', $out );
@@ -162,20 +184,26 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_render_honours_stored_post_types_list(): void {
-		$this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Unselected Page',
-		] );
-		$this->factory->post->create( [
-			'post_type'   => 'post',
-			'post_status' => 'publish',
-			'post_title'  => 'Selected Post',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Unselected Page',
+			]
+		);
+		$this->factory->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_title'  => 'Selected Post',
+			]
+		);
 
-		$this->settings->save_settings( [
-			'sitemap' => [ 'html_sitemap' => [ 'post_types' => [ 'post' ] ] ],
-		] );
+		$this->settings->save_settings(
+			[
+				'sitemap' => [ 'html_sitemap' => [ 'post_types' => [ 'post' ] ] ],
+			]
+		);
 		$this->module = new MM_Mod_Html_Sitemap( $this->settings );
 
 		$out = $this->module->render_shortcode( [] );
@@ -185,16 +213,20 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_render_full_default_when_post_types_unconfigured(): void {
-		$this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Default Page',
-		] );
-		$this->factory->post->create( [
-			'post_type'   => 'post',
-			'post_status' => 'publish',
-			'post_title'  => 'Default Post',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Default Page',
+			]
+		);
+		$this->factory->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_title'  => 'Default Post',
+			]
+		);
 
 		$out = $this->module->render_shortcode( [] );
 
@@ -203,15 +235,19 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_render_page_post_only_selection_falls_back_to_full_default(): void {
-		$this->factory->post->create( [
-			'post_type'   => 'mm_service',
-			'post_status' => 'publish',
-			'post_title'  => 'Fallback Service',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'mm_service',
+				'post_status' => 'publish',
+				'post_title'  => 'Fallback Service',
+			]
+		);
 
-		$this->settings->save_settings( [
-			'sitemap' => [ 'html_sitemap' => [ 'post_types' => [ 'page', 'post' ] ] ],
-		] );
+		$this->settings->save_settings(
+			[
+				'sitemap' => [ 'html_sitemap' => [ 'post_types' => [ 'page', 'post' ] ] ],
+			]
+		);
 		$this->module = new MM_Mod_Html_Sitemap( $this->settings );
 
 		$out = $this->module->render_shortcode( [] );
@@ -220,20 +256,26 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_render_explicit_attribute_still_wins_over_stored_list(): void {
-		$this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Attribute Page',
-		] );
-		$this->factory->post->create( [
-			'post_type'   => 'post',
-			'post_status' => 'publish',
-			'post_title'  => 'Attribute Post',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Attribute Page',
+			]
+		);
+		$this->factory->post->create(
+			[
+				'post_type'   => 'post',
+				'post_status' => 'publish',
+				'post_title'  => 'Attribute Post',
+			]
+		);
 
-		$this->settings->save_settings( [
-			'sitemap' => [ 'html_sitemap' => [ 'post_types' => [ 'post' ] ] ],
-		] );
+		$this->settings->save_settings(
+			[
+				'sitemap' => [ 'html_sitemap' => [ 'post_types' => [ 'post' ] ] ],
+			]
+		);
 		$this->module = new MM_Mod_Html_Sitemap( $this->settings );
 
 		$out = $this->module->render_shortcode( [ 'post_types' => 'page' ] );

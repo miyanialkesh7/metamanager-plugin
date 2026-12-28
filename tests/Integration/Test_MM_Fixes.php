@@ -113,11 +113,13 @@ class Test_MM_Fixes extends WP_UnitTestCase {
 
 	/** Pages should get og:type=website, not article. */
 	public function test_og_type_is_website_for_pages(): void {
-		$page_id = self::factory()->post->create( [
-			'post_title'  => 'Test Page',
-			'post_status' => 'publish',
-			'post_type'   => 'page',
-		] );
+		$page_id = self::factory()->post->create(
+			[
+				'post_title'  => 'Test Page',
+				'post_status' => 'publish',
+				'post_type'   => 'page',
+			]
+		);
 
 		$html = $this->navigate_and_render( $page_id, [ 'social' ] );
 
@@ -128,11 +130,13 @@ class Test_MM_Fixes extends WP_UnitTestCase {
 
 	/** Posts should get og:type=article. */
 	public function test_og_type_is_article_for_posts(): void {
-		$post_id = self::factory()->post->create( [
-			'post_title'  => 'Test Post',
-			'post_status' => 'publish',
-			'post_type'   => 'post',
-		] );
+		$post_id = self::factory()->post->create(
+			[
+				'post_title'  => 'Test Post',
+				'post_status' => 'publish',
+				'post_type'   => 'post',
+			]
+		);
 
 		$html = $this->navigate_and_render( $post_id, [ 'social' ] );
 
@@ -146,19 +150,24 @@ class Test_MM_Fixes extends WP_UnitTestCase {
 
 	/** sameAs includes LinkedIn from business profile. */
 	public function test_sameas_includes_business_profile_accounts(): void {
-		$page_id = self::factory()->post->create( [
-			'post_title'  => 'Home',
-			'post_status' => 'publish',
-			'post_type'   => 'page',
-		] );
+		$page_id = self::factory()->post->create(
+			[
+				'post_title'  => 'Home',
+				'post_status' => 'publish',
+				'post_type'   => 'page',
+			]
+		);
 
-		update_option( MM_META_OPT_BUSINESS, [
-			'name'    => 'Test Business',
-			'type'    => 'InsuranceAgency',
-			'accounts' => [
-				'linkedin'  => 'https://www.linkedin.com/in/test/',
-			],
-		] );
+		update_option(
+			MM_META_OPT_BUSINESS,
+			[
+				'name'     => 'Test Business',
+				'type'     => 'InsuranceAgency',
+				'accounts' => [
+					'linkedin' => 'https://www.linkedin.com/in/test/',
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 
 		$html = $this->navigate_and_render( $page_id, [ 'local' ] );
@@ -181,32 +190,40 @@ class Test_MM_Fixes extends WP_UnitTestCase {
 
 	/** sameAs merges social.accounts and business profile accounts. */
 	public function test_sameas_merges_social_and_business_accounts(): void {
-		$page_id = self::factory()->post->create( [
-			'post_title'  => 'Home',
-			'post_status' => 'publish',
-			'post_type'   => 'page',
-		] );
+		$page_id = self::factory()->post->create(
+			[
+				'post_title'  => 'Home',
+				'post_status' => 'publish',
+				'post_type'   => 'page',
+			]
+		);
 
-		update_option( MM_META_OPT_SETTINGS, [
-			'social' => [
-				'accounts' => [
-					'facebook'  => 'https://fb.com/social-settings',
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'social' => [
+					'accounts' => [
+						'facebook' => 'https://fb.com/social-settings',
+					],
 				],
-			],
-		] );
-		update_option( MM_META_OPT_BUSINESS, [
-			'name'    => 'Test Business',
-			'type'    => 'InsuranceAgency',
-			'accounts' => [
-				'linkedin'  => 'https://www.linkedin.com/in/biz/',
-			],
-		] );
+			]
+		);
+		update_option(
+			MM_META_OPT_BUSINESS,
+			[
+				'name'     => 'Test Business',
+				'type'     => 'InsuranceAgency',
+				'accounts' => [
+					'linkedin' => 'https://www.linkedin.com/in/biz/',
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 
-		$settings = MM_Site_Settings::get_instance();
+		$settings     = MM_Site_Settings::get_instance();
 		$social_accts = $settings->get( 'social.accounts', [] );
-		$biz = $settings->all_business();
-		$biz_accts = $biz['accounts'] ?? [];
+		$biz          = $settings->all_business();
+		$biz_accts    = $biz['accounts'] ?? [];
 		$this->assertArrayHasKey( 'facebook', $social_accts );
 		$this->assertSame( 'https://fb.com/social-settings', $social_accts['facebook'] );
 		$this->assertArrayHasKey( 'linkedin', $biz_accts );
@@ -240,13 +257,15 @@ class Test_MM_Fixes extends WP_UnitTestCase {
 	public function test_resolve_description_falls_back_to_site_description(): void {
 		update_option( 'blogdescription', 'Site Description Fallback' );
 
-		$page_id = self::factory()->post->create( [
-			'post_title'   => 'Empty Page',
-			'post_status'  => 'publish',
-			'post_type'    => 'page',
-			'post_content' => '',
-			'post_excerpt' => '',
-		] );
+		$page_id = self::factory()->post->create(
+			[
+				'post_title'   => 'Empty Page',
+				'post_status'  => 'publish',
+				'post_type'    => 'page',
+				'post_content' => '',
+				'post_excerpt' => '',
+			]
+		);
 
 		$this->go_to( get_permalink( $page_id ) );
 		$settings = MM_Site_Settings::get_instance();
@@ -254,7 +273,7 @@ class Test_MM_Fixes extends WP_UnitTestCase {
 		$mod      = new MM_Mod_Head_Meta( $settings );
 
 		$reflection = new ReflectionClass( $mod );
-		$method = $reflection->getMethod( 'resolve_description' );
+		$method     = $reflection->getMethod( 'resolve_description' );
 		$method->setAccessible( true );
 
 		$result = $method->invoke( $mod, $context, $settings );
@@ -265,13 +284,15 @@ class Test_MM_Fixes extends WP_UnitTestCase {
 	public function test_per_post_meta_description_takes_priority(): void {
 		update_option( 'blogdescription', 'Fallback Tagline' );
 
-		$page_id = self::factory()->post->create( [
-			'post_title'   => 'Page With Custom Desc',
-			'post_status'  => 'publish',
-			'post_type'    => 'page',
-			'post_content' => '',
-			'post_excerpt' => '',
-		] );
+		$page_id = self::factory()->post->create(
+			[
+				'post_title'   => 'Page With Custom Desc',
+				'post_status'  => 'publish',
+				'post_type'    => 'page',
+				'post_content' => '',
+				'post_excerpt' => '',
+			]
+		);
 		update_post_meta( $page_id, MM_META_KEY, wp_json_encode( [ 'description' => 'Custom per-post description.' ] ) );
 
 		$this->go_to( get_permalink( $page_id ) );
@@ -280,7 +301,7 @@ class Test_MM_Fixes extends WP_UnitTestCase {
 		$mod      = new MM_Mod_Head_Meta( $settings );
 
 		$reflection = new ReflectionClass( $mod );
-		$method = $reflection->getMethod( 'resolve_description' );
+		$method     = $reflection->getMethod( 'resolve_description' );
 		$method->setAccessible( true );
 
 		$result = $method->invoke( $mod, $context, $settings );

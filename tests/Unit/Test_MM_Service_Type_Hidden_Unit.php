@@ -11,16 +11,22 @@
 class Test_MM_Service_Type_Hidden_Unit extends WP_UnitTestCase {
 
 	public function test_service_type_not_in_details_table(): void {
-		$post_id = self::factory()->post->create( [
-			'post_type'   => 'mm_service',
-			'post_title'  => 'Test Service',
-			'post_status' => 'publish',
-		] );
-		update_post_meta( $post_id, 'mm_schema_fields', [
-			'service_type' => 'Pontoon Charter',
-			'service_price' => '$150',
-			'description' => 'A test service',
-		] );
+		$post_id = self::factory()->post->create(
+			[
+				'post_type'   => 'mm_service',
+				'post_title'  => 'Test Service',
+				'post_status' => 'publish',
+			]
+		);
+		update_post_meta(
+			$post_id,
+			'mm_schema_fields',
+			[
+				'service_type'  => 'Pontoon Charter',
+				'service_price' => '$150',
+				'description'   => 'A test service',
+			]
+		);
 
 		ob_start();
 		MM_Schema_Post_Types::render_details_table( $post_id );
@@ -33,17 +39,23 @@ class Test_MM_Service_Type_Hidden_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_service_type_still_in_jsonld(): void {
-		$post_id = self::factory()->post->create( [
-			'post_type'   => 'mm_service',
-			'post_title'  => 'Test Service',
-			'post_status' => 'publish',
-		] );
-		update_post_meta( $post_id, 'mm_schema_fields', [
-			'service_type' => 'Pontoon Charter',
-		] );
+		$post_id = self::factory()->post->create(
+			[
+				'post_type'   => 'mm_service',
+				'post_title'  => 'Test Service',
+				'post_status' => 'publish',
+			]
+		);
+		update_post_meta(
+			$post_id,
+			'mm_schema_fields',
+			[
+				'service_type' => 'Pontoon Charter',
+			]
+		);
 
-		$fields = MM_Schema_Types::get_fields_by_type();
-		$service_fields = $fields['Service'] ?? [];
+		$fields           = MM_Schema_Types::get_fields_by_type();
+		$service_fields   = $fields['Service'] ?? [];
 		$has_service_type = false;
 		foreach ( $service_fields as $f ) {
 			if ( ( $f['key'] ?? '' ) === 'service_type' ) {

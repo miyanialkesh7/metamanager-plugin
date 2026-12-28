@@ -60,46 +60,48 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_titles_save_preserves_other_sections(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'titles' => [
-				'separator'    => '—',
-				'home_title'   => 'Custom Home',
-				'home_description' => '',
-				'author_archive_title'       => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
-				'author_archive_description' => '%%author_bio%%',
-				'search_title'               => 'Search Results for %%search_query%% %%sep%% %%sitetitle%%',
-				'404_title'                  => 'Page Not Found %%sep%% %%sitetitle%%',
-				'paginate_append'            => '1',
-				'date_archive_noindex'       => '1',
-				'search_noindex'             => '1',
-				'post_types' => [
-					'post' => [
-						'single_title'       => '%%post_title%% %%sep%% %%sitetitle%%',
-						'archive_title'      => 'Blog %%sep%% %%sitetitle%%',
-						'description_source' => 'excerpt',
-						'noindex'            => '',
-						'noindex_archive'    => '',
+		$this->simulate_options_php_save(
+			[
+				'titles' => [
+					'separator'                  => '—',
+					'home_title'                 => 'Custom Home',
+					'home_description'           => '',
+					'author_archive_title'       => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
+					'author_archive_description' => '%%author_bio%%',
+					'search_title'               => 'Search Results for %%search_query%% %%sep%% %%sitetitle%%',
+					'404_title'                  => 'Page Not Found %%sep%% %%sitetitle%%',
+					'paginate_append'            => '1',
+					'date_archive_noindex'       => '1',
+					'search_noindex'             => '1',
+					'post_types'                 => [
+						'post' => [
+							'single_title'       => '%%post_title%% %%sep%% %%sitetitle%%',
+							'archive_title'      => 'Blog %%sep%% %%sitetitle%%',
+							'description_source' => 'excerpt',
+							'noindex'            => '',
+							'noindex_archive'    => '',
+						],
+						'page' => [
+							'single_title'       => '%%post_title%% %%sep%% %%sitetitle%%',
+							'description_source' => 'excerpt',
+							'noindex'            => '',
+						],
 					],
-					'page' => [
-						'single_title'       => '%%post_title%% %%sep%% %%sitetitle%%',
-						'description_source' => 'excerpt',
-						'noindex'            => '',
+					'taxonomies'                 => [
+						'category' => [
+							'archive_title'      => '%%term_title%% %%sep%% %%sitetitle%%',
+							'description_source' => 'term_description',
+							'noindex'            => '',
+						],
+						'post_tag' => [
+							'archive_title'      => '%%term_title%% %%sep%% %%sitetitle%%',
+							'description_source' => 'term_description',
+							'noindex'            => '',
+						],
 					],
 				],
-				'taxonomies' => [
-					'category' => [
-						'archive_title'      => '%%term_title%% %%sep%% %%sitetitle%%',
-						'description_source' => 'term_description',
-						'noindex'            => '',
-					],
-					'post_tag' => [
-						'archive_title'      => '%%term_title%% %%sep%% %%sitetitle%%',
-						'description_source' => 'term_description',
-						'noindex'            => '',
-					],
-				],
-			],
-		] );
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -121,28 +123,30 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_social_save_preserves_other_sections(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'social' => [
-				'og_enabled'        => '',
-				'twitter_enabled'   => '1',
-				'og_default_image'  => '',
-				'og_default_image_id' => '0',
-				'og_locale'         => 'en_GB',
-				'fb_app_id'         => '',
-				'twitter_site'      => '@test',
-				'twitter_card_type' => 'summary',
-				'accounts'          => [
-					'facebook'  => '',
-					'instagram' => '',
-					'pinterest' => '',
-					'youtube'   => '',
-					'linkedin'  => '',
-					'twitter'   => '',
-					'bluesky'   => '',
+		$this->simulate_options_php_save(
+			[
+				'social' => [
+					'og_enabled'          => '',
+					'twitter_enabled'     => '1',
+					'og_default_image'    => '',
+					'og_default_image_id' => '0',
+					'og_locale'           => 'en_GB',
+					'fb_app_id'           => '',
+					'twitter_site'        => '@test',
+					'twitter_card_type'   => 'summary',
+					'accounts'            => [
+						'facebook'  => '',
+						'instagram' => '',
+						'pinterest' => '',
+						'youtube'   => '',
+						'linkedin'  => '',
+						'twitter'   => '',
+						'bluesky'   => '',
+					],
+					'pinterest_verify'    => '',
 				],
-				'pinterest_verify'  => '',
-			],
-		] );
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -166,20 +170,22 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_schema_save_preserves_other_sections(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'schema' => [
-				'knowledge_entity'     => 'Organization',
-				'website_searchaction' => '',
-				'breadcrumbs'          => '1',
-				'archive_itemlist'     => '1',
-				'post_type_types'      => [
-					'post'    => 'BlogPosting',
-					'page'    => 'WebPage',
-					'product' => 'Product',
+		$this->simulate_options_php_save(
+			[
+				'schema' => [
+					'knowledge_entity'     => 'Organization',
+					'website_searchaction' => '',
+					'breadcrumbs'          => '1',
+					'archive_itemlist'     => '1',
+					'post_type_types'      => [
+						'post'    => 'BlogPosting',
+						'page'    => 'WebPage',
+						'product' => 'Product',
+					],
+					'custom_json_ld'       => '',
 				],
-				'custom_json_ld'       => '',
-			],
-		] );
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -201,21 +207,26 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Simulate: user unchecked "Enable Sitemap" — absent from POST data.
-		$this->simulate_options_php_save( [
-			'sitemap' => [
-				'post_types'    => [ 'post' => '1', 'page' => '1' ],
-				'taxonomies'    => [ 'category' => '1' ],
-				'images'        => '1',
-				'video'         => '1',
-				'video_selfhosted' => '1',
-				'exclude_password_protected' => '1',
-				'exclude_noindexed' => '1',
-				'records_per_file' => '1000',
-				'ping_google'   => '1',
-				'ping_bing'     => '1',
-				// enabled deliberately absent — unchecked checkbox
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'sitemap' => [
+					'post_types'                 => [
+						'post' => '1',
+						'page' => '1',
+					],
+					'taxonomies'                 => [ 'category' => '1' ],
+					'images'                     => '1',
+					'video'                      => '1',
+					'video_selfhosted'           => '1',
+					'exclude_password_protected' => '1',
+					'exclude_noindexed'          => '1',
+					'records_per_file'           => '1000',
+					'ping_google'                => '1',
+					'ping_bing'                  => '1',
+					// enabled deliberately absent — unchecked checkbox
+				],
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -223,7 +234,13 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->assertFalse( $s->get( 'sitemap.enabled' ) );
 
 		// Other sitemap fields present → should be saved.
-		$this->assertSame( [ 'post' => true, 'page' => true ], $s->get( 'sitemap.post_types' ) );
+		$this->assertSame(
+			[
+				'post' => true,
+				'page' => true,
+			],
+			$s->get( 'sitemap.post_types' )
+		);
 		$this->assertSame( 1000, $s->get( 'sitemap.records_per_file' ) );
 
 		// Other sections preserved.
@@ -237,42 +254,52 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Step 1: Uncheck enabled.
-		$this->simulate_options_php_save( [
-			'sitemap' => [
-				'enabled' => '', // unchecked
-				'post_types' => [ 'post' => '1', 'page' => '1' ],
-				'taxonomies' => [ 'category' => '1' ],
-				'images' => '1',
-				'video'  => '1',
-				'video_selfhosted' => '1',
-				'exclude_password_protected' => '1',
-				'exclude_noindexed' => '1',
-				'records_per_file' => '1000',
-				'ping_google' => '1',
-				'ping_bing'   => '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'sitemap' => [
+					'enabled'                    => '', // unchecked
+					'post_types'                 => [
+						'post' => '1',
+						'page' => '1',
+					],
+					'taxonomies'                 => [ 'category' => '1' ],
+					'images'                     => '1',
+					'video'                      => '1',
+					'video_selfhosted'           => '1',
+					'exclude_password_protected' => '1',
+					'exclude_noindexed'          => '1',
+					'records_per_file'           => '1000',
+					'ping_google'                => '1',
+					'ping_bing'                  => '1',
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
 		$this->assertFalse( $s->get( 'sitemap.enabled' ) );
 
 		// Step 2: Re-enable.
-		$this->simulate_options_php_save( [
-			'sitemap' => [
-				'enabled' => '1', // checked
-				'post_types' => [ 'post' => '1', 'page' => '1' ],
-				'taxonomies' => [ 'category' => '1' ],
-				'images' => '1',
-				'video'  => '1',
-				'video_selfhosted' => '1',
-				'exclude_password_protected' => '1',
-				'exclude_noindexed' => '1',
-				'records_per_file' => '1000',
-				'ping_google' => '1',
-				'ping_bing'   => '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'sitemap' => [
+					'enabled'                    => '1', // checked
+					'post_types'                 => [
+						'post' => '1',
+						'page' => '1',
+					],
+					'taxonomies'                 => [ 'category' => '1' ],
+					'images'                     => '1',
+					'video'                      => '1',
+					'video_selfhosted'           => '1',
+					'exclude_password_protected' => '1',
+					'exclude_noindexed'          => '1',
+					'records_per_file'           => '1000',
+					'ping_google'                => '1',
+					'ping_bing'                  => '1',
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
@@ -283,21 +310,26 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Simulate unchecked save.
-		$this->simulate_options_php_save( [
-			'sitemap' => [
-				'enabled' => '', // unchecked
-				'post_types' => [ 'post' => '1', 'page' => '1' ],
-				'taxonomies' => [ 'category' => '1' ],
-				'images' => '1',
-				'video'  => '1',
-				'video_selfhosted' => '1',
-				'exclude_password_protected' => '1',
-				'exclude_noindexed' => '1',
-				'records_per_file' => '1000',
-				'ping_google' => '1',
-				'ping_bing'   => '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'sitemap' => [
+					'enabled'                    => '', // unchecked
+					'post_types'                 => [
+						'post' => '1',
+						'page' => '1',
+					],
+					'taxonomies'                 => [ 'category' => '1' ],
+					'images'                     => '1',
+					'video'                      => '1',
+					'video_selfhosted'           => '1',
+					'exclude_password_protected' => '1',
+					'exclude_noindexed'          => '1',
+					'records_per_file'           => '1000',
+					'ping_google'                => '1',
+					'ping_bing'                  => '1',
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
@@ -309,21 +341,26 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->assertEmpty( $checked_html, 'checked() should be empty for sitemap.enabled=false' );
 
 		// Now re-enable and check.
-		$this->simulate_options_php_save( [
-			'sitemap' => [
-				'enabled' => '1', // checked
-				'post_types' => [ 'post' => '1', 'page' => '1' ],
-				'taxonomies' => [ 'category' => '1' ],
-				'images' => '1',
-				'video'  => '1',
-				'video_selfhosted' => '1',
-				'exclude_password_protected' => '1',
-				'exclude_noindexed' => '1',
-				'records_per_file' => '1000',
-				'ping_google' => '1',
-				'ping_bing'   => '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'sitemap' => [
+					'enabled'                    => '1', // checked
+					'post_types'                 => [
+						'post' => '1',
+						'page' => '1',
+					],
+					'taxonomies'                 => [ 'category' => '1' ],
+					'images'                     => '1',
+					'video'                      => '1',
+					'video_selfhosted'           => '1',
+					'exclude_password_protected' => '1',
+					'exclude_noindexed'          => '1',
+					'records_per_file'           => '1000',
+					'ping_google'                => '1',
+					'ping_bing'                  => '1',
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
@@ -341,15 +378,17 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_robots_save_preserves_other_sections(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'robots' => [
-				'enabled'     => '',
-				'disallow'    => [ '/wp-admin/' ],
-				'allow'       => [ '/wp-admin/admin-ajax.php' ],
-				'crawl_delay' => '5',
-				'custom'      => 'User-agent: *',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'robots' => [
+					'enabled'     => '',
+					'disallow'    => [ '/wp-admin/' ],
+					'allow'       => [ '/wp-admin/admin-ajax.php' ],
+					'crawl_delay' => '5',
+					'custom'      => 'User-agent: *',
+				],
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -370,18 +409,20 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Simulate: uncheck enabled, check noindex_default.
-		$this->simulate_options_php_save( [
-			'authors' => [
-				'enabled'              => '',  // unchecked
-				'noindex_default'      => '1', // checked
-				'title_template'       => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
-				'description_template' => '%%author_bio%%',
-				'person_schema_posts'  => '1', // checked
-				'person_schema_pages'  => '1', // checked
-				'person_schema_archives' => '1', // checked
-				'profile_social_fields'=> '1', // checked
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'authors' => [
+					'enabled'                => '',  // unchecked
+					'noindex_default'        => '1', // checked
+					'title_template'         => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
+					'description_template'   => '%%author_bio%%',
+					'person_schema_posts'    => '1', // checked
+					'person_schema_pages'    => '1', // checked
+					'person_schema_archives' => '1', // checked
+					'profile_social_fields'  => '1', // checked
+				],
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -402,18 +443,20 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Save with enabled unchecked.
-		$this->simulate_options_php_save( [
-			'authors' => [
-				'enabled'              => '',  // unchecked
-				'noindex_default'      => '',
-				'title_template'       => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
-				'description_template' => '%%author_bio%%',
-				'person_schema_posts'  => '1',
-				'person_schema_pages'  => '',
-				'person_schema_archives' => '1',
-				'profile_social_fields'=> '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'authors' => [
+					'enabled'                => '',  // unchecked
+					'noindex_default'        => '',
+					'title_template'         => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
+					'description_template'   => '%%author_bio%%',
+					'person_schema_posts'    => '1',
+					'person_schema_pages'    => '',
+					'person_schema_archives' => '1',
+					'profile_social_fields'  => '1',
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
@@ -450,18 +493,20 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_hygiene_save_preserves_other_sections(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'hygiene' => [
-				'remove_generator'       => '',
-				'remove_oembed_links'    => '1',
-				'remove_shortlink'       => '1',
-				'remove_wlw_manifest'    => '1',
-				'remove_rsd_link'        => '1',
-				'remove_pingback_header' => '1',
-				'remove_x_powered_by'   => '1',
-				'remove_wp_dns_prefetch' => '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'hygiene' => [
+					'remove_generator'       => '',
+					'remove_oembed_links'    => '1',
+					'remove_shortlink'       => '1',
+					'remove_wlw_manifest'    => '1',
+					'remove_rsd_link'        => '1',
+					'remove_pingback_header' => '1',
+					'remove_x_powered_by'    => '1',
+					'remove_wp_dns_prefetch' => '1',
+				],
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -480,16 +525,18 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_feed_save_preserves_other_sections(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'feed' => [
-				'cleanup_enabled'          => '',
-				'remove_generator'         => '1',
-				'remove_comments_elements' => '1',
-				'use_excerpt'              => '1',
-				'feed_title'               => 'My Feed',
-				'feed_copyright'           => '',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'feed' => [
+					'cleanup_enabled'          => '',
+					'remove_generator'         => '1',
+					'remove_comments_elements' => '1',
+					'use_excerpt'              => '1',
+					'feed_title'               => 'My Feed',
+					'feed_copyright'           => '',
+				],
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -509,18 +556,20 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_links_save_preserves_other_sections(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'links' => [
-				'enabled'        => '',
-				'cron_frequency' => 'daily',
-				'timeout'        => '30',
-				'batch_size'     => '100',
-				'check_external' => '',
-				'ignore_domains' => [ 'example.com' ],
-				'email_alerts'   => '1',
-				'email_address'  => 'test@example.com',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'links' => [
+					'enabled'        => '',
+					'cron_frequency' => 'daily',
+					'timeout'        => '30',
+					'batch_size'     => '100',
+					'check_external' => '',
+					'ignore_domains' => [ 'example.com' ],
+					'email_alerts'   => '1',
+					'email_address'  => 'test@example.com',
+				],
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -541,12 +590,14 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_discovery_save_preserves_other_sections(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'discovery' => [
-				'llms_txt_enabled' => '',
-				'mcp_server'       => '',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'discovery' => [
+					'llms_txt_enabled' => '',
+					'mcp_server'       => '',
+				],
+			]
+		);
 
 		$s = MM_Site_Settings::get_instance();
 
@@ -566,22 +617,25 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		$sitemap_data = [
-			'post_types'    => [ 'post' => '1', 'page' => '1' ],
-			'taxonomies'    => [ 'category' => '1' ],
-			'images'        => '1',
-			'video'         => '1',
-			'video_selfhosted' => '1',
+			'post_types'                 => [
+				'post' => '1',
+				'page' => '1',
+			],
+			'taxonomies'                 => [ 'category' => '1' ],
+			'images'                     => '1',
+			'video'                      => '1',
+			'video_selfhosted'           => '1',
 			'exclude_password_protected' => '1',
-			'exclude_noindexed' => '1',
-			'records_per_file' => '1000',
-			'ping_google'   => '1',
-			'ping_bing'     => '1',
+			'exclude_noindexed'          => '1',
+			'records_per_file'           => '1000',
+			'ping_google'                => '1',
+			'ping_bing'                  => '1',
 		];
 
 		// Toggle 5 times: enable → disable → enable → disable → enable.
 		$states = [ true, false, true, false, true ];
 		foreach ( $states as $i => $expected ) {
-			$data = $sitemap_data;
+			$data            = $sitemap_data;
 			$data['enabled'] = $expected ? '1' : '';
 			$this->simulate_options_php_save( [ 'sitemap' => $data ] );
 			MM_Site_Settings::reset_instance();
@@ -598,18 +652,18 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		$authors_data = [
-			'noindex_default'       => '',
-			'title_template'        => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
-			'description_template'  => '%%author_bio%%',
-			'person_schema_posts'   => '1',
-			'person_schema_pages'   => '1',
+			'noindex_default'        => '',
+			'title_template'         => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
+			'description_template'   => '%%author_bio%%',
+			'person_schema_posts'    => '1',
+			'person_schema_pages'    => '1',
 			'person_schema_archives' => '1',
-			'profile_social_fields' => '1',
+			'profile_social_fields'  => '1',
 		];
 
 		$states = [ false, true, false, true ];
 		foreach ( $states as $i => $expected ) {
-			$data = $authors_data;
+			$data            = $authors_data;
 			$data['enabled'] = $expected ? '1' : '';
 			$this->simulate_options_php_save( [ 'authors' => $data ] );
 			MM_Site_Settings::reset_instance();
@@ -629,18 +683,20 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_checkbox_string_true_becomes_bool_true(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'authors' => [
-				'enabled'              => '1',  // string from checkbox POST
-				'noindex_default'      => '',
-				'title_template'       => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
-				'description_template' => '%%author_bio%%',
-				'person_schema_posts'  => '1',
-				'person_schema_pages'  => '1',
-				'person_schema_archives' => '1',
-				'profile_social_fields'=> '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'authors' => [
+					'enabled'                => '1',  // string from checkbox POST
+					'noindex_default'        => '',
+					'title_template'         => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
+					'description_template'   => '%%author_bio%%',
+					'person_schema_posts'    => '1',
+					'person_schema_pages'    => '1',
+					'person_schema_archives' => '1',
+					'profile_social_fields'  => '1',
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
@@ -654,13 +710,15 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Submit authors section with ALL checkboxes absent (unchecked).
-		$this->simulate_options_php_save( [
-			'authors' => [
-				'title_template'       => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
-				'description_template' => '%%author_bio%%',
-				// All checkbox fields absent.
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'authors' => [
+					'title_template'       => 'Articles by %%author_name%% %%sep%% %%sitetitle%%',
+					'description_template' => '%%author_bio%%',
+					// All checkbox fields absent.
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
@@ -686,21 +744,26 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_integer_string_becomes_int(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'sitemap' => [
-				'enabled'    => '1',
-				'post_types' => [ 'post' => '1', 'page' => '1' ],
-				'taxonomies' => [ 'category' => '1' ],
-				'images'     => '1',
-				'video'      => '1',
-				'video_selfhosted' => '1',
-				'exclude_password_protected' => '1',
-				'exclude_noindexed' => '1',
-				'records_per_file' => '500', // string from POST
-				'ping_google' => '1',
-				'ping_bing'   => '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'sitemap' => [
+					'enabled'                    => '1',
+					'post_types'                 => [
+						'post' => '1',
+						'page' => '1',
+					],
+					'taxonomies'                 => [ 'category' => '1' ],
+					'images'                     => '1',
+					'video'                      => '1',
+					'video_selfhosted'           => '1',
+					'exclude_password_protected' => '1',
+					'exclude_noindexed'          => '1',
+					'records_per_file'           => '500', // string from POST
+					'ping_google'                => '1',
+					'ping_bing'                  => '1',
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
@@ -716,11 +779,13 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Submit sitemap section with only enabled — all other keys absent.
-		$this->simulate_options_php_save( [
-			'sitemap' => [
-				'enabled' => '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'sitemap' => [
+					'enabled' => '1',
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
@@ -765,26 +830,31 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		// Simulate the Schema admin tab save — exactly the fields
 		// templates/admin/page-schema.php submits (archive_layouts is NOT
 		// among them; it is edited only in the Customizer).
-		$this->simulate_options_php_save( [
-			'schema' => [
-				'knowledge_entity'     => 'Organization',
-				'website_searchaction' => '1',
-				'breadcrumbs'          => '', // unchecked
-				'archive_itemlist'     => '1',
-				'post_type_types'      => [
-					'post' => 'BlogPosting',
-					'page' => 'WebPage',
+		$this->simulate_options_php_save(
+			[
+				'schema' => [
+					'knowledge_entity'     => 'Organization',
+					'website_searchaction' => '1',
+					'breadcrumbs'          => '', // unchecked
+					'archive_itemlist'     => '1',
+					'post_type_types'      => [
+						'post' => 'BlogPosting',
+						'page' => 'WebPage',
+					],
+					'custom_json_ld'       => '',
 				],
-				'custom_json_ld'       => '',
-			],
-		] );
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
 
 		// The Customizer choice must survive the Schema tab save.
-		$this->assertSame( 'grid', $s->get( 'schema.archive_layouts.mm_service' ),
-			'Schema tab save must not reset archive_layouts edited in the Customizer' );
+		$this->assertSame(
+			'grid',
+			$s->get( 'schema.archive_layouts.mm_service' ),
+			'Schema tab save must not reset archive_layouts edited in the Customizer'
+		);
 		$this->assertSame( 'menu', $s->get( 'schema.archive_layouts.mm_event' ) );
 
 		// Form fields still apply: checkbox semantics + posted values.
@@ -807,24 +877,29 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Stored value differs from the default (default is 1000).
-		$opt = get_option( MM_META_OPT_SETTINGS );
+		$opt                                = get_option( MM_META_OPT_SETTINGS );
 		$opt['sitemap']['records_per_file'] = 500;
 		update_option( MM_META_OPT_SETTINGS, $opt );
 		MM_Site_Settings::reset_instance();
 
 		// Form submits only the checkbox the form renders.
-		$this->simulate_options_php_save( [
-			'sitemap' => [
-				'enabled' => '1',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'sitemap' => [
+					'enabled' => '1',
+				],
+			]
+		);
 
 		MM_Site_Settings::reset_instance();
 		$s = MM_Site_Settings::get_instance();
 
 		$this->assertTrue( $s->get( 'sitemap.enabled' ) );
-		$this->assertSame( 500, $s->get( 'sitemap.records_per_file' ),
-			'Missing non-bool key must keep the stored value, not reset to default' );
+		$this->assertSame(
+			500,
+			$s->get( 'sitemap.records_per_file' ),
+			'Missing non-bool key must keep the stored value, not reset to default'
+		);
 		// Missing bool key (unchecked checkbox) still becomes false.
 		$this->assertFalse( $s->get( 'sitemap.images' ) );
 	}
@@ -836,13 +911,15 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 	public function test_filter_returns_full_option(): void {
 		$this->seed_full_option();
 
-		$this->simulate_options_php_save( [
-			'authors' => [
-				'enabled'         => '',
-				'title_template'  => 'Test',
-				'description_template' => 'Test',
-			],
-		] );
+		$this->simulate_options_php_save(
+			[
+				'authors' => [
+					'enabled'              => '',
+					'title_template'       => 'Test',
+					'description_template' => 'Test',
+				],
+			]
+		);
 
 		$raw = get_option( MM_META_OPT_SETTINGS, [] );
 
@@ -867,7 +944,7 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		$this->seed_full_option();
 
 		// Simulate a full save (like the tools reset) — multiple sections.
-		$full = MM_Site_Settings::settings_defaults();
+		$full                        = MM_Site_Settings::settings_defaults();
 		$full['titles']['separator'] = '>>>';
 		update_option( MM_META_OPT_SETTINGS, $full );
 		MM_Site_Settings::reset_instance();
@@ -897,23 +974,26 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		// Simulate the raw POST value (single section).
 		$post_value = [
 			'sitemap' => [
-				'enabled' => '', // unchecked
-				'post_types' => [ 'post' => '1', 'page' => '1' ],
-				'taxonomies' => [ 'category' => '1' ],
-				'images' => '1',
-				'video'  => '1',
-				'video_selfhosted' => '1',
+				'enabled'                    => '', // unchecked
+				'post_types'                 => [
+					'post' => '1',
+					'page' => '1',
+				],
+				'taxonomies'                 => [ 'category' => '1' ],
+				'images'                     => '1',
+				'video'                      => '1',
+				'video_selfhosted'           => '1',
 				'exclude_password_protected' => '1',
-				'exclude_noindexed' => '1',
-				'records_per_file' => '1000',
-				'ping_google' => '1',
-				'ping_bing'   => '1',
+				'exclude_noindexed'          => '1',
+				'records_per_file'           => '1000',
+				'ping_google'                => '1',
+				'ping_bing'                  => '1',
 			],
 		];
 
 		// This is exactly what WordPress core does in update_option():
-		//   $value = sanitize_option('mm_meta_settings', $value);
-		//   $value = apply_filters('pre_update_option_mm_meta_settings', ...);
+		// $value = sanitize_option('mm_meta_settings', $value);
+		// $value = apply_filters('pre_update_option_mm_meta_settings', ...);
 		$value = sanitize_option( MM_META_OPT_SETTINGS, $post_value );
 		$value = apply_filters( 'pre_update_option_mm_meta_settings', $value, get_option( MM_META_OPT_SETTINGS ), MM_META_OPT_SETTINGS );
 		update_option( MM_META_OPT_SETTINGS, $value );
@@ -953,28 +1033,34 @@ class Test_MM_Site_Settings_Save extends WP_UnitTestCase {
 		];
 
 		foreach ( $groups as $group => $section ) {
-			add_filter( "sanitize_option_" . MM_META_OPT_SETTINGS, function ( $raw ) use ( $section ) {
-				$defaults = MM_Site_Settings::settings_defaults();
-				$current  = get_option( MM_META_OPT_SETTINGS, [] );
-				$submitted = ( is_array( $raw ) && array_key_exists( $section, $raw ) ) ? $raw[ $section ] : ( is_array( $raw ) ? $raw : [] );
-				$current[ $section ] = $submitted;
-				return $current;
-			} );
+			add_filter(
+				'sanitize_option_' . MM_META_OPT_SETTINGS,
+				function ( $raw ) use ( $section ) {
+					$defaults            = MM_Site_Settings::settings_defaults();
+					$current             = get_option( MM_META_OPT_SETTINGS, [] );
+					$submitted           = ( is_array( $raw ) && array_key_exists( $section, $raw ) ) ? $raw[ $section ] : ( is_array( $raw ) ? $raw : [] );
+					$current[ $section ] = $submitted;
+					return $current;
+				}
+			);
 		}
 
 		$post_value = [
 			'sitemap' => [
-				'enabled' => '',
-				'post_types' => [ 'post' => '1', 'page' => '1' ],
-				'taxonomies' => [ 'category' => '1' ],
-				'images' => '1',
-				'video'  => '1',
-				'video_selfhosted' => '1',
+				'enabled'                    => '',
+				'post_types'                 => [
+					'post' => '1',
+					'page' => '1',
+				],
+				'taxonomies'                 => [ 'category' => '1' ],
+				'images'                     => '1',
+				'video'                      => '1',
+				'video_selfhosted'           => '1',
 				'exclude_password_protected' => '1',
-				'exclude_noindexed' => '1',
-				'records_per_file' => '1000',
-				'ping_google' => '1',
-				'ping_bing'   => '1',
+				'exclude_noindexed'          => '1',
+				'records_per_file'           => '1000',
+				'ping_google'                => '1',
+				'ping_bing'                  => '1',
 			],
 		];
 

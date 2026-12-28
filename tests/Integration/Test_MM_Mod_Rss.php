@@ -168,9 +168,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** the_generator filter is added when remove_generator is true. */
 	public function test_register_hooks_adds_generator_filter(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'remove_generator' => true ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled'  => true,
+					'remove_generator' => true,
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		$this->assertNotFalse( has_filter( 'the_generator', [ $mod, 'filter_generator' ] ) );
@@ -178,9 +183,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** the_generator filter is NOT added when remove_generator is false. */
 	public function test_register_hooks_skips_generator_filter_when_off(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'remove_generator' => false ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled'  => true,
+					'remove_generator' => false,
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		$this->assertFalse( (bool) has_filter( 'the_generator', [ $mod, 'filter_generator' ] ) );
@@ -192,9 +202,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** template_redirect action is added when remove_comments_elements is true. */
 	public function test_register_hooks_adds_template_redirect_for_buffer(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'remove_comments_elements' => true ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled'          => true,
+					'remove_comments_elements' => true,
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		$this->assertNotFalse( has_action( 'template_redirect', [ $mod, 'start_rss_buffer' ] ) );
@@ -202,9 +217,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** template_redirect action is NOT added when remove_comments_elements is false. */
 	public function test_register_hooks_skips_buffer_when_off(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'remove_comments_elements' => false ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled'          => true,
+					'remove_comments_elements' => false,
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		$this->assertFalse( (bool) has_action( 'template_redirect', [ $mod, 'start_rss_buffer' ] ) );
@@ -216,9 +236,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** the_content_feed filter is added when use_excerpt is true. */
 	public function test_register_hooks_adds_content_feed_filter_when_excerpt_on(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'use_excerpt' => true ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled' => true,
+					'use_excerpt'     => true,
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		$this->assertNotFalse( has_filter( 'the_content_feed' ) );
@@ -226,9 +251,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** the_content_feed __return_empty_string is NOT added when use_excerpt is false. */
 	public function test_register_hooks_skips_content_feed_filter_when_excerpt_off(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'use_excerpt' => false ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled' => true,
+					'use_excerpt'     => false,
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		// Core may register its own the_content_feed filters; check only that
@@ -242,9 +272,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** wp_title_rss filter is added when a non-empty feed_title is set. */
 	public function test_register_hooks_adds_title_filter_when_set(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'feed_title' => 'My Custom Feed' ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled' => true,
+					'feed_title'      => 'My Custom Feed',
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		$this->assertNotFalse( has_filter( 'wp_title_rss' ) );
@@ -252,9 +287,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** wp_title_rss filter is NOT added when feed_title is empty. */
 	public function test_register_hooks_skips_title_filter_when_empty(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'feed_title' => '' ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled' => true,
+					'feed_title'      => '',
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		$this->assertFalse( (bool) has_filter( 'wp_title_rss' ) );
@@ -262,9 +302,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** wp_title_rss filter returns the configured title. */
 	public function test_title_filter_returns_configured_value(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'feed_title' => 'Custom Feed Title' ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled' => true,
+					'feed_title'      => 'Custom Feed Title',
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		$result = apply_filters( 'wp_title_rss', 'Original Title' );
@@ -277,9 +322,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** rss2_head action is added when a non-empty feed_copyright is set. */
 	public function test_register_hooks_adds_rss2_head_action_when_set(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'feed_copyright' => '2026 Example Inc.' ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled' => true,
+					'feed_copyright'  => '2026 Example Inc.',
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		$this->assertNotFalse( has_action( 'rss2_head' ) );
@@ -287,9 +337,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** rss2_head action outputs a <copyright> element. */
 	public function test_rss2_head_outputs_copyright_element(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'feed_copyright' => '2026 Example Inc.' ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled' => true,
+					'feed_copyright'  => '2026 Example Inc.',
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		ob_start();
@@ -302,9 +357,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** Copyright output is sanitized (HTML tags stripped, entities escaped). */
 	public function test_rss2_head_escapes_copyright_value(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'feed_copyright' => '<b>Bad</b> & "Worse"' ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled' => true,
+					'feed_copyright'  => '<b>Bad</b> & "Worse"',
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		ob_start();
@@ -320,9 +380,14 @@ class Test_MM_Mod_Rss extends WP_UnitTestCase {
 
 	/** Our copyright action is NOT added when feed_copyright is empty. */
 	public function test_register_hooks_skips_copyright_when_empty(): void {
-		$mod = $this->make_module( [
-			'feed' => [ 'cleanup_enabled' => true, 'feed_copyright' => '' ],
-		] );
+		$mod = $this->make_module(
+			[
+				'feed' => [
+					'cleanup_enabled' => true,
+					'feed_copyright'  => '',
+				],
+			]
+		);
 		$mod->register_hooks();
 
 		// Capture output — if our hook fired there would be a <copyright> element.

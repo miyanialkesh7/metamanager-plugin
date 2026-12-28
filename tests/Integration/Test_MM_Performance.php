@@ -67,11 +67,13 @@ class Test_MM_Performance extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	public function test_single_post_query_count(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title'   => 'Performance Test Post',
-			'post_content' => 'Test content for query count.',
-			'post_status'  => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'   => 'Performance Test Post',
+				'post_content' => 'Test content for query count.',
+				'post_status'  => 'publish',
+			]
+		);
 
 		$num = get_num_queries();
 		$this->capture_page_output( get_permalink( $post_id ) );
@@ -92,11 +94,13 @@ class Test_MM_Performance extends WP_UnitTestCase {
 		$cat_id = $this->factory->category->create( [ 'name' => 'Perf Test' ] );
 		// Create 5 posts in the category.
 		for ( $i = 0; $i < 5; $i++ ) {
-			$this->factory->post->create( [
-				'post_title'  => "Perf Post $i",
-				'post_status' => 'publish',
-				'post_category' => [ $cat_id ],
-			] );
+			$this->factory->post->create(
+				[
+					'post_title'    => "Perf Post $i",
+					'post_status'   => 'publish',
+					'post_category' => [ $cat_id ],
+				]
+			);
 		}
 
 		$num = get_num_queries();
@@ -164,11 +168,13 @@ class Test_MM_Performance extends WP_UnitTestCase {
 		$cat_id = $this->factory->category->create( [ 'name' => 'N1 Test' ] );
 		// Create 10 posts — N+1 would mean 10 extra queries for post meta.
 		for ( $i = 0; $i < 10; $i++ ) {
-			$this->factory->post->create( [
-				'post_title'  => "N1 Post $i",
-				'post_status' => 'publish',
-				'post_category' => [ $cat_id ],
-			] );
+			$this->factory->post->create(
+				[
+					'post_title'    => "N1 Post $i",
+					'post_status'   => 'publish',
+					'post_category' => [ $cat_id ],
+				]
+			);
 		}
 
 		$num = get_num_queries();

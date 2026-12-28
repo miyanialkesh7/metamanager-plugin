@@ -68,8 +68,8 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 
 	public function test_websites_node_emitted_on_homepage(): void {
 		$this->go_to( '/' );
-		$output    = $this->render_head();
-		$json_ld   = $this->extract_json_ld( $output );
+		$output  = $this->render_head();
+		$json_ld = $this->extract_json_ld( $output );
 
 		$this->assertNotEmpty( $json_ld, 'Should have JSON-LD output on homepage' );
 
@@ -102,10 +102,12 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_breadcrumb_on_single_post(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title'  => 'Breadcrumb Test',
-			'post_status' => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'  => 'Breadcrumb Test',
+				'post_status' => 'publish',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 		$output  = $this->render_head();
@@ -128,10 +130,12 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_webpage_node_emitted_on_single_post(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title'  => 'WebPage Test',
-			'post_status' => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'  => 'WebPage Test',
+				'post_status' => 'publish',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 		$output  = $this->render_head();
@@ -146,10 +150,12 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 		update_option( MM_META_OPT_SETTINGS, [ 'schema' => [ 'knowledge_entity' => 'WebSite' ] ] );
 		MM_Site_Settings::reset_instance();
 
-		$post_id = $this->factory->post->create( [
-			'post_title'  => 'Entity Test',
-			'post_status' => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'  => 'Entity Test',
+				'post_status' => 'publish',
+			]
+		);
 		$this->go_to( get_permalink( $post_id ) );
 		$output  = $this->render_head();
 		$json_ld = $this->extract_json_ld( $output );
@@ -173,22 +179,36 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 
 	public function test_tourist_destination_fields_merge_into_its_node(): void {
 		MM_Schema_Post_Types::register_post_types();
-		$post_id = $this->factory->post->create( [
-			'post_type'   => 'mm_destination',
-			'post_title'  => 'Destination Fields Test',
-			'post_status' => 'publish',
-		] );
-		update_post_meta( $post_id, 'mm_schema_fields', [
-			'destination_address'     => '820 Kiroli Road, West Monroe, LA 71291',
-			'destination_lat'         => '32.5',
-			'destination_lng'         => '-92.1',
-			'destination_attractions' => 'Sunken Gardens, Suspension Bridge',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_type'   => 'mm_destination',
+				'post_title'  => 'Destination Fields Test',
+				'post_status' => 'publish',
+			]
+		);
+		update_post_meta(
+			$post_id,
+			'mm_schema_fields',
+			[
+				'destination_address'     => '820 Kiroli Road, West Monroe, LA 71291',
+				'destination_lat'         => '32.5',
+				'destination_lng'         => '-92.1',
+				'destination_attractions' => 'Sunken Gardens, Suspension Bridge',
+			]
+		);
 
 		// Core query vars (post_type + p) resolve without rewrite rules or
 		// mid-test query-var registration, so the test does not depend on
 		// suite order or the state of the rules option.
-		$this->go_to( add_query_arg( [ 'post_type' => 'mm_destination', 'p' => $post_id ], home_url( '/' ) ) );
+		$this->go_to(
+			add_query_arg(
+				[
+					'post_type' => 'mm_destination',
+					'p'         => $post_id,
+				],
+				home_url( '/' )
+			)
+		);
 		$output  = $this->render_head();
 		$json_ld = $this->extract_json_ld( $output );
 
@@ -240,12 +260,14 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 	// Content-type node (BlogPosting)
 	// ------------------------------------------------------------------
 
-		public function test_blog_posting_emitted_for_posts(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title'  => 'Blog Post Test',
-			'post_status' => 'publish',
-			'post_type'   => 'post',
-		] );
+	public function test_blog_posting_emitted_for_posts(): void {
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'  => 'Blog Post Test',
+				'post_status' => 'publish',
+				'post_type'   => 'post',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 		$output  = $this->render_head();
@@ -276,9 +298,12 @@ class Test_MM_Mod_Schema_Integration extends WP_UnitTestCase {
 
 	public function test_custom_json_ld_appended(): void {
 		$custom = '{"@type":"Organization","name":"Custom Entity"}';
-		update_option( MM_META_OPT_SETTINGS, [
-			'schema' => [ 'custom_json_ld' => $custom ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'schema' => [ 'custom_json_ld' => $custom ],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 
 		$this->settings = MM_Site_Settings::get_instance();

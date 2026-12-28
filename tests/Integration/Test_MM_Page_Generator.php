@@ -16,7 +16,14 @@ class Test_MM_Page_Generator extends WP_UnitTestCase {
 		add_filter( 'wp_die_ajax_handler', [ $this, 'get_wp_die_handler' ] );
 		$slugs = [ 'about', 'contact', 'calendar', 'about-2', 'contact-2', 'calendar-2', 'our-story' ];
 		foreach ( $slugs as $slug ) {
-			foreach ( get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'name' => $slug, 'numberposts' => -1 ] ) as $p ) {
+			foreach ( get_posts(
+				[
+					'post_type'   => 'page',
+					'post_status' => 'any',
+					'name'        => $slug,
+					'numberposts' => -1,
+				]
+			) as $p ) {
 				wp_delete_post( (int) $p->ID, true );
 			}
 		}
@@ -24,9 +31,9 @@ class Test_MM_Page_Generator extends WP_UnitTestCase {
 	}
 
 	private function run_ajax_regen( string $template ): array {
-		$_POST['nonce']    = wp_create_nonce( 'mm_regenerate_page' );
-		$_REQUEST['nonce'] = $_POST['nonce'];
-		$_POST['template'] = $template;
+		$_POST['nonce']       = wp_create_nonce( 'mm_regenerate_page' );
+		$_REQUEST['nonce']    = $_POST['nonce'];
+		$_POST['template']    = $template;
 		$_REQUEST['template'] = $template;
 		ob_start();
 		try {
@@ -34,19 +41,19 @@ class Test_MM_Page_Generator extends WP_UnitTestCase {
 		} catch ( \WPDieException $e ) {
 			// wp_send_json terminates through wp_die in tests.
 		}
-		$out = ob_get_clean();
+		$out     = ob_get_clean();
 		$decoded = json_decode( $out, true );
 		$this->assertIsArray( $decoded, "ajax_regenerate must return JSON, got: $out" );
 		return $decoded;
 	}
 
 	private function run_tools_action( string $action, string $template = '' ): array {
-		$_POST['_nonce']       = wp_create_nonce( 'mm_meta_tools_nonce' );
-		$_REQUEST['_nonce']    = $_POST['_nonce'];
-		$_POST['tools_action'] = $action;
+		$_POST['_nonce']          = wp_create_nonce( 'mm_meta_tools_nonce' );
+		$_REQUEST['_nonce']       = $_POST['_nonce'];
+		$_POST['tools_action']    = $action;
 		$_REQUEST['tools_action'] = $action;
 		if ( '' !== $template ) {
-			$_POST['template'] = $template;
+			$_POST['template']    = $template;
 			$_REQUEST['template'] = $template;
 		}
 		ob_start();
@@ -55,38 +62,51 @@ class Test_MM_Page_Generator extends WP_UnitTestCase {
 		} catch ( \WPDieException $e ) {
 			// wp_send_json terminates through wp_die in tests.
 		}
-		$out = ob_get_clean();
+		$out     = ob_get_clean();
 		$decoded = json_decode( $out, true );
 		$this->assertIsArray( $decoded, "tools action must return JSON, got: $out" );
 		return $decoded;
 	}
 
 	private function page_count(): int {
-		return count( get_posts( [
-			'post_type'   => 'page',
-			'post_status' => 'any',
-			'numberposts' => -1,
-		] ) );
+		return count(
+			get_posts(
+				[
+					'post_type'   => 'page',
+					'post_status' => 'any',
+					'numberposts' => -1,
+				]
+			)
+		);
 	}
 
 	public function test_ensure_pages_creates_all_when_absent(): void {
 		$result = MM_Page_Generator::ensure_pages();
 
 		foreach ( [ 'about', 'contact', 'calendar' ] as $slug ) {
-			$pages = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'name' => $slug, 'numberposts' => 1 ] );
+			$pages = get_posts(
+				[
+					'post_type'   => 'page',
+					'post_status' => 'any',
+					'name'        => $slug,
+					'numberposts' => 1,
+				]
+			);
 			$this->assertNotEmpty( $pages, "$slug should be created when absent." );
 		}
 		$this->assertCount( 3, $result, 'ensure_pages reports one entry per template.' );
 	}
 
 	public function test_ensure_pages_never_duplicates_slug_pages(): void {
-		$about_id = (int) $this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'About Us',
-			'post_name'   => 'about',
-		] );
-		$before = $this->page_count();
+		$about_id = (int) $this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'About Us',
+				'post_name'   => 'about',
+			]
+		);
+		$before   = $this->page_count();
 
 		$result = MM_Page_Generator::ensure_pages();
 
@@ -99,12 +119,14 @@ class Test_MM_Page_Generator extends WP_UnitTestCase {
 	}
 
 	public function test_ensure_pages_skips_when_template_page_exists(): void {
-		$about_id = (int) $this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Our Story',
-			'post_name'   => 'our-story',
-		] );
+		$about_id = (int) $this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Our Story',
+				'post_name'   => 'our-story',
+			]
+		);
 		update_post_meta( $about_id, '_wp_page_template', 'mm-about' );
 		$before = $this->page_count();
 
@@ -118,18 +140,27 @@ class Test_MM_Page_Generator extends WP_UnitTestCase {
 		$decoded = $this->run_ajax_regen( 'mm-about' );
 
 		$this->assertTrue( $decoded['success'] ?? false, 'Missing page must be created, not rejected.' );
-		$pages = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'name' => 'about', 'numberposts' => 1 ] );
+		$pages = get_posts(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'any',
+				'name'        => 'about',
+				'numberposts' => 1,
+			]
+		);
 		$this->assertCount( 1, $pages );
 		$this->assertSame( 'mm-about', get_post_meta( $pages[0]->ID, '_wp_page_template', true ) );
 	}
 
 	public function test_ajax_regenerate_never_duplicates_existing_pages(): void {
-		$about_id = (int) $this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'About Us',
-			'post_name'   => 'about',
-		] );
+		$about_id = (int) $this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'About Us',
+				'post_name'   => 'about',
+			]
+		);
 
 		$decoded = $this->run_ajax_regen( 'mm-about' );
 
@@ -142,18 +173,34 @@ class Test_MM_Page_Generator extends WP_UnitTestCase {
 	}
 
 	public function test_tools_action_ensure_site_pages_creates_missing_and_respects_existing(): void {
-		$this->factory->post->create( [
-			'post_type'   => 'page',
-			'post_status' => 'publish',
-			'post_title'  => 'Contact',
-			'post_name'   => 'contact',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Contact',
+				'post_name'   => 'contact',
+			]
+		);
 
 		$decoded = $this->run_tools_action( 'ensure_site_pages' );
 
 		$this->assertTrue( $decoded['success'] ?? false );
-		$about = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'name' => 'about', 'numberposts' => 1 ] );
-		$contact = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'name' => 'contact', 'numberposts' => -1 ] );
+		$about   = get_posts(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'any',
+				'name'        => 'about',
+				'numberposts' => 1,
+			]
+		);
+		$contact = get_posts(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'any',
+				'name'        => 'contact',
+				'numberposts' => -1,
+			]
+		);
 		$this->assertCount( 1, $about, 'About must be generated.' );
 		$this->assertCount( 1, $contact, 'Existing contact page must not be duplicated.' );
 	}
@@ -162,7 +209,14 @@ class Test_MM_Page_Generator extends WP_UnitTestCase {
 		$decoded = $this->run_tools_action( 'regenerate_page', 'mm-calendar' );
 
 		$this->assertTrue( $decoded['success'] ?? false );
-		$pages = get_posts( [ 'post_type' => 'page', 'post_status' => 'any', 'name' => 'calendar', 'numberposts' => 1 ] );
+		$pages = get_posts(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'any',
+				'name'        => 'calendar',
+				'numberposts' => 1,
+			]
+		);
 		$this->assertCount( 1, $pages );
 	}
 

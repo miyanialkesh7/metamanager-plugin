@@ -42,23 +42,38 @@ class Test_MM_Updater_Integration extends WP_UnitTestCase {
 
 	public function test_on_plugin_updated_skips_non_update_action(): void {
 		$updater = $this->create_updater();
-		$updater->on_plugin_updated( null, [ 'action' => 'install', 'type' => 'plugin' ] );
+		$updater->on_plugin_updated(
+			null,
+			[
+				'action' => 'install',
+				'type'   => 'plugin',
+			]
+		);
 		$this->assertTrue( true );
 	}
 
 	public function test_on_plugin_updated_skips_non_plugin_type(): void {
 		$updater = $this->create_updater();
-		$updater->on_plugin_updated( null, [ 'action' => 'update', 'type' => 'theme' ] );
+		$updater->on_plugin_updated(
+			null,
+			[
+				'action' => 'update',
+				'type'   => 'theme',
+			]
+		);
 		$this->assertTrue( true );
 	}
 
 	public function test_on_plugin_updated_skips_when_our_plugin_not_in_list(): void {
 		$updater = $this->create_updater();
-		$updater->on_plugin_updated( null, [
-			'action'  => 'update',
-			'type'    => 'plugin',
-			'plugins' => [ 'other-plugin/other-plugin.php' ],
-		] );
+		$updater->on_plugin_updated(
+			null,
+			[
+				'action'  => 'update',
+				'type'    => 'plugin',
+				'plugins' => [ 'other-plugin/other-plugin.php' ],
+			]
+		);
 		$this->assertTrue( true );
 	}
 }

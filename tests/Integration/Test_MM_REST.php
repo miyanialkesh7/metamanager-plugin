@@ -197,7 +197,7 @@ class Test_MM_REST extends WP_Test_REST_TestCase {
 	}
 
 	public function test_attachment_status_returns_shape(): void {
-		[ $id ] = $this->create_tmp_attachment( 'image/jpeg' );
+		[ $id ]   = $this->create_tmp_attachment( 'image/jpeg' );
 		$response = $this->rest_request( 'GET', "/metamanager/v1/attachment/{$id}/status", [], $this->uploader_id );
 		$this->assertSame( 200, $response->get_status() );
 		$data = (array) $response->get_data();
@@ -211,13 +211,13 @@ class Test_MM_REST extends WP_Test_REST_TestCase {
 	// ------------------------------------------------------------------
 
 	public function test_compress_endpoint_requires_editor(): void {
-		[ $id ] = $this->create_tmp_attachment( 'image/jpeg' );
+		[ $id ]   = $this->create_tmp_attachment( 'image/jpeg' );
 		$response = $this->rest_request( 'POST', "/metamanager/v1/attachment/{$id}/compress", [], $this->uploader_id );
 		$this->assertSame( 403, $response->get_status() );
 	}
 
 	public function test_compress_endpoint_queues_image(): void {
-		[ $id ] = $this->create_tmp_attachment( 'image/jpeg' );
+		[ $id ]   = $this->create_tmp_attachment( 'image/jpeg' );
 		$response = $this->rest_request( 'POST', "/metamanager/v1/attachment/{$id}/compress", [], $this->editor_id );
 		$this->assertSame( 200, $response->get_status() );
 		$data = (array) $response->get_data();
@@ -225,13 +225,13 @@ class Test_MM_REST extends WP_Test_REST_TestCase {
 	}
 
 	public function test_compress_endpoint_422_for_audio(): void {
-		[ $id ] = $this->create_tmp_attachment( 'audio/mpeg' );
+		[ $id ]   = $this->create_tmp_attachment( 'audio/mpeg' );
 		$response = $this->rest_request( 'POST', "/metamanager/v1/attachment/{$id}/compress", [], $this->editor_id );
 		$this->assertSame( 422, $response->get_status() );
 	}
 
 	public function test_compress_endpoint_422_for_pdf(): void {
-		[ $id ] = $this->create_tmp_attachment( 'application/pdf' );
+		[ $id ]   = $this->create_tmp_attachment( 'application/pdf' );
 		$response = $this->rest_request( 'POST', "/metamanager/v1/attachment/{$id}/compress", [], $this->editor_id );
 		$this->assertSame( 422, $response->get_status() );
 	}
@@ -241,13 +241,13 @@ class Test_MM_REST extends WP_Test_REST_TestCase {
 	// ------------------------------------------------------------------
 
 	public function test_embed_endpoint_requires_editor(): void {
-		[ $id ] = $this->create_tmp_attachment( 'image/jpeg' );
+		[ $id ]   = $this->create_tmp_attachment( 'image/jpeg' );
 		$response = $this->rest_request( 'POST', "/metamanager/v1/attachment/{$id}/embed", [], $this->uploader_id );
 		$this->assertSame( 403, $response->get_status() );
 	}
 
 	public function test_embed_endpoint_queues_image(): void {
-		[ $id ] = $this->create_tmp_attachment( 'image/jpeg' );
+		[ $id ]   = $this->create_tmp_attachment( 'image/jpeg' );
 		$response = $this->rest_request( 'POST', "/metamanager/v1/attachment/{$id}/embed", [], $this->editor_id );
 		$this->assertSame( 200, $response->get_status() );
 		$data = (array) $response->get_data();
@@ -256,7 +256,7 @@ class Test_MM_REST extends WP_Test_REST_TestCase {
 	}
 
 	public function test_embed_endpoint_queues_audio(): void {
-		[ $id ] = $this->create_tmp_attachment( 'audio/mpeg' );
+		[ $id ]   = $this->create_tmp_attachment( 'audio/mpeg' );
 		$response = $this->rest_request( 'POST', "/metamanager/v1/attachment/{$id}/embed", [], $this->editor_id );
 		$this->assertSame( 200, $response->get_status() );
 		$data = (array) $response->get_data();
@@ -278,7 +278,7 @@ class Test_MM_REST extends WP_Test_REST_TestCase {
 	}
 
 	public function test_compression_status_returns_map(): void {
-		[ $id ] = $this->create_tmp_attachment( 'image/jpeg' );
+		[ $id ]   = $this->create_tmp_attachment( 'image/jpeg' );
 		$response = $this->rest_request(
 			'POST',
 			'/metamanager/v1/compression-status',
@@ -309,7 +309,7 @@ class Test_MM_REST extends WP_Test_REST_TestCase {
 			]
 		);
 		$response = $this->rest_request( 'GET', '/metamanager/v1/jobs', [], $this->editor_id );
-		$jobs = $response->get_data();
+		$jobs     = $response->get_data();
 		$this->assertNotEmpty( $jobs );
 		$first = (array) $jobs[0];
 		$this->assertArrayHasKey( 'job_trigger', $first );

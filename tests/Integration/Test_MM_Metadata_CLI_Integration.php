@@ -42,12 +42,15 @@ class Test_MM_Metadata_CLI_Integration extends WP_UnitTestCase {
 	public function test_export_reads_post_metadata(): void {
 		// export() reads site-wide options (MM_META_OPT_SETTINGS / MM_META_OPT_BUSINESS),
 		// not per-post metadata. Seed the options and verify they appear in output.
-		update_option( MM_META_OPT_SETTINGS, [
-			'titles' => [ 'separator' => '>>>' ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'titles' => [ 'separator' => '>>>' ],
+			]
+		);
 
 		WP_CLI::$output = [];
-		$cli = new MM_Metadata_CLI();
+		$cli            = new MM_Metadata_CLI();
 		$cli->export( [], [] );
 
 		$combined = '';

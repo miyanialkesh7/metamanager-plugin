@@ -179,7 +179,7 @@ class Test_MM_Metadata_Admin extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = [ 'tools_action' => 'reset_settings' ];
+		$_POST    = [ 'tools_action' => 'reset_settings' ];
 		$_REQUEST = $_POST;
 
 		try {
@@ -196,9 +196,9 @@ class Test_MM_Metadata_Admin extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'subscriber' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = [
-			'_nonce'        => wp_create_nonce( 'mm_meta_tools_nonce' ),
-			'tools_action'  => 'reset_settings',
+		$_POST    = [
+			'_nonce'       => wp_create_nonce( 'mm_meta_tools_nonce' ),
+			'tools_action' => 'reset_settings',
 		];
 		$_REQUEST = $_POST;
 
@@ -230,9 +230,9 @@ class Test_MM_Metadata_Admin extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = [
-			'_nonce'        => wp_create_nonce( 'mm_meta_tools_nonce' ),
-			'tools_action'  => 'reset_settings',
+		$_POST    = [
+			'_nonce'       => wp_create_nonce( 'mm_meta_tools_nonce' ),
+			'tools_action' => 'reset_settings',
 		];
 		$_REQUEST = $_POST;
 
@@ -260,9 +260,9 @@ class Test_MM_Metadata_Admin extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = [
-			'_nonce'        => wp_create_nonce( 'mm_meta_tools_nonce' ),
-			'tools_action'  => 'flush_rewrite',
+		$_POST    = [
+			'_nonce'       => wp_create_nonce( 'mm_meta_tools_nonce' ),
+			'tools_action' => 'flush_rewrite',
 		];
 		$_REQUEST = $_POST;
 
@@ -280,9 +280,9 @@ class Test_MM_Metadata_Admin extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = [
-			'_nonce'        => wp_create_nonce( 'mm_meta_tools_nonce' ),
-			'tools_action'  => 'ping_sitemap',
+		$_POST    = [
+			'_nonce'       => wp_create_nonce( 'mm_meta_tools_nonce' ),
+			'tools_action' => 'ping_sitemap',
 		];
 		$_REQUEST = $_POST;
 
@@ -300,9 +300,9 @@ class Test_MM_Metadata_Admin extends WP_UnitTestCase {
 		$user_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
 		wp_set_current_user( $user_id );
 
-		$_POST = [
-			'_nonce'        => wp_create_nonce( 'mm_meta_tools_nonce' ),
-			'tools_action'  => 'nonexistent_action',
+		$_POST    = [
+			'_nonce'       => wp_create_nonce( 'mm_meta_tools_nonce' ),
+			'tools_action' => 'nonexistent_action',
 		];
 		$_REQUEST = $_POST;
 

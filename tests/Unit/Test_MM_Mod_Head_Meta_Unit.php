@@ -13,8 +13,8 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		MM_Site_Settings::reset_instance();
-		$this->settings          = MM_Site_Settings::get_instance();
-		$this->head_meta_module  = new MM_Mod_Head_Meta( $this->settings );
+		$this->settings         = MM_Site_Settings::get_instance();
+		$this->head_meta_module = new MM_Mod_Head_Meta( $this->settings );
 	}
 
 	public function tear_down(): void {
@@ -38,10 +38,12 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_title_singular_post_with_override(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title'  => 'My Post',
-			'post_status' => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'  => 'My Post',
+				'post_status' => 'publish',
+			]
+		);
 
 		update_post_meta( $post_id, MM_META_KEY, wp_json_encode( [ 'title' => 'Custom Title %%sep%% %%sitetitle%%' ] ) );
 		$this->go_to( get_permalink( $post_id ) );
@@ -55,10 +57,12 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_title_singular_post_default_template(): void {
-		$post_id = $this->factory->post->create( [
-			'post_title'  => 'Auto Title Post',
-			'post_status' => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_title'  => 'Auto Title Post',
+				'post_status' => 'publish',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 
@@ -72,7 +76,12 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 
 	public function test_title_blog_index(): void {
 		update_option( 'show_on_front', 'page' );
-		$posts_page = $this->factory->post->create( [ 'post_type' => 'page', 'post_status' => 'publish' ] );
+		$posts_page = $this->factory->post->create(
+			[
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			]
+		);
 		update_option( 'page_for_posts', $posts_page );
 		$this->go_to( get_permalink( $posts_page ) );
 
@@ -85,7 +94,12 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_title_taxonomy_archive(): void {
-		$term_id = $this->factory->term->create( [ 'taxonomy' => 'category', 'name' => 'Test Category' ] );
+		$term_id = $this->factory->term->create(
+			[
+				'taxonomy' => 'category',
+				'name'     => 'Test Category',
+			]
+		);
 		$this->go_to( get_term_link( $term_id, 'category' ) );
 
 		$context = new MM_Page_Context();
@@ -149,9 +163,11 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_description_singular_post_with_override(): void {
-		$post_id = $this->factory->post->create( [
-			'post_status' => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_status' => 'publish',
+			]
+		);
 
 		update_post_meta( $post_id, MM_META_KEY, wp_json_encode( [ 'description' => 'Custom description here.' ] ) );
 		$this->go_to( get_permalink( $post_id ) );
@@ -167,10 +183,12 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_description_singular_post_fallback_to_excerpt(): void {
-		$post_id = $this->factory->post->create( [
-			'post_excerpt'  => 'This is the excerpt text.',
-			'post_status'   => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_excerpt' => 'This is the excerpt text.',
+				'post_status'  => 'publish',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 
@@ -186,11 +204,13 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 
 	public function test_description_singular_post_no_content_fallback(): void {
 		update_option( 'blogdescription', 'Site tagline fallback.' );
-		$post_id = $this->factory->post->create( [
-			'post_content'  => 'Long content body text that should not be used.',
-			'post_excerpt'  => '',
-			'post_status'   => 'publish',
-		] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_content' => 'Long content body text that should not be used.',
+				'post_excerpt' => '',
+				'post_status'  => 'publish',
+			]
+		);
 
 		$this->go_to( get_permalink( $post_id ) );
 
@@ -282,7 +302,12 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_canonical_taxonomy_archive(): void {
-		$term_id = $this->factory->term->create( [ 'taxonomy' => 'category', 'name' => 'Canonical Cat' ] );
+		$term_id = $this->factory->term->create(
+			[
+				'taxonomy' => 'category',
+				'name'     => 'Canonical Cat',
+			]
+		);
 		$this->go_to( get_term_link( $term_id, 'category' ) );
 
 		$context = new MM_Page_Context();
@@ -416,7 +441,12 @@ class Test_MM_Mod_Head_Meta_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_robots_taxonomy_noindex(): void {
-		$term_id = $this->factory->term->create( [ 'taxonomy' => 'category', 'name' => 'Noindex Cat' ] );
+		$term_id = $this->factory->term->create(
+			[
+				'taxonomy' => 'category',
+				'name'     => 'Noindex Cat',
+			]
+		);
 		$this->settings->save_settings( [ 'titles' => [ 'taxonomies' => [ 'category' => [ 'noindex' => true ] ] ] ] );
 		$this->go_to( get_term_link( $term_id, 'category' ) );
 

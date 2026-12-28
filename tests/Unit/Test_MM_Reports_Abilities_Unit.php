@@ -77,11 +77,28 @@ class Test_MM_Reports_Abilities_Unit extends WP_UnitTestCase {
 			'plugin_version' => '2.3.198',
 			'daemon_version' => '2.4.86',
 			'daemons'        => array(
-				'compress' => array( 'running' => true, 'pid' => 123 ),
-				'meta'     => array( 'running' => false, 'pid' => null ),
+				'compress' => array(
+					'running' => true,
+					'pid'     => 123,
+				),
+				'meta'     => array(
+					'running' => false,
+					'pid'     => null,
+				),
 			),
-			'queues'         => array( 'compress' => 2, 'meta' => 0, 'completed' => 9, 'failed' => 1 ),
-			'tools'          => array( 'exiftool' => true, 'jpegtran' => true, 'optipng' => true, 'cwebp' => true, 'ffmpeg' => true ),
+			'queues'         => array(
+				'compress'  => 2,
+				'meta'      => 0,
+				'completed' => 9,
+				'failed'    => 1,
+			),
+			'tools'          => array(
+				'exiftool' => true,
+				'jpegtran' => true,
+				'optipng'  => true,
+				'cwebp'    => true,
+				'ffmpeg'   => true,
+			),
 			'cron'           => array(),
 		);
 		$this->fixture( 'daemon', wp_json_encode( $data ) );
@@ -97,7 +114,7 @@ class Test_MM_Reports_Abilities_Unit extends WP_UnitTestCase {
 
 	public function test_missing_report_is_an_explicit_error(): void {
 		$this->fixtures['daemon'] = '/nonexistent/metamanager-status.json';
-		$result = ( new MM_Abilities() )->ability_get_daemon_status();
+		$result                   = ( new MM_Abilities() )->ability_get_daemon_status();
 		$this->assertInstanceOf( 'WP_Error', $result );
 		$this->assertSame( 'report_unavailable', $result->get_error_code() );
 	}

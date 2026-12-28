@@ -40,16 +40,24 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_append_robots_txt_adds_media_sitemap_when_enabled(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [ 'enabled' => true, 'video' => false ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled' => true,
+					'video'   => false,
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
-		$this->factory->attachment->create( [
-			'post_mime_type' => 'image/jpeg',
-			'post_status'    => 'inherit',
-		] );
+		$this->factory->attachment->create(
+			[
+				'post_mime_type' => 'image/jpeg',
+				'post_status'    => 'inherit',
+			]
+		);
 
 		$output = $this->sitemap->append_robots_txt( "User-agent: *\nDisallow: /wp-admin/\n", true );
 
@@ -61,16 +69,24 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_append_robots_txt_adds_video_sitemap_when_enabled_and_content_exists(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [ 'enabled' => true, 'video' => true ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled' => true,
+					'video'   => true,
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
-		$this->factory->attachment->create( [
-			'post_mime_type' => 'video/mp4',
-			'post_status'    => 'inherit',
-		] );
+		$this->factory->attachment->create(
+			[
+				'post_mime_type' => 'video/mp4',
+				'post_status'    => 'inherit',
+			]
+		);
 
 		$output = $this->sitemap->append_robots_txt( "User-agent: *\n", true );
 
@@ -88,9 +104,15 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_append_robots_txt_no_sitemap_when_disabled(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [ 'enabled' => false, 'video' => false ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled' => false,
+					'video'   => false,
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -104,9 +126,15 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_append_robots_txt_no_media_sitemap_when_no_media(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [ 'enabled' => true, 'video' => false ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled' => true,
+					'video'   => false,
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -123,9 +151,15 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_send_ping_does_not_error(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [ 'enabled' => false, 'video' => false ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled' => false,
+					'video'   => false,
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -141,9 +175,15 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_schedule_ping_schedules_cron_on_publish(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [ 'enabled' => true, 'post_types' => [ 'post' => true ] ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled'    => true,
+					'post_types' => [ 'post' => true ],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -160,9 +200,15 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_schedule_ping_skips_on_update(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [ 'enabled' => true, 'post_types' => [ 'post' => true ] ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled'    => true,
+					'post_types' => [ 'post' => true ],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -187,9 +233,15 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_schedule_ping_skips_disabled_post_type(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [ 'enabled' => true, 'post_types' => [ 'post' => false ] ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled'    => true,
+					'post_types' => [ 'post' => false ],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -232,9 +284,12 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_register_hooks_skips_when_disabled(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [ 'enabled' => false ],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [ 'enabled' => false ],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -251,12 +306,18 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_active_post_types_from_settings(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [
-				'enabled'    => true,
-				'post_types' => [ 'post' => true, 'page' => false ],
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled'    => true,
+					'post_types' => [
+						'post' => true,
+						'page' => false,
+					],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -272,12 +333,18 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_active_taxonomies_from_settings(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [
-				'enabled'    => true,
-				'taxonomies' => [ 'category' => true, 'post_tag' => false ],
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled'    => true,
+					'taxonomies' => [
+						'category' => true,
+						'post_tag' => false,
+					],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -297,13 +364,16 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_render_index_includes_post_type_sitemaps(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [
-				'enabled'    => true,
-				'post_types' => [ 'post' => true ],
-				'taxonomies' => [],
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled'    => true,
+					'post_types' => [ 'post' => true ],
+					'taxonomies' => [],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -322,23 +392,41 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_render_post_sitemap_excludes_noindexed_posts(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [
-				'enabled'            => true,
-				'post_types'         => [ 'post' => true ],
-				'taxonomies'         => [],
-				// Seeded explicitly: intercept_save treats a single-section
-				// option write like a partial form save, and absent bools
-				// become false there.
-				'exclude_noindexed'  => true,
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled'           => true,
+					'post_types'        => [ 'post' => true ],
+					'taxonomies'        => [],
+					// Seeded explicitly: intercept_save treats a single-section
+					// option write like a partial form save, and absent bools
+					// become false there.
+					'exclude_noindexed' => true,
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
-		$keep    = $this->factory->post->create( [ 'post_status' => 'publish', 'post_title' => 'Indexed post' ] );
-		$hidden  = $this->factory->post->create( [ 'post_status' => 'publish', 'post_title' => 'Noindexed post' ] );
-		$exclude = $this->factory->post->create( [ 'post_status' => 'publish', 'post_title' => 'Sitemap-excluded post' ] );
+		$keep    = $this->factory->post->create(
+			[
+				'post_status' => 'publish',
+				'post_title'  => 'Indexed post',
+			]
+		);
+		$hidden  = $this->factory->post->create(
+			[
+				'post_status' => 'publish',
+				'post_title'  => 'Noindexed post',
+			]
+		);
+		$exclude = $this->factory->post->create(
+			[
+				'post_status' => 'publish',
+				'post_title'  => 'Sitemap-excluded post',
+			]
+		);
 
 		// Same storage shape as the live sites (PHP-serialized by update_post_meta;
 		// the old SQL LIKE '"noindex":true' never matched this format).
@@ -358,13 +446,16 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_legacy_list_post_types_normalize_in_active_types(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'_seed'  => 1,
-			'sitemap' => [
-				'enabled'    => true,
-				'post_types' => [ 'post', 'mm_destination' ],
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'_seed'   => 1,
+				'sitemap' => [
+					'enabled'    => true,
+					'post_types' => [ 'post', 'mm_destination' ],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -381,22 +472,27 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_render_index_includes_legacy_stored_types(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'_seed'  => 1,
-			'sitemap' => [
-				'enabled'    => true,
-				'post_types' => [ 'post', 'mm_destination' ],
-				'taxonomies' => [],
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'_seed'   => 1,
+				'sitemap' => [
+					'enabled'    => true,
+					'post_types' => [ 'post', 'mm_destination' ],
+					'taxonomies' => [],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
 		$this->factory->post->create( [ 'post_status' => 'publish' ] );
-		$this->factory->post->create( [
-			'post_type'   => 'mm_destination',
-			'post_status' => 'publish',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'mm_destination',
+				'post_status' => 'publish',
+			]
+		);
 
 		$method = new ReflectionMethod( $this->sitemap, 'render_index' );
 		$method->setAccessible( true );
@@ -414,12 +510,15 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_render_post_sitemap_includes_published_posts(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [
-				'enabled'    => true,
-				'post_types' => [ 'post' => true ],
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled'    => true,
+					'post_types' => [ 'post' => true ],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
@@ -441,19 +540,24 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_render_tax_sitemap_includes_terms(): void {
-		update_option( MM_META_OPT_SETTINGS, [
-			'sitemap' => [
-				'enabled'    => true,
-				'taxonomies' => [ 'category' => true ],
-			],
-		] );
+		update_option(
+			MM_META_OPT_SETTINGS,
+			[
+				'sitemap' => [
+					'enabled'    => true,
+					'taxonomies' => [ 'category' => true ],
+				],
+			]
+		);
 		MM_Site_Settings::reset_instance();
 		$this->sitemap = new MM_Mod_Sitemap_Web( MM_Site_Settings::get_instance() );
 
-		$this->factory->term->create( [
-			'taxonomy' => 'category',
-			'name'     => 'Test Category',
-		] );
+		$this->factory->term->create(
+			[
+				'taxonomy' => 'category',
+				'name'     => 'Test Category',
+			]
+		);
 
 		$method = new ReflectionMethod( $this->sitemap, 'render_tax_sitemap' );
 		$method->setAccessible( true );
@@ -570,11 +674,13 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_render_image_node_returns_empty_without_file(): void {
-		$att_id = $this->factory->attachment->create( [
-			'post_mime_type' => 'image/jpeg',
-			'post_status'    => 'inherit',
-			'post_title'     => 'Test Image',
-		] );
+		$att_id = $this->factory->attachment->create(
+			[
+				'post_mime_type' => 'image/jpeg',
+				'post_status'    => 'inherit',
+				'post_title'     => 'Test Image',
+			]
+		);
 
 		$method = new ReflectionMethod( $this->sitemap, 'render_image_node' );
 		$method->setAccessible( true );
@@ -586,11 +692,13 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_render_image_node_returns_empty_even_with_meta(): void {
-		$att_id = $this->factory->attachment->create( [
-			'post_mime_type' => 'image/jpeg',
-			'post_status'    => 'inherit',
-			'post_title'     => 'GPS Image',
-		] );
+		$att_id = $this->factory->attachment->create(
+			[
+				'post_mime_type' => 'image/jpeg',
+				'post_status'    => 'inherit',
+				'post_title'     => 'GPS Image',
+			]
+		);
 
 		update_post_meta( $att_id, MM_Metadata::META_GPS_LAT, '40.7128' );
 		update_post_meta( $att_id, MM_Metadata::META_GPS_LON, '-74.0060' );
@@ -611,9 +719,11 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_extract_selfhosted_videos_returns_empty_for_no_video(): void {
-		$post = $this->factory->post->create_and_get( [
-			'post_content' => '<p>No videos here</p>',
-		] );
+		$post = $this->factory->post->create_and_get(
+			[
+				'post_content' => '<p>No videos here</p>',
+			]
+		);
 
 		$method = new ReflectionMethod( $this->sitemap, 'extract_selfhosted_videos' );
 		$method->setAccessible( true );
@@ -627,11 +737,13 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_build_video_record_uses_attachment_meta(): void {
-		$att_id = $this->factory->attachment->create( [
-			'post_mime_type' => 'video/mp4',
-			'post_status'    => 'inherit',
-			'post_title'     => 'Test Video Att',
-		] );
+		$att_id = $this->factory->attachment->create(
+			[
+				'post_mime_type' => 'video/mp4',
+				'post_status'    => 'inherit',
+				'post_title'     => 'Test Video Att',
+			]
+		);
 
 		update_post_meta( $att_id, MM_Metadata::META_DURATION, 90 );
 		update_post_meta( $att_id, MM_Metadata::META_KEYWORDS, 'test; demo; wp' );
@@ -655,11 +767,13 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	}
 
 	public function test_build_video_record_falls_back_to_post_title(): void {
-		$att_id = $this->factory->attachment->create( [
-			'post_mime_type' => 'video/mp4',
-			'post_status'    => 'inherit',
-			'post_title'     => 'Fallback Title',
-		] );
+		$att_id = $this->factory->attachment->create(
+			[
+				'post_mime_type' => 'video/mp4',
+				'post_status'    => 'inherit',
+				'post_title'     => 'Fallback Title',
+			]
+		);
 
 		$method = new ReflectionMethod( $this->sitemap, 'build_video_record' );
 		$method->setAccessible( true );
@@ -676,10 +790,12 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_has_video_content_true_with_video_attachment(): void {
-		$this->factory->attachment->create( [
-			'post_mime_type' => 'video/mp4',
-			'post_status'    => 'inherit',
-		] );
+		$this->factory->attachment->create(
+			[
+				'post_mime_type' => 'video/mp4',
+				'post_status'    => 'inherit',
+			]
+		);
 
 		$method = new ReflectionMethod( $this->sitemap, 'has_video_content' );
 		$method->setAccessible( true );
@@ -701,10 +817,12 @@ class Test_MM_Sitemap_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_has_media_attachments_true_with_image(): void {
-		$this->factory->attachment->create( [
-			'post_mime_type' => 'image/jpeg',
-			'post_status'    => 'inherit',
-		] );
+		$this->factory->attachment->create(
+			[
+				'post_mime_type' => 'image/jpeg',
+				'post_status'    => 'inherit',
+			]
+		);
 
 		$method = new ReflectionMethod( $this->sitemap, 'has_media_attachments' );
 		$method->setAccessible( true );

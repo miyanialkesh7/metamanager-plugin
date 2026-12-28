@@ -19,17 +19,19 @@ class Test_MM_Geocode_Unit extends WP_UnitTestCase {
 	}
 
 	private function set_api_key(): void {
-		$biz = $this->settings->all_business();
+		$biz                        = $this->settings->all_business();
 		$biz['google_maps_api_key'] = 'test_key';
 		$this->settings->save_business( $biz );
 	}
 
 	private function create_image_with_gps( float $lat, float $lng ): int {
-		$id = self::factory()->post->create( [
-			'post_type'   => 'attachment',
-			'post_title'  => 'Test Image',
-			'post_status' => 'inherit',
-		] );
+		$id = self::factory()->post->create(
+			[
+				'post_type'   => 'attachment',
+				'post_title'  => 'Test Image',
+				'post_status' => 'inherit',
+			]
+		);
 		update_post_meta( $id, MM_Metadata::META_GPS_LAT, (string) $lat );
 		update_post_meta( $id, MM_Metadata::META_GPS_LON, (string) $lng );
 		return $id;
@@ -70,11 +72,13 @@ class Test_MM_Geocode_Unit extends WP_UnitTestCase {
 
 	public function test_geocode_skips_images_without_gps(): void {
 		$this->set_api_key();
-		$id = self::factory()->post->create( [
-			'post_type'   => 'attachment',
-			'post_title'  => 'No GPS',
-			'post_status' => 'inherit',
-		] );
+		$id = self::factory()->post->create(
+			[
+				'post_type'   => 'attachment',
+				'post_title'  => 'No GPS',
+				'post_status' => 'inherit',
+			]
+		);
 		// No GPS set — should be skipped.
 		$lat = get_post_meta( $id, MM_Metadata::META_GPS_LAT, true );
 		$this->assertEmpty( $lat );
@@ -85,7 +89,7 @@ class Test_MM_Geocode_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_cli_geocode_requires_api_key(): void {
-		$biz = $this->settings->all_business();
+		$biz                        = $this->settings->all_business();
 		$biz['google_maps_api_key'] = '';
 		$this->settings->save_business( $biz );
 
@@ -100,12 +104,12 @@ class Test_MM_Geocode_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_ability_geocode_requires_api_key(): void {
-		$biz = $this->settings->all_business();
+		$biz                        = $this->settings->all_business();
 		$biz['google_maps_api_key'] = '';
 		$this->settings->save_business( $biz );
 
 		$abilities = new MM_Abilities();
-		$result = $abilities->ability_geocode_images( [] );
+		$result    = $abilities->ability_geocode_images( [] );
 		$this->assertInstanceOf( \WP_Error::class, $result );
 		$this->assertEquals( 'geocode_error', $result->get_error_code() );
 	}
@@ -113,7 +117,7 @@ class Test_MM_Geocode_Unit extends WP_UnitTestCase {
 	public function test_ability_geocode_returns_count(): void {
 		$this->set_api_key();
 		$abilities = new MM_Abilities();
-		$result = $abilities->ability_geocode_images( [ 'attachment_ids' => [] ] );
+		$result    = $abilities->ability_geocode_images( [ 'attachment_ids' => [] ] );
 		$this->assertIsArray( $result );
 		$this->assertTrue( $result['success'] );
 		$this->assertArrayHasKey( 'count', $result );

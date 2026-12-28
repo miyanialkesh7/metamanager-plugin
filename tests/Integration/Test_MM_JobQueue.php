@@ -27,7 +27,7 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 		// Create the jobs table (Test_MM_DB drops it after its own class runs).
 		MM_DB::create_or_update_tables();
 		// Ensure all queue directories exist for the test run.
-		foreach ( [ "compression", "metadata", "completed", "failed" ] as $dir ) {
+		foreach ( [ 'compression', 'metadata', 'completed', 'failed' ] as $dir ) {
 			if ( ! is_dir( $dir ) ) {
 				mkdir( $dir, 0755, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- test setup, WP_Filesystem not available
 			}
@@ -36,11 +36,11 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 
 	public function tear_down(): void {
 		// Remove all job rows written during the test.
-		foreach ( [ "compression", "metadata", "completed", "failed" ] as $dir ) {
+		foreach ( [ 'compression', 'metadata', 'completed', 'failed' ] as $dir ) {
 			foreach ( [ 'compression', 'metadata', 'webp' ] as $type ) {
-			global $wpdb;
-			$wpdb->query( 'DELETE FROM ' . MM_DB::table_for( $type ) );
-		}
+				global $wpdb;
+				$wpdb->query( 'DELETE FROM ' . MM_DB::table_for( $type ) );
+			}
 		}
 		// Remove temporary media files created by create_tmp_attachment().
 		foreach ( $this->tmp_files as $file ) {
@@ -126,7 +126,7 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 
 		MM_Job_Queue::write_job( 'compression', $attachment_id, '/tmp/photo.jpg', 'full' );
 
-		$this->assertSame( 1, $this->count_jobs( "compression" ) );
+		$this->assertSame( 1, $this->count_jobs( 'compression' ) );
 	}
 
 	public function test_write_metadata_job_creates_file(): void {
@@ -134,7 +134,7 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 
 		MM_Job_Queue::write_job( 'metadata', $attachment_id, '/tmp/photo.jpg', 'full' );
 
-		$this->assertSame( 1, $this->count_jobs( "metadata" ) );
+		$this->assertSame( 1, $this->count_jobs( 'metadata' ) );
 	}
 
 	// -----------------------------------------------------------------------
@@ -150,7 +150,7 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 		// Both jobs are written — no silent suppression (rule 18).
 		$this->assertSame( 'written', $result1 );
 		$this->assertSame( 'written', $result2 );
-		$this->assertSame( 2, $this->count_jobs( "compression" ) );
+		$this->assertSame( 2, $this->count_jobs( 'compression' ) );
 	}
 
 	public function test_different_sizes_are_not_duplicates(): void {
@@ -161,7 +161,7 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 
 		$this->assertSame( 'written', $result_full );
 		$this->assertSame( 'written', $result_thumb );
-		$this->assertSame( 2, $this->count_jobs( "compression" ) );
+		$this->assertSame( 2, $this->count_jobs( 'compression' ) );
 	}
 
 	// -----------------------------------------------------------------------
@@ -172,24 +172,24 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 		$attachment_id = $this->factory->attachment->create( [ 'post_mime_type' => 'image/jpeg' ] );
 
 		MM_Job_Queue::write_job( 'compression', $attachment_id, '/tmp/photo.jpg', 'full' );
-		MM_Job_Queue::write_job( 'metadata',    $attachment_id, '/tmp/photo.jpg', 'full' );
+		MM_Job_Queue::write_job( 'metadata', $attachment_id, '/tmp/photo.jpg', 'full' );
 
-		$this->assertSame( 1, $this->count_jobs( "compression" ) );
-		$this->assertSame( 1, $this->count_jobs( "metadata" ) );
+		$this->assertSame( 1, $this->count_jobs( 'compression' ) );
+		$this->assertSame( 1, $this->count_jobs( 'metadata' ) );
 
 		MM_Job_Queue::on_delete_attachment( $attachment_id );
 
-		$this->assertSame( 0, $this->count_jobs( "compression" ) );
-		$this->assertSame( 0, $this->count_jobs( "metadata" ) );
+		$this->assertSame( 0, $this->count_jobs( 'compression' ) );
+		$this->assertSame( 0, $this->count_jobs( 'metadata' ) );
 	}
 
 	// -----------------------------------------------------------------------
 	// Upload hook — on_upload(): fresh upload vs. thumbnail regeneration
 	//
 	// Fresh upload:   reads embedded metadata into WP, then queues BOTH
-	//                 compression and metadata-embedding jobs.
+	// compression and metadata-embedding jobs.
 	// Regeneration:   skips metadata import (preserves user edits), queues
-	//                 only compression for the new/changed sizes.
+	// only compression for the new/changed sizes.
 	// -----------------------------------------------------------------------
 
 	public function test_on_upload_fresh_image_queues_both_job_types(): void {
@@ -203,29 +203,40 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 		// No completed jobs in DB → treated as a fresh upload.
 		MM_Job_Queue::on_upload( [], $attachment_id );
 
-		$this->assertSame( 1, $this->count_jobs( "compression" ),
-			'Fresh image upload must queue a compression job.' );
-		$this->assertSame( 0, $this->count_jobs( "webp" ),
-			'Uploads never queue WebP — generation runs only from the Media Processing page.' );
-		$this->assertSame( 1, $this->count_jobs( "metadata" ),
-			'Fresh image upload must queue a metadata-embedding job.' );
+		$this->assertSame(
+			1,
+			$this->count_jobs( 'compression' ),
+			'Fresh image upload must queue a compression job.'
+		);
+		$this->assertSame(
+			0,
+			$this->count_jobs( 'webp' ),
+			'Uploads never queue WebP — generation runs only from the Media Processing page.'
+		);
+		$this->assertSame(
+			1,
+			$this->count_jobs( 'metadata' ),
+			'Fresh image upload must queue a metadata-embedding job.'
+		);
 	}
 
 	public function test_on_upload_regeneration_queues_only_compression(): void {
 		[ $attachment_id ] = $this->create_tmp_attachment( 'image/jpeg' );
 
 		// Insert a completed DB row to simulate a previous run (thumbnail regen).
-		MM_DB::log_pending_job( [
-			'attachment_id' => $attachment_id,
-			'image_name'    => 'test.jpg',
-			'job_type'      => 'compression',
-			'file_path'     => '/tmp/test.jpg',
-			'size'          => 'full',
-			'dimensions'    => '',
-			'status'        => 'completed',
-			'submitted_at'  => current_time( 'mysql' ),
-			'completed_at'  => current_time( 'mysql' ),
-		] );
+		MM_DB::log_pending_job(
+			[
+				'attachment_id' => $attachment_id,
+				'image_name'    => 'test.jpg',
+				'job_type'      => 'compression',
+				'file_path'     => '/tmp/test.jpg',
+				'size'          => 'full',
+				'dimensions'    => '',
+				'status'        => 'completed',
+				'submitted_at'  => current_time( 'mysql' ),
+				'completed_at'  => current_time( 'mysql' ),
+			]
+		);
 
 		// The product's regeneration signal is the META_SYNCED flag: an
 		// already-synced attachment being re-uploaded is a regeneration
@@ -233,12 +244,21 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 		update_post_meta( $attachment_id, MM_Metadata::META_SYNCED, '1' );
 		MM_Job_Queue::on_upload( [], $attachment_id );
 
-		$this->assertSame( 1, $this->count_jobs( "compression" ),
-			'Thumbnail regeneration must re-queue compression.' );
-		$this->assertSame( 0, $this->count_jobs( "webp" ),
-			'Thumbnail regeneration must NOT queue WebP — generation runs only from the Media Processing page.' );
-		$this->assertSame( 0, $this->count_jobs( "metadata" ),
-			'Thumbnail regeneration must NOT queue metadata (preserves user edits).' );
+		$this->assertSame(
+			1,
+			$this->count_jobs( 'compression' ),
+			'Thumbnail regeneration must re-queue compression.'
+		);
+		$this->assertSame(
+			0,
+			$this->count_jobs( 'webp' ),
+			'Thumbnail regeneration must NOT queue WebP — generation runs only from the Media Processing page.'
+		);
+		$this->assertSame(
+			0,
+			$this->count_jobs( 'metadata' ),
+			'Thumbnail regeneration must NOT queue metadata (preserves user edits).'
+		);
 	}
 
 	// -----------------------------------------------------------------------
@@ -254,10 +274,16 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 
 		MM_Metadata::on_fields_save( [ 'ID' => $attachment_id ], [] );
 
-		$this->assertGreaterThan( 0, $this->count_jobs( "metadata" ),
-			'Editing attachment fields must queue a metadata-embedding job.' );
-		$this->assertSame( 0, $this->count_jobs( "compression" ),
-			'Editing attachment fields must NOT queue a compression job.' );
+		$this->assertGreaterThan(
+			0,
+			$this->count_jobs( 'metadata' ),
+			'Editing attachment fields must queue a metadata-embedding job.'
+		);
+		$this->assertSame(
+			0,
+			$this->count_jobs( 'compression' ),
+			'Editing attachment fields must NOT queue a compression job.'
+		);
 	}
 
 	// -----------------------------------------------------------------------
@@ -273,10 +299,16 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 
 		MM_Job_Queue::enqueue_all_sizes( $attachment_id, [], 'both', [ 'trigger' => 'scan' ] );
 
-		$this->assertSame( 1, $this->count_jobs( "compression" ),
-			'Library scan must queue a compression job for an image.' );
-		$this->assertSame( 1, $this->count_jobs( "metadata" ),
-			'Library scan must queue a metadata-embedding job for an image.' );
+		$this->assertSame(
+			1,
+			$this->count_jobs( 'compression' ),
+			'Library scan must queue a compression job for an image.'
+		);
+		$this->assertSame(
+			1,
+			$this->count_jobs( 'metadata' ),
+			'Library scan must queue a metadata-embedding job for an image.'
+		);
 	}
 
 	// -----------------------------------------------------------------------
@@ -287,18 +319,30 @@ class Test_MM_JobQueue extends WP_UnitTestCase {
 		[ $attachment_id ] = $this->create_tmp_attachment( 'image/webp' );
 		MM_Job_Queue::on_upload( [], $attachment_id );
 		// WebP is already optimal from the webp daemon — cascade queues metadata only.
-		$this->assertSame( 0, $this->count_jobs( "compression" ),
-			'WebP must NOT get compression (already optimal from daemon).' );
-		$this->assertGreaterThanOrEqual( 1, $this->count_jobs( "metadata" ),
-			'WebP must get metadata jobs.' );
+		$this->assertSame(
+			0,
+			$this->count_jobs( 'compression' ),
+			'WebP must NOT get compression (already optimal from daemon).'
+		);
+		$this->assertGreaterThanOrEqual(
+			1,
+			$this->count_jobs( 'metadata' ),
+			'WebP must get metadata jobs.'
+		);
 	}
 
 	public function test_jpeg_upload_queues_compression_only(): void {
 		[ $attachment_id ] = $this->create_tmp_attachment( 'image/jpeg' );
 		MM_Job_Queue::on_upload( [], $attachment_id );
-		$this->assertSame( 1, $this->count_jobs( "compression" ),
-			'JPEG must get compression job.' );
-		$this->assertSame( 0, $this->count_jobs( "webp" ),
-			'JPEG must NOT get WebP jobs on upload — Media Processing page only.' );
+		$this->assertSame(
+			1,
+			$this->count_jobs( 'compression' ),
+			'JPEG must get compression job.'
+		);
+		$this->assertSame(
+			0,
+			$this->count_jobs( 'webp' ),
+			'JPEG must NOT get WebP jobs on upload — Media Processing page only.'
+		);
 	}
 }

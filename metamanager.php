@@ -22,19 +22,19 @@ defined( 'ABSPATH' ) || exit;
 // Plugin constants
 // ---------------------------------------------------------------------------
 
-define( 'MM_VERSION',     '2.3.470' );
+define( 'MM_VERSION', '2.3.470' );
 define( 'MM_PLUGIN_FILE', __FILE__ );
-define( 'MM_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
-define( 'MM_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
+define( 'MM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
+define( 'MM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 
 // Metadata subsystem constants (used by includes/metadata/** classes).
-define( 'MM_META_VERSION',      MM_VERSION );
-define( 'MM_META_FILE',         __FILE__ );
-define( 'MM_META_DIR',          MM_PLUGIN_DIR );
-define( 'MM_META_URL',          MM_PLUGIN_URL );
+define( 'MM_META_VERSION', MM_VERSION );
+define( 'MM_META_FILE', __FILE__ );
+define( 'MM_META_DIR', MM_PLUGIN_DIR );
+define( 'MM_META_URL', MM_PLUGIN_URL );
 define( 'MM_META_OPT_SETTINGS', 'mm_meta_settings' );
 define( 'MM_META_OPT_BUSINESS', 'mm_meta_business' );
-define( 'MM_META_KEY',          '_mm_meta' );
+define( 'MM_META_KEY', '_mm_meta' );
 
 /**
  * Job queue directories.
@@ -43,7 +43,7 @@ define( 'MM_META_KEY',          '_mm_meta' );
  * the shell scripts with the exact value of WP_CONTENT_DIR at deploy time,
  * so PHP and the OS always agree on the location — no hardcoded paths anywhere.
  */
-define( 'MM_JOB_ROOT',     WP_CONTENT_DIR . '/metamanager-jobs' );
+define( 'MM_JOB_ROOT', WP_CONTENT_DIR . '/metamanager-jobs' );
 
 /** Database table name (without prefix). */
 define( 'MM_JOB_TABLE', 'metamanager_jobs' );
@@ -54,8 +54,8 @@ define( 'MM_JOB_TABLE', 'metamanager_jobs' );
  * systemd service has PrivateTmp=yes (which isolates /tmp per-service).
  */
 define( 'MM_PID_COMPRESS', MM_JOB_ROOT . '/compress-daemon.pid' );
-define( 'MM_PID_META',     MM_JOB_ROOT . '/meta-daemon.pid' );
-define( 'MM_PID_WEBP',     MM_JOB_ROOT . '/webp-daemon.pid' );
+define( 'MM_PID_META', MM_JOB_ROOT . '/meta-daemon.pid' );
+define( 'MM_PID_WEBP', MM_JOB_ROOT . '/webp-daemon.pid' );
 
 // ---------------------------------------------------------------------------
 // Autoload classes
@@ -128,9 +128,12 @@ if ( class_exists( 'MM_Abilities' ) ) {
 
 // Boot the metadata subsystem after all plugins are loaded so hooks fire in
 // the correct order.
-add_action( 'plugins_loaded', function (): void {
-	( new MM_Metadata_Loader() )->run();
-} );
+add_action(
+	'plugins_loaded',
+	function (): void {
+		( new MM_Metadata_Loader() )->run();
+	}
+);
 
 // Register schema custom post types (Event, Product, Service, etc.).
 MM_Schema_Post_Types::init();
@@ -140,41 +143,54 @@ MM_Page_Generator::init();
 
 // Ensure webfonts load with font-display: swap (Lighthouse font-display audit).
 // Google Fonts URLs may carry display=block or display=fallback — rewrite to swap.
-add_filter( 'style_loader_tag', function ( string $html, string $handle, string $href, string $media ): string {
-	if ( false === strpos( $href, 'fonts.googleapis.com' ) && false === strpos( $href, 'fonts.gstatic.com' ) ) {
+add_filter(
+	'style_loader_tag',
+	function ( string $html, string $handle, string $href, string $media ): string {
+		if ( false === strpos( $href, 'fonts.googleapis.com' ) && false === strpos( $href, 'fonts.gstatic.com' ) ) {
+			return $html;
+		}
+		// Rewrite display=block or display=fallback to display=swap.
+		$html = preg_replace( '/display=(block|fallback|auto)/', 'display=swap', $html );
+		// If no display param exists, add it to the @import or link URL.
+		if ( false === strpos( $html, 'display=swap' ) ) {
+			$sep  = ( false !== strpos( $href, '?' ) ) ? '&' : '?';
+			$html = str_replace( esc_url( $href ), esc_url( $href . $sep . 'display=swap' ), $html );
+		}
 		return $html;
-	}
-	// Rewrite display=block or display=fallback to display=swap.
-	$html = preg_replace( '/display=(block|fallback|auto)/', 'display=swap', $html );
-	// If no display param exists, add it to the @import or link URL.
-	if ( false === strpos( $html, 'display=swap' ) ) {
-		$sep  = ( false !== strpos( $href, '?' ) ) ? '&' : '?';
-		$html = str_replace( esc_url( $href ), esc_url( $href . $sep . 'display=swap' ), $html );
-	}
-	return $html;
-}, 10, 4 );
+	},
+	10,
+	4
+);
 
 // Fix robots.txt Content-Type — WordPress serves it as text/html by default,
 // but robots.txt must be text/plain (Lighthouse robots.txt validation).
-add_action( 'send_headers', function (): void {
-	if ( isset( $_SERVER['REQUEST_URI'] ) && '/robots.txt' === $_SERVER['REQUEST_URI'] ) {
-		header( 'Content-Type: text/plain; charset=utf-8' );
+add_action(
+	'send_headers',
+	function (): void {
+		if ( isset( $_SERVER['REQUEST_URI'] ) && '/robots.txt' === $_SERVER['REQUEST_URI'] ) {
+			header( 'Content-Type: text/plain; charset=utf-8' );
+		}
 	}
-} );
+);
 
 // Apply max revisions setting from Metamanager preferences.
-add_filter( 'wp_revisions_to_keep', function( $num, $post ) {
-	$max = MM_Settings::get_max_revisions();
-	if ( $max === 0 ) {
-		return $num; // Unlimited.
-	}
-	$post_type = get_post_type( $post );
-	// Apply to pages, posts, and schema CPTs.
-	if ( in_array( $post_type, [ 'page', 'post' ], true ) || MM_Schema_Post_Types::is_schema_cpt( $post_type ) ) {
-		return min( $num < 0 ? $max : $num, $max );
-	}
-	return $num;
-}, 10, 2 );
+add_filter(
+	'wp_revisions_to_keep',
+	function ( $num, $post ) {
+		$max = MM_Settings::get_max_revisions();
+		if ( $max === 0 ) {
+			return $num; // Unlimited.
+		}
+		$post_type = get_post_type( $post );
+		// Apply to pages, posts, and schema CPTs.
+		if ( in_array( $post_type, [ 'page', 'post' ], true ) || MM_Schema_Post_Types::is_schema_cpt( $post_type ) ) {
+			return min( $num < 0 ? $max : $num, $max );
+		}
+		return $num;
+	},
+	10,
+	2
+);
 
 // Auto-clean job history when an attachment is deleted from the Media Library.
 // Fires in both admin and REST API contexts, so it belongs here unconditionally.
@@ -216,8 +232,8 @@ function mm_activate_single_site(): void {
 	// Safe to run on every activation — only copies when old key exists and new
 	// key does not, then removes the old key so it is a one-time migration.
 	$migrations = [
-		'gcm_seo_settings'     => MM_META_OPT_SETTINGS,
-		'gcm_seo_business'     => MM_META_OPT_BUSINESS,
+		'gcm_seo_settings'      => MM_META_OPT_SETTINGS,
+		'gcm_seo_business'      => MM_META_OPT_BUSINESS,
 		'gcm_seo_contact_style' => 'mm_meta_contact_style',
 	];
 	foreach ( $migrations as $old_key => $new_key ) {
@@ -322,15 +338,18 @@ function mm_on_new_site( WP_Site $site ): void {
 // Custom cron interval
 // ---------------------------------------------------------------------------
 
-add_filter( 'cron_schedules', function ( array $schedules ): array {
-	if ( ! isset( $schedules['mm_every_minute'] ) ) {
-		$schedules['mm_every_minute'] = [
-			'interval' => 60,
-			'display'  => esc_html__( 'Every Minute (Metamanager)', 'metamanager' ),
-		];
+add_filter(
+	'cron_schedules',
+	function ( array $schedules ): array {
+		if ( ! isset( $schedules['mm_every_minute'] ) ) {
+			$schedules['mm_every_minute'] = [
+				'interval' => 60,
+				'display'  => esc_html__( 'Every Minute (Metamanager)', 'metamanager' ),
+			];
+		}
+		return $schedules;
 	}
-	return $schedules;
-} );
+);
 
 // ---------------------------------------------------------------------------
 // Cron handler: status reporting only.
@@ -354,10 +373,12 @@ add_action( 'mm_write_status_json', MM_Cron_Tracker::wrap( 'mm_write_status_json
  */
 function mm_register_webp_attachment( int $original_id, string $webp_path ): void {
 	global $wpdb;
-	$existing = $wpdb->get_var( $wpdb->prepare(
-		"SELECT ID FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type = 'image/webp' AND post_parent = %d",
-		$original_id
-	) );
+	$existing = $wpdb->get_var(
+		$wpdb->prepare(
+			"SELECT ID FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type = 'image/webp' AND post_parent = %d",
+			$original_id
+		)
+	);
 
 	$att_id = 0;
 	if ( $existing ) {
@@ -446,9 +467,12 @@ function mm_register_webp_attachment( int $original_id, string $webp_path ): voi
 add_action( 'init', [ 'MM_Metadata', 'register_meta' ] );
 
 // Enable excerpt field for pages (WordPress only supports excerpts for posts by default).
-add_action( 'init', function (): void {
-	add_post_type_support( 'page', 'excerpt' );
-} );
+add_action(
+	'init',
+	function (): void {
+		add_post_type_support( 'page', 'excerpt' );
+	}
+);
 
 // After WordPress generates image sizes on upload, enqueue both job types.
 add_filter( 'wp_generate_attachment_metadata', [ 'MM_Job_Queue', 'on_upload' ], 20, 2 );
@@ -491,33 +515,42 @@ if ( is_admin() ) {
 	add_action( 'admin_notices', [ 'MM_Memory_Manager', 'render_notice' ] );
 
 	// Persistent admin notice if daemon package is missing.
-	add_action( 'admin_init', function (): void {
-		if ( ! MM_Status::daemon_package_installed() ) {
-			add_action( 'admin_notices', function (): void {
-				printf(
-					'<div class="notice notice-error"><p><strong>%s</strong> %s</p></div>',
-					esc_html__( 'Metamanager:', 'metamanager' ),
-					esc_html__( 'The daemon package is not installed. The plugin cannot function without it. Install: sudo apt install metamanager', 'metamanager' )
+	add_action(
+		'admin_init',
+		function (): void {
+			if ( ! MM_Status::daemon_package_installed() ) {
+				add_action(
+					'admin_notices',
+					function (): void {
+						printf(
+							'<div class="notice notice-error"><p><strong>%s</strong> %s</p></div>',
+							esc_html__( 'Metamanager:', 'metamanager' ),
+							esc_html__( 'The daemon package is not installed. The plugin cannot function without it. Install: sudo apt install metamanager', 'metamanager' )
+						);
+					}
 				);
-			} );
+			}
 		}
-	} );
+	);
 
 	// Display the one-shot notice produced by the manual "Check for Updates" redirect.
-	add_action( 'admin_notices', function (): void {
-		if ( empty( $_GET['mm_notice'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			return;
-		}
+	add_action(
+		'admin_notices',
+		function (): void {
+			if ( empty( $_GET['mm_notice'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				return;
+			}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only GET param set by MM_Updater
-		$type    = in_array( wp_unslash( $_GET['mm_notice_type'] ?? '' ), [ 'updated', 'error' ], true )
+			$type = in_array( wp_unslash( $_GET['mm_notice_type'] ?? '' ), [ 'updated', 'error' ], true )
 			? sanitize_key( wp_unslash( $_GET['mm_notice_type'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			: 'updated';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized below via sanitize_text_field
 			$message = sanitize_text_field( urldecode( wp_unslash( $_GET['mm_notice'] ) ) );
-		printf(
-			'<div class="notice notice-%s is-dismissible"><p>%s</p></div>',
-			esc_attr( $type ),
-			esc_html( $message )
-		);
-	} );
+			printf(
+				'<div class="notice notice-%s is-dismissible"><p>%s</p></div>',
+				esc_attr( $type ),
+				esc_html( $message )
+			);
+		}
+	);
 }

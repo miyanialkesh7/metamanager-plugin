@@ -55,9 +55,14 @@ class Test_MM_Head_Emitter_Unit extends WP_UnitTestCase {
 
 		// Add a module that writes a meta tag.
 		$module = $this->createMock( MM_Mod_Base::class );
-		$module->method( 'populate' )->willReturnCallback( function ( array &$data ) {
-			$data['meta'][] = [ 'name' => 'description', 'content' => 'Test description' ];
-		} );
+		$module->method( 'populate' )->willReturnCallback(
+			function ( array &$data ) {
+				$data['meta'][] = [
+					'name'    => 'description',
+					'content' => 'Test description',
+				];
+			}
+		);
 		$emitter->add_module( $module );
 
 		ob_start();
@@ -72,9 +77,14 @@ class Test_MM_Head_Emitter_Unit extends WP_UnitTestCase {
 		$emitter = new MM_Head_Emitter( $context, $this->settings );
 
 		$module = $this->createMock( MM_Mod_Base::class );
-		$module->method( 'populate' )->willReturnCallback( function ( array &$data ) {
-			$data['meta'][] = [ 'property' => 'og:title', 'content' => 'OG Title' ];
-		} );
+		$module->method( 'populate' )->willReturnCallback(
+			function ( array &$data ) {
+				$data['meta'][] = [
+					'property' => 'og:title',
+					'content'  => 'OG Title',
+				];
+			}
+		);
 		$emitter->add_module( $module );
 
 		ob_start();
@@ -89,9 +99,14 @@ class Test_MM_Head_Emitter_Unit extends WP_UnitTestCase {
 		$emitter = new MM_Head_Emitter( $context, $this->settings );
 
 		$module = $this->createMock( MM_Mod_Base::class );
-		$module->method( 'populate' )->willReturnCallback( function ( array &$data ) {
-			$data['links'][] = [ 'rel' => 'canonical', 'href' => 'https://example.com/' ];
-		} );
+		$module->method( 'populate' )->willReturnCallback(
+			function ( array &$data ) {
+				$data['links'][] = [
+					'rel'  => 'canonical',
+					'href' => 'https://example.com/',
+				];
+			}
+		);
 		$emitter->add_module( $module );
 
 		ob_start();
@@ -107,13 +122,15 @@ class Test_MM_Head_Emitter_Unit extends WP_UnitTestCase {
 		$emitter = new MM_Head_Emitter( $context, $this->settings );
 
 		$module = $this->createMock( MM_Mod_Base::class );
-		$module->method( 'populate' )->willReturnCallback( function ( array &$data ) {
-			$data['schema'][] = [
-				'@type' => 'WebSite',
-				'@id'   => 'https://example.com/#website',
-				'name'  => 'Test Site',
-			];
-		} );
+		$module->method( 'populate' )->willReturnCallback(
+			function ( array &$data ) {
+				$data['schema'][] = [
+					'@type' => 'WebSite',
+					'@id'   => 'https://example.com/#website',
+					'name'  => 'Test Site',
+				];
+			}
+		);
 		$emitter->add_module( $module );
 
 		ob_start();
@@ -142,9 +159,14 @@ class Test_MM_Head_Emitter_Unit extends WP_UnitTestCase {
 		$emitter = new MM_Head_Emitter( $context, $this->settings );
 
 		$module = $this->createMock( MM_Mod_Base::class );
-		$module->method( 'populate' )->willReturnCallback( function ( array &$data ) {
-			$data['meta'][] = [ 'name' => 'description', 'content' => 'Test "quotes" & <tags>' ];
-		} );
+		$module->method( 'populate' )->willReturnCallback(
+			function ( array &$data ) {
+				$data['meta'][] = [
+					'name'    => 'description',
+					'content' => 'Test "quotes" & <tags>',
+				];
+			}
+		);
 		$emitter->add_module( $module );
 
 		ob_start();
@@ -163,10 +185,16 @@ class Test_MM_Head_Emitter_Unit extends WP_UnitTestCase {
 		$context = new MM_Page_Context();
 		$emitter = new MM_Head_Emitter( $context, $this->settings );
 
-		add_filter( 'mm_meta_document', function ( array $data ): array {
-			$data['meta'][] = [ 'name' => 'robots', 'content' => 'noindex' ];
-			return $data;
-		} );
+		add_filter(
+			'mm_meta_document',
+			function ( array $data ): array {
+				$data['meta'][] = [
+					'name'    => 'robots',
+					'content' => 'noindex',
+				];
+				return $data;
+			}
+		);
 
 		ob_start();
 		$emitter->render();
@@ -186,14 +214,24 @@ class Test_MM_Head_Emitter_Unit extends WP_UnitTestCase {
 		$emitter = new MM_Head_Emitter( $context, $this->settings );
 
 		$module1 = $this->createMock( MM_Mod_Base::class );
-		$module1->method( 'populate' )->willReturnCallback( function ( array &$data ) {
-			$data['meta'][] = [ 'name' => 'description', 'content' => 'Module 1' ];
-		} );
+		$module1->method( 'populate' )->willReturnCallback(
+			function ( array &$data ) {
+				$data['meta'][] = [
+					'name'    => 'description',
+					'content' => 'Module 1',
+				];
+			}
+		);
 
 		$module2 = $this->createMock( MM_Mod_Base::class );
-		$module2->method( 'populate' )->willReturnCallback( function ( array &$data ) {
-			$data['meta'][] = [ 'name' => 'robots', 'content' => 'noindex' ];
-		} );
+		$module2->method( 'populate' )->willReturnCallback(
+			function ( array &$data ) {
+				$data['meta'][] = [
+					'name'    => 'robots',
+					'content' => 'noindex',
+				];
+			}
+		);
 
 		$emitter->add_module( $module1 );
 		$emitter->add_module( $module2 );

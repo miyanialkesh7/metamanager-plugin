@@ -13,8 +13,8 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		MM_Site_Settings::reset_instance();
-		$this->settings      = MM_Site_Settings::get_instance();
-		$this->local_module  = new MM_Mod_Local( $this->settings );
+		$this->settings     = MM_Site_Settings::get_instance();
+		$this->local_module = new MM_Mod_Local( $this->settings );
 	}
 
 	public function tear_down(): void {
@@ -48,10 +48,12 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_adds_local_business_node(): void {
-		$this->settings->save_business( [
-			'name' => 'Test Business',
-			'type' => 'Restaurant',
-		] );
+		$this->settings->save_business(
+			[
+				'name' => 'Test Business',
+				'type' => 'Restaurant',
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -69,10 +71,12 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_populate_falls_back_to_local_business_for_invalid_type(): void {
-		$this->settings->save_business( [
-			'name' => 'Test Business',
-			'type' => 'InvalidType',
-		] );
+		$this->settings->save_business(
+			[
+				'name' => 'Test Business',
+				'type' => 'InvalidType',
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -90,10 +94,12 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_includes_phone(): void {
-		$this->settings->save_business( [
-			'name'  => 'Phone Business',
-			'phone' => '555-123-4567',
-		] );
+		$this->settings->save_business(
+			[
+				'name'  => 'Phone Business',
+				'phone' => '555-123-4567',
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -108,10 +114,12 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_populate_includes_email(): void {
-		$this->settings->save_business( [
-			'name'  => 'Email Business',
-			'email' => 'info@example.com',
-		] );
+		$this->settings->save_business(
+			[
+				'name'  => 'Email Business',
+				'email' => 'info@example.com',
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -130,16 +138,18 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_includes_address(): void {
-		$this->settings->save_business( [
-			'name'    => 'Address Business',
-			'address' => [
-				'street'  => '123 Main St',
-				'city'    => 'Springfield',
-				'state'   => 'IL',
-				'zip'     => '62704',
-				'country' => 'US',
-			],
-		] );
+		$this->settings->save_business(
+			[
+				'name'    => 'Address Business',
+				'address' => [
+					'street'  => '123 Main St',
+					'city'    => 'Springfield',
+					'state'   => 'IL',
+					'zip'     => '62704',
+					'country' => 'US',
+				],
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -164,11 +174,13 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_includes_geo(): void {
-		$this->settings->save_business( [
-			'name' => 'Geo Business',
-			'lat'  => '40.7128',
-			'lng'  => '-74.0060',
-		] );
+		$this->settings->save_business(
+			[
+				'name' => 'Geo Business',
+				'lat'  => '40.7128',
+				'lng'  => '-74.0060',
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -191,10 +203,12 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_includes_price_range(): void {
-		$this->settings->save_business( [
-			'name'         => 'Price Business',
-			'price_range'  => '$$',
-		] );
+		$this->settings->save_business(
+			[
+				'name'        => 'Price Business',
+				'price_range' => '$$',
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -213,21 +227,23 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_includes_opening_hours(): void {
-		$this->settings->save_business( [
-			'name'  => 'Hours Business',
-			'hours' => [
-				[
-					'days'  => [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday' ],
-					'open'  => '09:00',
-					'close' => '17:00',
+		$this->settings->save_business(
+			[
+				'name'  => 'Hours Business',
+				'hours' => [
+					[
+						'days'  => [ 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday' ],
+						'open'  => '09:00',
+						'close' => '17:00',
+					],
+					[
+						'days'  => [ 'Saturday' ],
+						'open'  => '10:00',
+						'close' => '14:00',
+					],
 				],
-				[
-					'days'  => [ 'Saturday' ],
-					'open'  => '10:00',
-					'close' => '14:00',
-				],
-			],
-		] );
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -253,10 +269,12 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_includes_service_areas(): void {
-		$this->settings->save_business( [
-			'name'           => 'Service Business',
-			'service_areas'  => [ 'Springfield', 'Shelbyville', 'Capital City' ],
-		] );
+		$this->settings->save_business(
+			[
+				'name'          => 'Service Business',
+				'service_areas' => [ 'Springfield', 'Shelbyville', 'Capital City' ],
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -277,18 +295,22 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_includes_social_profiles(): void {
-		$this->settings->save_business( [
-			'name' => 'Social Business',
-		] );
-		$this->settings->save_settings( [
-			'social' => [
-				'accounts' => [
-					'facebook'  => 'https://facebook.com/testbusiness',
-					'twitter'   => 'https://twitter.com/testbusiness',
-					'instagram' => 'https://instagram.com/testbusiness',
+		$this->settings->save_business(
+			[
+				'name' => 'Social Business',
+			]
+		);
+		$this->settings->save_settings(
+			[
+				'social' => [
+					'accounts' => [
+						'facebook'  => 'https://facebook.com/testbusiness',
+						'twitter'   => 'https://twitter.com/testbusiness',
+						'instagram' => 'https://instagram.com/testbusiness',
+					],
 				],
-			],
-		] );
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -311,10 +333,12 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_includes_payment_accepted(): void {
-		$this->settings->save_business( [
-			'name'              => 'Payment Business',
-			'payment_accepted'  => [ 'Cash', 'Credit Card', 'Check' ],
-		] );
+		$this->settings->save_business(
+			[
+				'name'             => 'Payment Business',
+				'payment_accepted' => [ 'Cash', 'Credit Card', 'Check' ],
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -335,9 +359,11 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_adds_node_on_singular_post(): void {
-		$this->settings->save_business( [
-			'name' => 'Singular Business',
-		] );
+		$this->settings->save_business(
+			[
+				'name' => 'Singular Business',
+			]
+		);
 
 		$post_id = $this->factory->post->create( [ 'post_status' => 'publish' ] );
 		$this->go_to( get_permalink( $post_id ) );
@@ -357,30 +383,44 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_populate_includes_makes_offer_from_service_posts(): void {
-		$this->settings->save_business( [
-			'name' => 'Offer Business',
-			'type' => 'MovingCompany',
-		] );
+		$this->settings->save_business(
+			[
+				'name' => 'Offer Business',
+				'type' => 'MovingCompany',
+			]
+		);
 
 		// Create two published mm_service posts.
-		$svc1 = $this->factory->post->create( [
-			'post_type'   => 'mm_service',
-			'post_status' => 'publish',
-			'post_title'  => 'Residential Moving',
-		] );
-		update_post_meta( $svc1, 'mm_schema_fields', [
-			'service_type'  => 'Residential Moving',
-			'service_price' => '99',
-		] );
+		$svc1 = $this->factory->post->create(
+			[
+				'post_type'   => 'mm_service',
+				'post_status' => 'publish',
+				'post_title'  => 'Residential Moving',
+			]
+		);
+		update_post_meta(
+			$svc1,
+			'mm_schema_fields',
+			[
+				'service_type'  => 'Residential Moving',
+				'service_price' => '99',
+			]
+		);
 
-		$svc2 = $this->factory->post->create( [
-			'post_type'   => 'mm_service',
-			'post_status' => 'publish',
-			'post_title'  => 'Commercial Moving',
-		] );
-		update_post_meta( $svc2, 'mm_schema_fields', [
-			'service_type' => 'Commercial Moving',
-		] );
+		$svc2 = $this->factory->post->create(
+			[
+				'post_type'   => 'mm_service',
+				'post_status' => 'publish',
+				'post_title'  => 'Commercial Moving',
+			]
+		);
+		update_post_meta(
+			$svc2,
+			'mm_schema_fields',
+			[
+				'service_type' => 'Commercial Moving',
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -411,9 +451,11 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_populate_no_makes_offer_when_no_service_posts(): void {
-		$this->settings->save_business( [
-			'name' => 'No Offer Business',
-		] );
+		$this->settings->save_business(
+			[
+				'name' => 'No Offer Business',
+			]
+		);
 
 		$this->go_to( '/' );
 
@@ -428,23 +470,29 @@ class Test_MM_Mod_Local_Unit extends WP_UnitTestCase {
 	}
 
 	public function test_populate_makes_offer_skips_draft_posts(): void {
-		$this->settings->save_business( [
-			'name' => 'Draft Business',
-		] );
+		$this->settings->save_business(
+			[
+				'name' => 'Draft Business',
+			]
+		);
 
 		// Draft service — should NOT appear.
-		$this->factory->post->create( [
-			'post_type'   => 'mm_service',
-			'post_status' => 'draft',
-			'post_title'  => 'Draft Service',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'mm_service',
+				'post_status' => 'draft',
+				'post_title'  => 'Draft Service',
+			]
+		);
 
 		// Published service — should appear.
-		$this->factory->post->create( [
-			'post_type'   => 'mm_service',
-			'post_status' => 'publish',
-			'post_title'  => 'Live Service',
-		] );
+		$this->factory->post->create(
+			[
+				'post_type'   => 'mm_service',
+				'post_status' => 'publish',
+				'post_title'  => 'Live Service',
+			]
+		);
 
 		$this->go_to( '/' );
 

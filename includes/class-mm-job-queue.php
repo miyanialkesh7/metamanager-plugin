@@ -85,17 +85,20 @@ class MM_Job_Queue {
 			}
 		}
 
-		$job = array_merge( [
-			'attachment_id'  => $attachment_id,
-			'image_name'     => pathinfo( get_attached_file( $attachment_id ) ?: '', PATHINFO_FILENAME ),
-			'job_type'       => $type,
-			'file_path'      => $file_path,
-			'size'           => $size,
-			'dimensions'     => $dimensions,
-			'submitted_at'   => current_time( 'mysql' ),
-			'optimize_level' => (int) get_option( 'mm_compress_level', 2 ),
-			'metadata'       => MM_Metadata::get_fields_for_job( $attachment_id ),
-		], $extra );
+		$job = array_merge(
+			[
+				'attachment_id'  => $attachment_id,
+				'image_name'     => pathinfo( get_attached_file( $attachment_id ) ?: '', PATHINFO_FILENAME ),
+				'job_type'       => $type,
+				'file_path'      => $file_path,
+				'size'           => $size,
+				'dimensions'     => $dimensions,
+				'submitted_at'   => current_time( 'mysql' ),
+				'optimize_level' => (int) get_option( 'mm_compress_level', 2 ),
+				'metadata'       => MM_Metadata::get_fields_for_job( $attachment_id ),
+			],
+			$extra
+		);
 
 		// DB is the single source of truth. No file queues.
 		MM_DB::insert_job( $job );
@@ -190,7 +193,7 @@ class MM_Job_Queue {
 	 * @return array Unmodified metadata (we are a passthrough filter).
 	 */
 	public static function on_upload( array $metadata, int $attachment_id ): array {
-		$mime = (string) get_post_mime_type( $attachment_id );
+		$mime     = (string) get_post_mime_type( $attachment_id );
 		$is_image = wp_attachment_is_image( $attachment_id );
 		$is_video = MM_Metadata::is_video_mime( $mime );
 		$is_audio = MM_Metadata::is_audio_mime( $mime );
@@ -208,10 +211,26 @@ class MM_Job_Queue {
 			// WebP uploads: metadata only — already the target format.
 			$job_types = ( 'image/webp' === $mime ) ? 'metadata' : 'compression';
 			if ( $is_regeneration ) {
-				self::enqueue_all_sizes( $attachment_id, $metadata, $job_types, [ 'trigger' => 'thumbnail_regen', 'job_subtype' => 'edit' ] );
+				self::enqueue_all_sizes(
+					$attachment_id,
+					$metadata,
+					$job_types,
+					[
+						'trigger'     => 'thumbnail_regen',
+						'job_subtype' => 'edit',
+					]
+				);
 			} else {
 				MM_Metadata::enqueue_import_job( $attachment_id );
-				self::enqueue_all_sizes( $attachment_id, $metadata, $job_types, [ 'trigger' => 'upload', 'job_subtype' => 'provenance' ] );
+				self::enqueue_all_sizes(
+					$attachment_id,
+					$metadata,
+					$job_types,
+					[
+						'trigger'     => 'upload',
+						'job_subtype' => 'provenance',
+					]
+				);
 			}
 			return $metadata;
 		}
@@ -228,7 +247,16 @@ class MM_Job_Queue {
 		} else {
 			// Re-upload of an existing file: write current WP fields back.
 			if ( MM_Metadata::can_write_meta( $mime ) ) {
-				self::write_job( 'metadata', $attachment_id, $file, 'full', [ 'trigger' => 'upload', 'job_subtype' => 'provenance' ] );
+				self::write_job(
+					'metadata',
+					$attachment_id,
+					$file,
+					'full',
+					[
+						'trigger'     => 'upload',
+						'job_subtype' => 'provenance',
+					]
+				);
 			}
 		}
 
@@ -279,10 +307,19 @@ class MM_Job_Queue {
 	 * @return array[ 'compression' => [...], 'metadata' => [...], 'webp' => [...] ]
 	 */
 	public static function get_pending_jobs(): array {
-		$result = [ 'compression' => [], 'metadata' => [], 'webp' => [] ];
+		$result = [
+			'compression' => [],
+			'metadata'    => [],
+			'webp'        => [],
+		];
 		foreach ( [ 'compression', 'metadata', 'webp' ] as $type ) {
-			$rows = MM_DB::get_jobs( [ 'job_type' => $type, 'status' => 'pending' ] );
-			$result[$type] = $rows['jobs'] ?? [];
+			$rows            = MM_DB::get_jobs(
+				[
+					'job_type' => $type,
+					'status'   => 'pending',
+				]
+			);
+			$result[ $type ] = $rows['jobs'] ?? [];
 		}
 		return $result;
 	}
@@ -312,7 +349,11 @@ class MM_Job_Queue {
 			(int) $row->attachment_id,
 			$row->file_path,
 			$row->size,
-			[ 'trigger' => 'requeue', 'job_subtype' => 'requeue', 'requeue_source_id' => $job_id ]
+			[
+				'trigger'           => 'requeue',
+				'job_subtype'       => 'requeue',
+				'requeue_source_id' => $job_id,
+			]
 		);
 
 		return true;

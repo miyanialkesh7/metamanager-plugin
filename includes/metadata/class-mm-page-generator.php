@@ -72,9 +72,18 @@ class MM_Page_Generator {
 	 */
 	public static function ensure_pages( ?string $template = null ): array {
 		$auto_pages = [
-			'mm-about'    => [ 'title' => 'About Us',  'slug' => 'about' ],
-			'mm-contact'  => [ 'title' => 'Contact',   'slug' => 'contact' ],
-			'mm-calendar' => [ 'title' => 'Calendar',  'slug' => 'calendar' ],
+			'mm-about'    => [
+				'title' => 'About Us',
+				'slug'  => 'about',
+			],
+			'mm-contact'  => [
+				'title' => 'Contact',
+				'slug'  => 'contact',
+			],
+			'mm-calendar' => [
+				'title' => 'Calendar',
+				'slug'  => 'calendar',
+			],
 		];
 		if ( null !== $template ) {
 			if ( ! isset( $auto_pages[ $template ] ) ) {
@@ -85,23 +94,27 @@ class MM_Page_Generator {
 
 		$result = [];
 		foreach ( $auto_pages as $tpl => $cfg ) {
-			$existing = get_posts( [
-				'post_type'   => 'page',
-				'meta_key'    => '_wp_page_template',
-				'meta_value'  => $tpl,
-				'numberposts' => 1,
-				'post_status' => 'publish',
-			] );
+			$existing = get_posts(
+				[
+					'post_type'   => 'page',
+					'meta_key'    => '_wp_page_template',
+					'meta_value'  => $tpl,
+					'numberposts' => 1,
+					'post_status' => 'publish',
+				]
+			);
 			if ( ! empty( $existing ) ) {
 				$result[ $tpl ] = (int) $existing[0]->ID;
 				continue;
 			}
-			$existing_slug = get_posts( [
-				'post_type'   => 'page',
-				'name'        => $cfg['slug'],
-				'post_status' => 'any',
-				'numberposts' => 1,
-			] );
+			$existing_slug = get_posts(
+				[
+					'post_type'   => 'page',
+					'name'        => $cfg['slug'],
+					'post_status' => 'any',
+					'numberposts' => 1,
+				]
+			);
 			if ( ! empty( $existing_slug ) ) {
 				$result[ $tpl ] = (int) $existing_slug[0]->ID;
 				self::retrofit_template( $result[ $tpl ], $tpl );
@@ -112,13 +125,15 @@ class MM_Page_Generator {
 				self::retrofit_template( $result[ $tpl ], $tpl );
 				continue;
 			}
-			$page_id = wp_insert_post( [
-				'post_type'    => 'page',
-				'post_title'   => $cfg['title'],
-				'post_name'    => $cfg['slug'],
-				'post_content' => '',
-				'post_status'  => 'publish',
-			] );
+			$page_id = wp_insert_post(
+				[
+					'post_type'    => 'page',
+					'post_title'   => $cfg['title'],
+					'post_name'    => $cfg['slug'],
+					'post_content' => '',
+					'post_status'  => 'publish',
+				]
+			);
 			if ( is_int( $page_id ) && $page_id > 0 ) {
 				update_post_meta( $page_id, '_wp_page_template', $tpl );
 				$result[ $tpl ] = $page_id;
@@ -148,7 +163,7 @@ class MM_Page_Generator {
 		// Only noindex needs updating on regeneration.
 
 		// Apply noindex if the templates setting says so.
-		$settings = MM_Site_Settings::get_instance();
+		$settings    = MM_Site_Settings::get_instance();
 		$noindex_map = [
 			'mm-about'    => 'templates.noindex_about',
 			'mm-contact'  => 'templates.noindex_contact',
@@ -156,7 +171,7 @@ class MM_Page_Generator {
 		];
 		if ( isset( $noindex_map[ $template ] ) ) {
 			$noindex = (bool) $settings->get( $noindex_map[ $template ], false );
-			$fields = get_post_meta( $page_id, 'mm_schema_fields', true );
+			$fields  = get_post_meta( $page_id, 'mm_schema_fields', true );
 			if ( ! is_array( $fields ) ) {
 				$fields = [];
 			}
@@ -216,7 +231,7 @@ class MM_Page_Generator {
 			'mm-contact'  => 'gcm-contact-page',
 			'mm-calendar' => 'gcm-calendar',
 		];
-		$marker = $markers[ $template ] ?? '';
+		$marker  = $markers[ $template ] ?? '';
 		return '' !== $marker && str_contains( $content, $marker );
 	}
 
@@ -225,16 +240,22 @@ class MM_Page_Generator {
 	 * retrofit it. Returns null when no slug-owned page exists.
 	 */
 	private static function adopt_page_by_slug( string $template ): ?int {
-		$slugs = [ 'mm-about' => 'about', 'mm-contact' => 'contact', 'mm-calendar' => 'calendar' ];
+		$slugs = [
+			'mm-about'    => 'about',
+			'mm-contact'  => 'contact',
+			'mm-calendar' => 'calendar',
+		];
 		if ( ! isset( $slugs[ $template ] ) ) {
 			return null;
 		}
-		$pages = get_posts( [
-			'post_type'   => 'page',
-			'name'        => $slugs[ $template ],
-			'post_status' => 'any',
-			'numberposts' => 1,
-		] );
+		$pages = get_posts(
+			[
+				'post_type'   => 'page',
+				'name'        => $slugs[ $template ],
+				'post_status' => 'any',
+				'numberposts' => 1,
+			]
+		);
 		if ( empty( $pages ) ) {
 			return null;
 		}
@@ -247,13 +268,15 @@ class MM_Page_Generator {
 	}
 
 	public static function find_page_by_template( string $template ): ?int {
-		$pages = get_posts( [
-			'post_type'   => 'page',
-			'meta_key'    => '_wp_page_template',
-			'meta_value'  => $template,
-			'numberposts' => 1,
-			'post_status' => 'publish',
-		] );
+		$pages = get_posts(
+			[
+				'post_type'   => 'page',
+				'meta_key'    => '_wp_page_template',
+				'meta_value'  => $template,
+				'numberposts' => 1,
+				'post_status' => 'publish',
+			]
+		);
 
 		return ! empty( $pages ) ? $pages[0]->ID : null;
 	}
@@ -324,17 +347,21 @@ class MM_Page_Generator {
 		$has_template = get_post_meta( $page_id, '_wp_page_template', true ) === $template;
 		if ( $has_template ) {
 			self::regenerate_page( $template );
-			wp_send_json_success( [
-				'message' => 'Page content regenerated.',
-				'edit_url' => get_edit_post_link( $page_id, 'raw' ),
-				'view_url' => get_permalink( $page_id ),
-			] );
+			wp_send_json_success(
+				[
+					'message'  => 'Page content regenerated.',
+					'edit_url' => get_edit_post_link( $page_id, 'raw' ),
+					'view_url' => get_permalink( $page_id ),
+				]
+			);
 		}
 
-		wp_send_json_success( [
-			'message' => 'A page already owns this slug and was left untouched. Assign the "' . $template . '" template to it to enable regeneration.',
-			'edit_url' => get_edit_post_link( $page_id, 'raw' ),
-			'view_url' => get_permalink( $page_id ),
-		] );
+		wp_send_json_success(
+			[
+				'message'  => 'A page already owns this slug and was left untouched. Assign the "' . $template . '" template to it to enable regeneration.',
+				'edit_url' => get_edit_post_link( $page_id, 'raw' ),
+				'view_url' => get_permalink( $page_id ),
+			]
+		);
 	}
 }

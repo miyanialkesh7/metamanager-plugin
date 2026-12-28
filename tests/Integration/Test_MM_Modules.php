@@ -28,9 +28,9 @@ class Test_MM_Modules extends WP_UnitTestCase {
 		$post = get_post( $id );
 		setup_postdata( $post );
 
-		$settings  = MM_Site_Settings::get_instance();
-		$context   = new MM_Page_Context();
-		$emitter   = new MM_Head_Emitter( $context, $settings );
+		$settings = MM_Site_Settings::get_instance();
+		$context  = new MM_Page_Context();
+		$emitter  = new MM_Head_Emitter( $context, $settings );
 
 		// Add all modules that the real plugin registers.
 		$modules = [
@@ -120,20 +120,22 @@ class Test_MM_Modules extends WP_UnitTestCase {
 	}
 
 	public function test_image_schema_includes_geocoordinates_when_gps_set(): void {
-		$id = mm_test_make_image_attachment( [
-			MM_Metadata::META_GPS_LAT => '40.014984',
-			MM_Metadata::META_GPS_LON => '-105.270546',
-			MM_Metadata::META_GPS_ALT => '1655.0',
-		] );
+		$id     = mm_test_make_image_attachment(
+			[
+				MM_Metadata::META_GPS_LAT => '40.014984',
+				MM_Metadata::META_GPS_LON => '-105.270546',
+				MM_Metadata::META_GPS_ALT => '1655.0',
+			]
+		);
 		$output = $this->get_head_output( $id );
 		$schema = $this->find_schema_by_type( $output, 'ImageObject' );
 
 		$this->assertArrayHasKey( 'locationCreated', $schema );
 		$geo = $schema['locationCreated']['geo'];
 		$this->assertSame( 'GeoCoordinates', $geo['@type'] );
-		$this->assertEqualsWithDelta( 40.014984, $geo['latitude'],  0.000001 );
+		$this->assertEqualsWithDelta( 40.014984, $geo['latitude'], 0.000001 );
 		$this->assertEqualsWithDelta( -105.270546, $geo['longitude'], 0.000001 );
-		$this->assertEqualsWithDelta( 1655.0, $geo['elevation'],  0.1 );
+		$this->assertEqualsWithDelta( 1655.0, $geo['elevation'], 0.1 );
 	}
 
 	public function test_image_schema_omits_geocoordinates_when_no_gps(): void {
@@ -145,11 +147,13 @@ class Test_MM_Modules extends WP_UnitTestCase {
 	}
 
 	public function test_image_schema_includes_iptc_location_without_gps(): void {
-		$id = mm_test_make_image_attachment( [
-			MM_Metadata::META_CITY    => 'Boulder',
-			MM_Metadata::META_STATE   => 'CO',
-			MM_Metadata::META_COUNTRY => 'USA',
-		] );
+		$id     = mm_test_make_image_attachment(
+			[
+				MM_Metadata::META_CITY    => 'Boulder',
+				MM_Metadata::META_STATE   => 'CO',
+				MM_Metadata::META_COUNTRY => 'USA',
+			]
+		);
 		$output = $this->get_head_output( $id );
 		$schema = $this->find_schema_by_type( $output, 'ImageObject' );
 
@@ -222,9 +226,11 @@ class Test_MM_Modules extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	public function test_license_link_emitted_for_url_copyright(): void {
-		$id = mm_test_make_image_attachment( [
-			MM_Metadata::META_COPYRIGHT => 'https://creativecommons.org/licenses/by/4.0/',
-		] );
+		$id     = mm_test_make_image_attachment(
+			[
+				MM_Metadata::META_COPYRIGHT => 'https://creativecommons.org/licenses/by/4.0/',
+			]
+		);
 		$output = $this->get_head_output( $id );
 
 		$this->assertStringContainsString( 'rel="license"', $output );
@@ -232,9 +238,11 @@ class Test_MM_Modules extends WP_UnitTestCase {
 	}
 
 	public function test_copyright_meta_emitted_for_plain_text_copyright(): void {
-		$id = mm_test_make_image_attachment( [
-			MM_Metadata::META_COPYRIGHT => '© 2026 Jane Doe',
-		] );
+		$id     = mm_test_make_image_attachment(
+			[
+				MM_Metadata::META_COPYRIGHT => '© 2026 Jane Doe',
+			]
+		);
 		$output = $this->get_head_output( $id );
 
 		$this->assertStringContainsString( 'name="copyright"', $output );
@@ -245,7 +253,7 @@ class Test_MM_Modules extends WP_UnitTestCase {
 		$id     = mm_test_make_image_attachment();
 		$output = $this->get_head_output( $id );
 
-		$this->assertStringNotContainsString( 'rel="license"',   $output );
+		$this->assertStringNotContainsString( 'rel="license"', $output );
 		$this->assertStringNotContainsString( 'name="copyright"', $output );
 	}
 
@@ -254,9 +262,11 @@ class Test_MM_Modules extends WP_UnitTestCase {
 	// -----------------------------------------------------------------------
 
 	public function test_no_output_for_non_media_attachment(): void {
-		$id = $this->factory->attachment->create( [
-			'post_mime_type' => 'text/plain',
-		] );
+		$id     = $this->factory->attachment->create(
+			[
+				'post_mime_type' => 'text/plain',
+			]
+		);
 		$output = $this->get_head_output( $id );
 
 		$this->assertStringNotContainsString( 'ImageObject', $output );

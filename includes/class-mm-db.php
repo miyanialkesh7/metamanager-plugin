@@ -48,7 +48,7 @@ class MM_DB {
 		// before PRIMARY KEY / KEY / UNIQUE KEY.
 		$tables = [];
 
-		$tables[] = "CREATE TABLE " . self::table_webp() . " (
+		$tables[] = 'CREATE TABLE ' . self::table_webp() . " (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   attachment_id bigint(20) unsigned NOT NULL,
   image_name varchar(255) NOT NULL DEFAULT '',
@@ -63,7 +63,7 @@ class MM_DB {
   KEY idx_submitted (submitted_at)
 ) {$charset};";
 
-		$tables[] = "CREATE TABLE " . self::table_compress() . " (
+		$tables[] = 'CREATE TABLE ' . self::table_compress() . " (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   attachment_id bigint(20) unsigned NOT NULL,
   image_name varchar(255) NOT NULL DEFAULT '',
@@ -82,7 +82,7 @@ class MM_DB {
   KEY idx_submitted (submitted_at)
 ) {$charset};";
 
-		$tables[] = "CREATE TABLE " . self::table_meta() . " (
+		$tables[] = 'CREATE TABLE ' . self::table_meta() . " (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   attachment_id bigint(20) unsigned NOT NULL,
   image_name varchar(255) NOT NULL DEFAULT '',
@@ -115,7 +115,7 @@ class MM_DB {
 	 */
 	public static function log_pending_job( array $job ): bool {
 		global $wpdb;
-		$type = $job['job_type'] ?? 'metadata';
+		$type  = $job['job_type'] ?? 'metadata';
 		$table = self::table_for( $type );
 
 		$data = [
@@ -131,8 +131,10 @@ class MM_DB {
 		if ( $type === 'compression' ) {
 			$data['dimensions']     = sanitize_text_field( $job['dimensions'] ?? '' );
 			$data['optimize_level'] = absint( $job['optimize_level'] ?? 2 );
-			if ( isset( $job['bytes_before'] ) ) { $data['bytes_before'] = absint( $job['bytes_before'] ); }
-			if ( isset( $job['bytes_after'] ) )  { $data['bytes_after']  = absint( $job['bytes_after'] ); }
+			if ( isset( $job['bytes_before'] ) ) {
+				$data['bytes_before'] = absint( $job['bytes_before'] ); }
+			if ( isset( $job['bytes_after'] ) ) {
+				$data['bytes_after'] = absint( $job['bytes_after'] ); }
 		}
 		if ( $type === 'metadata' || $type === 'import' ) {
 			$data['job_type']    = sanitize_key( $job['job_type'] ?? $type );
@@ -148,22 +150,27 @@ class MM_DB {
 		$format[ array_search( 'attachment_id', array_keys( $data ), true ) ] = '%d';
 		if ( $type === 'compression' ) {
 			$oi = array_search( 'optimize_level', array_keys( $data ), true );
-			if ( false !== $oi ) { $format[ $oi ] = '%d'; }
+			if ( false !== $oi ) {
+				$format[ $oi ] = '%d'; }
 			foreach ( [ 'bytes_before', 'bytes_after' ] as $bk ) {
 				$bi = array_search( $bk, array_keys( $data ), true );
-				if ( false !== $bi ) { $format[ $bi ] = '%d'; }
+				if ( false !== $bi ) {
+					$format[ $bi ] = '%d'; }
 			}
 		}
 
 		// Explicit upsert: same (attachment_id, job_type, size) replaces existing row.
-		$job_type_col = isset( $data['job_type'] ) ? ' AND job_type = %s' : '';
+		$job_type_col  = isset( $data['job_type'] ) ? ' AND job_type = %s' : '';
 		$upsert_params = [ $data['attachment_id'], $data['size'] ];
-		if ( isset( $data['job_type'] ) ) { $upsert_params[] = $data['job_type']; }
-		$existing = $wpdb->get_var( $wpdb->prepare(
+		if ( isset( $data['job_type'] ) ) {
+			$upsert_params[] = $data['job_type']; }
+		$existing = $wpdb->get_var(
+			$wpdb->prepare(
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared -- $table from self::table_for(), $job_type_col is a fixed string
-			"SELECT id FROM {$table} WHERE attachment_id = %d AND size = %s" . $job_type_col . " LIMIT 1",
-			$upsert_params
-		) );
+				"SELECT id FROM {$table} WHERE attachment_id = %d AND size = %s" . $job_type_col . ' LIMIT 1',
+				$upsert_params
+			)
+		);
 		if ( $existing ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$result = $wpdb->update( $table, $data, [ 'id' => (int) $existing ], $format, [ '%d' ] );
@@ -188,11 +195,15 @@ class MM_DB {
 		// Meta table has UNIQUE KEY (attachment_id, job_type, size).
 		// Delete existing row so insert succeeds (requeue/embed always works).
 		if ( $type === 'metadata' || $type === 'import' ) {
-			$wpdb->delete( $table, [
-				'attachment_id' => absint( $job['attachment_id'] ?? 0 ),
-				'job_type'      => sanitize_key( $job['job_type'] ?? $type ),
-				'size'          => sanitize_key( $job['size'] ?? '' ),
-			], [ '%d', '%s', '%s' ] );
+			$wpdb->delete(
+				$table,
+				[
+					'attachment_id' => absint( $job['attachment_id'] ?? 0 ),
+					'job_type'      => sanitize_key( $job['job_type'] ?? $type ),
+					'size'          => sanitize_key( $job['size'] ?? '' ),
+				],
+				[ '%d', '%s', '%s' ]
+			);
 		}
 
 		$data = [
@@ -207,8 +218,10 @@ class MM_DB {
 		if ( $type === 'compression' ) {
 			$data['dimensions']     = sanitize_text_field( $job['dimensions'] ?? '' );
 			$data['optimize_level'] = absint( $job['optimize_level'] ?? 2 );
-			if ( isset( $job['bytes_before'] ) ) { $data['bytes_before'] = absint( $job['bytes_before'] ); }
-			if ( isset( $job['bytes_after'] ) )  { $data['bytes_after']  = absint( $job['bytes_after'] ); }
+			if ( isset( $job['bytes_before'] ) ) {
+				$data['bytes_before'] = absint( $job['bytes_before'] ); }
+			if ( isset( $job['bytes_after'] ) ) {
+				$data['bytes_after'] = absint( $job['bytes_after'] ); }
 		}
 		if ( $type === 'metadata' || $type === 'import' ) {
 			$data['job_type']    = sanitize_key( $job['job_type'] ?? $type );
@@ -221,10 +234,12 @@ class MM_DB {
 		$format[ array_search( 'attachment_id', array_keys( $data ), true ) ] = '%d';
 		if ( $type === 'compression' ) {
 			$oi = array_search( 'optimize_level', array_keys( $data ), true );
-			if ( false !== $oi ) { $format[ $oi ] = '%d'; }
+			if ( false !== $oi ) {
+				$format[ $oi ] = '%d'; }
 			foreach ( [ 'bytes_before', 'bytes_after' ] as $bk ) {
 				$bi = array_search( $bk, array_keys( $data ), true );
-				if ( false !== $bi ) { $format[ $bi ] = '%d'; }
+				if ( false !== $bi ) {
+					$format[ $bi ] = '%d'; }
 			}
 		}
 
@@ -244,10 +259,13 @@ class MM_DB {
 		$table = self::table_for( $job_type );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$row = $wpdb->get_row( $wpdb->prepare(
-			"SELECT * FROM %i WHERE status = 'pending' ORDER BY submitted_at ASC, id ASC LIMIT 1",
-			$table
-		), ARRAY_A );
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT * FROM %i WHERE status = 'pending' ORDER BY submitted_at ASC, id ASC LIMIT 1",
+				$table
+			),
+			ARRAY_A
+		);
 
 		if ( ! $row ) {
 			return null;
@@ -255,11 +273,13 @@ class MM_DB {
 
 		// Atomic claim: only succeed if still pending.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$claimed = $wpdb->query( $wpdb->prepare(
-			"UPDATE %i SET status = 'processing' WHERE id = %d AND status = 'pending'",
-			$table,
-			$row['id']
-		) );
+		$claimed = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE %i SET status = 'processing' WHERE id = %d AND status = 'pending'",
+				$table,
+				$row['id']
+			)
+		);
 
 		if ( ! $claimed ) {
 			return null; // Another daemon claimed it first.
@@ -292,7 +312,7 @@ class MM_DB {
 		// Send failure notification if enabled.
 		if ( 'failed' === $status && class_exists( 'MM_Settings' ) ) {
 			// Get attachment_id from the job row for the email link.
-			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT attachment_id FROM %i WHERE id = %d', $table, $job_id ), ARRAY_A );
+			$row    = $wpdb->get_row( $wpdb->prepare( 'SELECT attachment_id FROM %i WHERE id = %d', $table, $job_id ), ARRAY_A );
 			$att_id = (int) ( $row['attachment_id'] ?? 0 );
 			MM_Settings::send_failure_notification( $job_type, $job_id, $details, $att_id );
 		}
@@ -304,18 +324,26 @@ class MM_DB {
 		global $wpdb;
 		$table = self::table_for( $job_type );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		return (int) $wpdb->get_var( $wpdb->prepare(
-			"SELECT COUNT(*) FROM %i WHERE status = %s", $table, $status
-		) );
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE status = %s',
+				$table,
+				$status
+			)
+		);
 	}
 
 	public static function has_any_completed_job( int $attachment_id ): bool {
 		global $wpdb;
 		foreach ( [ self::table_webp(), self::table_compress(), self::table_meta() ] as $table ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			if ( $wpdb->get_var( $wpdb->prepare(
-				"SELECT COUNT(*) FROM %i WHERE attachment_id = %d AND status = 'completed'", $table, $attachment_id
-			) ) ) {
+			if ( $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM %i WHERE attachment_id = %d AND status = 'completed'",
+					$table,
+					$attachment_id
+				)
+			) ) {
 				return true;
 			}
 		}
@@ -345,7 +373,9 @@ class MM_DB {
 		$tables = $job_type ? [ self::table_for( $job_type ) ] : [ self::table_webp(), self::table_compress(), self::table_meta() ];
 		foreach ( $tables as $table ) {
 			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $job_id ), OBJECT );
-			if ( $row ) return $row;
+			if ( $row ) {
+				return $row;
+			}
 		}
 		return null;
 	}
@@ -355,7 +385,11 @@ class MM_DB {
 	 */
 	public static function get_job_typed( int $job_id ): ?array {
 		global $wpdb;
-		foreach ( [ 'webp' => self::table_webp(), 'compression' => self::table_compress(), 'metadata' => self::table_meta() ] as $type => $table ) {
+		foreach ( [
+			'webp'        => self::table_webp(),
+			'compression' => self::table_compress(),
+			'metadata'    => self::table_meta(),
+		] as $type => $table ) {
 			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $job_id ), ARRAY_A );
 			if ( $row ) {
 				$row['job_type'] = $type;
@@ -377,8 +411,10 @@ class MM_DB {
 		$order    = strtoupper( $args['order'] ?? 'DESC' );
 
 		$allowed_cols = [ 'id', 'attachment_id', 'image_name', 'job_type', 'size', 'status', 'submitted_at', 'completed_at' ];
-		if ( ! in_array( $orderby, $allowed_cols, true ) ) { $orderby = 'id'; }
-		if ( ! in_array( $order, [ 'ASC', 'DESC' ], true ) ) { $order = 'DESC'; }
+		if ( ! in_array( $orderby, $allowed_cols, true ) ) {
+			$orderby = 'id'; }
+		if ( ! in_array( $order, [ 'ASC', 'DESC' ], true ) ) {
+			$order = 'DESC'; }
 
 		$results = array();
 		$total   = 0;
@@ -390,16 +426,17 @@ class MM_DB {
 			if ( 'not_pending' === $status ) {
 				$where .= " AND status != 'pending'";
 			} elseif ( $status ) {
-				$where .= ' AND status = %s'; $params[] = $status;
+				$where   .= ' AND status = %s';
+				$params[] = $status;
 			}
 			if ( $search ) {
 				$like = '%' . $wpdb->esc_like( $search ) . '%';
 				if ( $table === self::table_meta() ) {
-					$where  .= ' AND (image_name LIKE %s OR job_type LIKE %s)';
+					$where   .= ' AND (image_name LIKE %s OR job_type LIKE %s)';
 					$params[] = $like;
 					$params[] = $like;
 				} else {
-					$where  .= ' AND image_name LIKE %s';
+					$where   .= ' AND image_name LIKE %s';
 					$params[] = $like;
 				}
 			}
@@ -407,37 +444,55 @@ class MM_DB {
 			$count_params = $params;
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $where built from sanitized conditions
 			$count_row = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE ' . $where, array_merge( [ $table ], $count_params ) ) );
-			$total += (int) $count_row;
+			$total    += (int) $count_row;
 
 			$params[] = $per_page;
 			$params[] = $offset;
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $orderby/$order from whitelist, $where from sanitized conditions
-			$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE ' . $where . " ORDER BY {$orderby} {$order} LIMIT %d OFFSET %d", array_merge( [ $table ], $params ) ), OBJECT );
+			$rows    = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE ' . $where . " ORDER BY {$orderby} {$order} LIMIT %d OFFSET %d", array_merge( [ $table ], $params ) ), OBJECT );
 			$results = array_merge( $results, $rows );
 		}
-		return array( 'jobs' => $results, 'total' => $total );
+		return array(
+			'jobs'  => $results,
+			'total' => $total,
+		);
 	}
 
 	public static function has_completed_compression( int $attachment_id, string $size ): bool {
 		global $wpdb;
-		return (bool) $wpdb->get_var( $wpdb->prepare(
-			'SELECT COUNT(*) FROM %i WHERE attachment_id = %d AND size = %s AND status = "completed"', self::table_compress(), $attachment_id, $size
-		) );
+		return (bool) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE attachment_id = %d AND size = %s AND status = "completed"',
+				self::table_compress(),
+				$attachment_id,
+				$size
+			)
+		);
 	}
 
 	public static function has_any_completed_metadata( int $attachment_id ): bool {
 		global $wpdb;
-		return (bool) $wpdb->get_var( $wpdb->prepare(
-			'SELECT COUNT(*) FROM %i WHERE attachment_id = %d AND status = "completed"', self::table_meta(), $attachment_id
-		) );
+		return (bool) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE attachment_id = %d AND status = "completed"',
+				self::table_meta(),
+				$attachment_id
+			)
+		);
 	}
 
 	public static function get_pending_job_types( int $attachment_id ): array {
 		global $wpdb;
 		$types = array();
-		foreach ( [ 'webp' => self::table_webp(), 'compression' => self::table_compress(), 'metadata' => self::table_meta() ] as $type => $table ) {
+		foreach ( [
+			'webp'        => self::table_webp(),
+			'compression' => self::table_compress(),
+			'metadata'    => self::table_meta(),
+		] as $type => $table ) {
 			$c = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE attachment_id = %d AND status = "pending"', $table, $attachment_id ) );
-			if ( $c ) $types[] = $type;
+			if ( $c ) {
+				$types[] = $type;
+			}
 		}
 		return $types;
 	}
@@ -450,33 +505,33 @@ class MM_DB {
 
 	public static function get_stats(): array {
 		global $wpdb;
-		$stats = array(
-			'total_jobs' => 0,
-			'pending' => 0,
-			'completed' => 0,
-			'failed' => 0,
-			'bytes_saved' => 0,
-			'bytes_original' => 0,
+		$stats   = array(
+			'total_jobs'         => 0,
+			'pending'            => 0,
+			'completed'          => 0,
+			'failed'             => 0,
+			'bytes_saved'        => 0,
+			'bytes_original'     => 0,
 			'unique_attachments' => 0,
 		);
 		$all_ids = array();
 		foreach ( [ 'webp', 'compression', 'metadata' ] as $type ) {
-			$table = self::table_for( $type );
-			$pending   = self::count_by_status( $type, 'pending' );
-			$completed = self::count_by_status( $type, 'completed' );
-			$failed    = self::count_by_status( $type, 'failed' );
-			$stats['pending']   += $pending;
-			$stats['completed'] += $completed;
-			$stats['failed']    += $failed;
+			$table                = self::table_for( $type );
+			$pending              = self::count_by_status( $type, 'pending' );
+			$completed            = self::count_by_status( $type, 'completed' );
+			$failed               = self::count_by_status( $type, 'failed' );
+			$stats['pending']    += $pending;
+			$stats['completed']  += $completed;
+			$stats['failed']     += $failed;
 			$stats['total_jobs'] += $pending + $completed + $failed;
-			$stats[$type] = array(
+			$stats[ $type ]       = array(
 				'pending'   => $pending,
 				'completed' => $completed,
 				'failed'    => $failed,
 			);
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table from self::table_for()
-			$ids = $wpdb->get_col( "SELECT DISTINCT attachment_id FROM {$table}" );
+			$ids     = $wpdb->get_col( "SELECT DISTINCT attachment_id FROM {$table}" );
 			$all_ids = array_merge( $all_ids, array_map( 'intval', $ids ) );
 			// Byte counts (compression table only has these columns).
 			if ( $type === 'compression' ) {
@@ -507,10 +562,16 @@ class MM_DB {
 		if ( 'completed' === $status || 'failed' === $status ) {
 			$id = (int) ( $job['id'] ?? 0 );
 			if ( $id ) {
-				self::finish_job( $type, $id, $status, $job['details'] ?? '', [
-					'bytes_before' => $job['bytes_before'] ?? null,
-					'bytes_after'  => $job['bytes_after'] ?? null,
-				] );
+				self::finish_job(
+					$type,
+					$id,
+					$status,
+					$job['details'] ?? '',
+					[
+						'bytes_before' => $job['bytes_before'] ?? null,
+						'bytes_after'  => $job['bytes_after'] ?? null,
+					]
+				);
 			}
 		}
 		return true;

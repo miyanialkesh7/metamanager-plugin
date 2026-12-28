@@ -134,7 +134,12 @@ class Test_MM_Page_Context_Unit extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_get_post_type_on_singular(): void {
-		$post_id = $this->factory->post->create( [ 'post_status' => 'publish', 'post_type' => 'post' ] );
+		$post_id = $this->factory->post->create(
+			[
+				'post_status' => 'publish',
+				'post_type'   => 'post',
+			]
+		);
 		$this->go_to( get_permalink( $post_id ) );
 		$ctx = new MM_Page_Context();
 		$this->assertSame( 'post', $ctx->get_post_type() );

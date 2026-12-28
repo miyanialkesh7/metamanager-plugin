@@ -22,8 +22,8 @@ class Test_MM_Memory_Manager_Integration extends WP_UnitTestCase {
 		MM_Site_Settings::reset_instance();
 		delete_transient( 'mm_import_lock' );
 		delete_option( MM_Memory_Manager::NOTICE_OPTION );
-		wp_mkdir_p( "completed" );
-		wp_mkdir_p( "failed" );
+		wp_mkdir_p( 'completed' );
+		wp_mkdir_p( 'failed' );
 	}
 
 	public function tear_down(): void {
@@ -85,41 +85,65 @@ class Test_MM_Memory_Manager_Integration extends WP_UnitTestCase {
 	// ------------------------------------------------------------------
 
 	public function test_estimate_job_cost_base_for_thumbnail(): void {
-		$job  = [ 'mime_type' => 'image/jpeg', 'size' => 'thumbnail', 'width' => 150, 'height' => 150 ];
+		$job  = [
+			'mime_type' => 'image/jpeg',
+			'size'      => 'thumbnail',
+			'width'     => 150,
+			'height'    => 150,
+		];
 		$cost = MM_Memory_Manager::estimate_job_cost( $job );
 		$this->assertSame( MM_Memory_Manager::BASE_COST_PER_JOB, $cost );
 	}
 
 	public function test_estimate_job_cost_image_with_dimensions(): void {
 		// 1000x2000 = 2,000,000 pixels = exactly 2 MP.
-		$job  = [ 'mime_type' => 'image/jpeg', 'size' => 'full', 'width' => 1000, 'height' => 2000 ];
+		$job  = [
+			'mime_type' => 'image/jpeg',
+			'size'      => 'full',
+			'width'     => 1000,
+			'height'    => 2000,
+		];
 		$cost = MM_Memory_Manager::estimate_job_cost( $job );
 		$this->assertSame( MM_Memory_Manager::BASE_COST_PER_JOB + 2 * MM_Memory_Manager::COST_PER_MEGAPIXEL, $cost );
 	}
 
 	public function test_estimate_job_cost_image_without_dimensions(): void {
 		// No width/height → assume 4 MP.
-		$job  = [ 'mime_type' => 'image/jpeg', 'size' => 'full' ];
+		$job  = [
+			'mime_type' => 'image/jpeg',
+			'size'      => 'full',
+		];
 		$cost = MM_Memory_Manager::estimate_job_cost( $job );
 		$this->assertSame( MM_Memory_Manager::BASE_COST_PER_JOB + 4 * MM_Memory_Manager::COST_PER_MEGAPIXEL, $cost );
 	}
 
 	public function test_estimate_job_cost_video(): void {
 		// 120 seconds = 2 minutes → base (2MB) + 2 * 5MB = 12MB.
-		$job  = [ 'mime_type' => 'video/mp4', 'size' => 'full', 'duration' => 120 ];
+		$job  = [
+			'mime_type' => 'video/mp4',
+			'size'      => 'full',
+			'duration'  => 120,
+		];
 		$cost = MM_Memory_Manager::estimate_job_cost( $job );
 		$this->assertSame( MM_Memory_Manager::BASE_COST_PER_JOB + 2 * MM_Memory_Manager::COST_PER_MINUTE_VIDEO, $cost );
 	}
 
 	public function test_estimate_job_cost_video_short(): void {
 		// 30 seconds → max(1, 30/60) = 1 minute → base + 5MB.
-		$job  = [ 'mime_type' => 'video/mp4', 'size' => 'full', 'duration' => 30 ];
+		$job  = [
+			'mime_type' => 'video/mp4',
+			'size'      => 'full',
+			'duration'  => 30,
+		];
 		$cost = MM_Memory_Manager::estimate_job_cost( $job );
 		$this->assertSame( MM_Memory_Manager::BASE_COST_PER_JOB + MM_Memory_Manager::COST_PER_MINUTE_VIDEO, $cost );
 	}
 
 	public function test_estimate_job_cost_audio(): void {
-		$job  = [ 'mime_type' => 'audio/mpeg', 'size' => 'full' ];
+		$job  = [
+			'mime_type' => 'audio/mpeg',
+			'size'      => 'full',
+		];
 		$cost = MM_Memory_Manager::estimate_job_cost( $job );
 		// base + 1 MB for audio.
 		$this->assertSame( MM_Memory_Manager::BASE_COST_PER_JOB + 1 * 1024 * 1024, $cost );
@@ -136,7 +160,14 @@ class Test_MM_Memory_Manager_Integration extends WP_UnitTestCase {
 
 	public function test_calculate_batch_size_memory_defined(): void {
 		// Create 100 tiny jobs. Batch size is memory-defined, no upper bound.
-		$jobs = array_fill( 0, 100, [ 'mime_type' => 'image/jpeg', 'size' => 'thumbnail' ] );
+		$jobs   = array_fill(
+			0,
+			100,
+			[
+				'mime_type' => 'image/jpeg',
+				'size'      => 'thumbnail',
+			]
+		);
 		$result = MM_Memory_Manager::calculate_batch_size( $jobs );
 		$this->assertGreaterThan( 0, $result );
 		$this->assertLessThanOrEqual( 100, $result );
@@ -144,7 +175,14 @@ class Test_MM_Memory_Manager_Integration extends WP_UnitTestCase {
 
 	public function test_calculate_batch_size_respects_available_memory(): void {
 		// Create jobs that each cost BASE_COST (2MB).
-		$jobs = array_fill( 0, 200, [ 'mime_type' => 'image/jpeg', 'size' => 'thumbnail' ] );
+		$jobs   = array_fill(
+			0,
+			200,
+			[
+				'mime_type' => 'image/jpeg',
+				'size'      => 'thumbnail',
+			]
+		);
 		$result = MM_Memory_Manager::calculate_batch_size( $jobs );
 		// Should return some positive number (memory is available in test env).
 		$this->assertGreaterThan( 0, $result );

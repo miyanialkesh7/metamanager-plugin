@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 class MM_Metadata_Loader {
 
 	private MM_Site_Settings $settings;
-	private MM_Page_Context  $context;
+	private MM_Page_Context $context;
 	private MM_Head_Emitter $document;
 
 	public function run(): void {
@@ -47,14 +47,20 @@ class MM_Metadata_Loader {
 		( new MM_Mod_Person( $this->settings ) )->register_hooks();
 
 		// Bust makesOffer cache when services are edited.
-		add_action( 'save_post_mm_service', function (): void {
-			delete_transient( 'mm_makes_offer_cache' );
-		} );
-		add_action( 'deleted_post', function ( int $post_id ): void {
-			if ( 'mm_service' === get_post_type( $post_id ) ) {
+		add_action(
+			'save_post_mm_service',
+			function (): void {
 				delete_transient( 'mm_makes_offer_cache' );
 			}
-		} );
+		);
+		add_action(
+			'deleted_post',
+			function ( int $post_id ): void {
+				if ( 'mm_service' === get_post_type( $post_id ) ) {
+					delete_transient( 'mm_makes_offer_cache' );
+				}
+			}
+		);
 
 		// AI integration (Abilities API + MCP) is hooked at file load in
 		// metamanager.php — registering it here (plugins_loaded) is too
@@ -79,7 +85,12 @@ class MM_Metadata_Loader {
 
 	public function filter_title( string $title ): string {
 		// Build a throw-away $data array just to run the Meta module's title logic.
-		$data = [ 'title' => '', 'meta' => [], 'links' => [], 'schema' => [] ];
+		$data = [
+			'title'  => '',
+			'meta'   => [],
+			'links'  => [],
+			'schema' => [],
+		];
 		( new MM_Mod_Head_Meta( $this->settings ) )->populate( $data, $this->context, $this->settings );
 		return $data['title'] ?: $title;
 	}

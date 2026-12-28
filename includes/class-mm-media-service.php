@@ -27,7 +27,11 @@ class MM_Media_Service {
 	 * @return array{count: int, skipped: int, errors: string[]}
 	 */
 	private static function result( int $count = 0, int $skipped = 0, array $errors = [] ): array {
-		return [ 'count' => $count, 'skipped' => $skipped, 'errors' => $errors ];
+		return [
+			'count'   => $count,
+			'skipped' => $skipped,
+			'errors'  => $errors,
+		];
 	}
 
 	/**
@@ -158,7 +162,7 @@ class MM_Media_Service {
 	 * @return array{count: int, skipped: int, errors: string[]}
 	 */
 	public static function embed_metadata( array $ids, string $trigger = 'service', array $fields = [], string $subtype = '' ): array {
-		$count   = 0;
+		$count = 0;
 		// Derive subtype from fields if not explicitly set.
 		if ( ! $subtype ) {
 			$subtype = ( ! empty( $fields[ MM_Metadata::META_COPYRIGHT ] ) || ! empty( $fields[ MM_Metadata::META_LICENSE ] ) || ! empty( $fields[ MM_Metadata::META_ACQUIRE_LICENSE_PAGE ] ) ) ? 'copyright' : 'edit';
@@ -168,18 +172,18 @@ class MM_Media_Service {
 
 		// Build allowed fields map (field name => meta_key).
 		$allowed = [
-			MM_Metadata::META_CREATOR   => MM_Metadata::META_CREATOR,
+			MM_Metadata::META_CREATOR      => MM_Metadata::META_CREATOR,
 			MM_Metadata::META_CREATOR_TYPE => MM_Metadata::META_CREATOR_TYPE,
-			MM_Metadata::META_COPYRIGHT => MM_Metadata::META_COPYRIGHT,
-			MM_Metadata::META_OWNER     => MM_Metadata::META_OWNER,
-			MM_Metadata::META_HEADLINE  => MM_Metadata::META_HEADLINE,
-			MM_Metadata::META_CREDIT    => MM_Metadata::META_CREDIT,
-			MM_Metadata::META_KEYWORDS  => MM_Metadata::META_KEYWORDS,
-			MM_Metadata::META_DATE      => MM_Metadata::META_DATE,
-			MM_Metadata::META_CITY      => MM_Metadata::META_CITY,
-			MM_Metadata::META_STATE     => MM_Metadata::META_STATE,
-			MM_Metadata::META_COUNTRY   => MM_Metadata::META_COUNTRY,
-			MM_Metadata::META_RATING    => MM_Metadata::META_RATING,
+			MM_Metadata::META_COPYRIGHT    => MM_Metadata::META_COPYRIGHT,
+			MM_Metadata::META_OWNER        => MM_Metadata::META_OWNER,
+			MM_Metadata::META_HEADLINE     => MM_Metadata::META_HEADLINE,
+			MM_Metadata::META_CREDIT       => MM_Metadata::META_CREDIT,
+			MM_Metadata::META_KEYWORDS     => MM_Metadata::META_KEYWORDS,
+			MM_Metadata::META_DATE         => MM_Metadata::META_DATE,
+			MM_Metadata::META_CITY         => MM_Metadata::META_CITY,
+			MM_Metadata::META_STATE        => MM_Metadata::META_STATE,
+			MM_Metadata::META_COUNTRY      => MM_Metadata::META_COUNTRY,
+			MM_Metadata::META_RATING       => MM_Metadata::META_RATING,
 		];
 
 		// Sanitize and filter fields.
@@ -201,7 +205,7 @@ class MM_Media_Service {
 				continue;
 			}
 
-			$mime     = (string) get_post_mime_type( $id );
+			$mime      = (string) get_post_mime_type( $id );
 			$write_cap = MM_Metadata::write_capability( $mime );
 
 			if ( 'read_only' === $write_cap ) {
@@ -222,11 +226,28 @@ class MM_Media_Service {
 
 			// Queue embedding job.
 			if ( wp_attachment_is_image( $id ) ) {
-				MM_Job_Queue::enqueue_all_sizes( $id, [], 'metadata', [ 'trigger' => $trigger, 'job_subtype' => $subtype ] );
+				MM_Job_Queue::enqueue_all_sizes(
+					$id,
+					[],
+					'metadata',
+					[
+						'trigger'     => $trigger,
+						'job_subtype' => $subtype,
+					]
+				);
 			} else {
 				$file = get_attached_file( $id );
 				if ( $file && file_exists( $file ) && MM_Metadata::can_write_meta( $mime ) ) {
-					MM_Job_Queue::write_job( 'metadata', $id, $file, 'full', [ 'trigger' => $trigger, 'job_subtype' => $subtype ] );
+					MM_Job_Queue::write_job(
+						'metadata',
+						$id,
+						$file,
+						'full',
+						[
+							'trigger'     => $trigger,
+							'job_subtype' => $subtype,
+						]
+					);
 				} else {
 					++$skipped;
 					continue;
@@ -269,9 +290,13 @@ class MM_Media_Service {
 
 		if ( count( $provided ) < 5 ) {
 			$missing = array_diff( $required, array_keys( $provided ) );
-			return self::result( 0, 0, [
-				'All-or-nothing attribution: provide all five fields (creator, credit, copyright, license, acquire) or none. Missing: ' . implode( ', ', $missing ),
-			] );
+			return self::result(
+				0,
+				0,
+				[
+					'All-or-nothing attribution: provide all five fields (creator, credit, copyright, license, acquire) or none. Missing: ' . implode( ', ', $missing ),
+				]
+			);
 		}
 
 		$count   = 0;
@@ -341,11 +366,28 @@ class MM_Media_Service {
 			}
 
 			if ( $is_image ) {
-				MM_Job_Queue::enqueue_all_sizes( $id, [], 'metadata', [ 'trigger' => $trigger, 'job_subtype' => 'provenance' ] );
+				MM_Job_Queue::enqueue_all_sizes(
+					$id,
+					[],
+					'metadata',
+					[
+						'trigger'     => $trigger,
+						'job_subtype' => 'provenance',
+					]
+				);
 			} else {
 				$file = get_attached_file( $id );
 				if ( $file && file_exists( $file ) && MM_Metadata::can_write_meta( $mime ) ) {
-					MM_Job_Queue::write_job( 'metadata', $id, $file, 'full', [ 'trigger' => $trigger, 'job_subtype' => 'provenance' ] );
+					MM_Job_Queue::write_job(
+						'metadata',
+						$id,
+						$file,
+						'full',
+						[
+							'trigger'     => $trigger,
+							'job_subtype' => 'provenance',
+						]
+					);
 				} else {
 					++$skipped;
 					continue;
@@ -470,7 +512,16 @@ class MM_Media_Service {
 			} elseif ( MM_Metadata::is_video_mime( $mime ) ) {
 				$file = get_attached_file( $id );
 				if ( $file && file_exists( $file ) ) {
-					MM_Job_Queue::write_job( 'metadata', $id, $file, 'full', [ 'trigger' => $trigger, 'job_subtype' => 'import' ] );
+					MM_Job_Queue::write_job(
+						'metadata',
+						$id,
+						$file,
+						'full',
+						[
+							'trigger'     => $trigger,
+							'job_subtype' => 'import',
+						]
+					);
 					MM_Job_Queue::write_job( 'compression', $id, $file, 'full', [ 'trigger' => $trigger ] );
 					++$count;
 				} else {
@@ -480,7 +531,16 @@ class MM_Media_Service {
 				if ( MM_Metadata::can_write_meta( $mime ) ) {
 					$file = get_attached_file( $id );
 					if ( $file && file_exists( $file ) ) {
-						MM_Job_Queue::write_job( 'metadata', $id, $file, 'full', [ 'trigger' => $trigger, 'job_subtype' => 'import' ] );
+						MM_Job_Queue::write_job(
+							'metadata',
+							$id,
+							$file,
+							'full',
+							[
+								'trigger'     => $trigger,
+								'job_subtype' => 'import',
+							]
+						);
 						++$count;
 					} else {
 						++$skipped;

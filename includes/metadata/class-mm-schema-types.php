@@ -83,7 +83,7 @@ class MM_Schema_Types {
 	public static function get_fields_by_type( bool $wc_active = false ): array {
 		return [
 			// ── Event ─────────────────────────────────────────────────────────
-			'Event' => [
+			'Event'              => [
 				[
 					'key'         => 'event_start_date',
 					'label'       => 'Start Date & Time',
@@ -216,10 +216,10 @@ class MM_Schema_Types {
 					'placeholder' => '',
 					'description' => 'Required for Google rich results if event is online or mixed.',
 					'options'     => [
-						''                                    => '— Not specified —',
-						'OfflineEventAttendanceMode'         => 'In-Person Only',
-						'OnlineEventAttendanceMode'          => 'Online Only',
-						'MixedEventAttendanceMode'           => 'Mixed (In-Person + Online)',
+						''                           => '— Not specified —',
+						'OfflineEventAttendanceMode' => 'In-Person Only',
+						'OnlineEventAttendanceMode'  => 'Online Only',
+						'MixedEventAttendanceMode'   => 'Mixed (In-Person + Online)',
 					],
 				],
 				[
@@ -231,28 +231,28 @@ class MM_Schema_Types {
 					'placeholder' => '',
 					'description' => 'Category of event (used by Google for rich results filtering).',
 					'options'     => [
-						''                  => '— Not specified —',
-						'BusinessEvent'     => 'Business Event',
-						'ChildrensEvent'    => "Children's Event",
-						'ComedyEvent'       => 'Comedy Event',
-						'DanceEvent'        => 'Dance Event',
-						'ExhibitionEvent'   => 'Exhibition Event',
-						'FestivalEvent'     => 'Festival Event',
-						'FoodEvent'         => 'Food Event',
-						'LiteraryEvent'     => 'Literary Event',
-						'MusicEvent'        => 'Music Event',
-						'PoliticalEvent'    => 'Political Event',
-						'SaleEvent'         => 'Sale Event',
-						'SocialEvent'       => 'Social Event',
-						'SportsEvent'       => 'Sports Event',
-						'TheaterEvent'      => 'Theater Event',
-						'VisualArtsEvent'   => 'Visual Arts Event',
+						''                => '— Not specified —',
+						'BusinessEvent'   => 'Business Event',
+						'ChildrensEvent'  => "Children's Event",
+						'ComedyEvent'     => 'Comedy Event',
+						'DanceEvent'      => 'Dance Event',
+						'ExhibitionEvent' => 'Exhibition Event',
+						'FestivalEvent'   => 'Festival Event',
+						'FoodEvent'       => 'Food Event',
+						'LiteraryEvent'   => 'Literary Event',
+						'MusicEvent'      => 'Music Event',
+						'PoliticalEvent'  => 'Political Event',
+						'SaleEvent'       => 'Sale Event',
+						'SocialEvent'     => 'Social Event',
+						'SportsEvent'     => 'Sports Event',
+						'TheaterEvent'    => 'Theater Event',
+						'VisualArtsEvent' => 'Visual Arts Event',
 					],
 				],
 			],
 
 			// ── Service ───────────────────────────────────────────────────────
-			'Service' => [
+			'Service'            => [
 				[
 					'key'         => 'service_type',
 					'label'       => 'Service Type',
@@ -320,11 +320,11 @@ class MM_Schema_Types {
 
 			// ── FAQPage ──────────────────────────────────────────────────────
 			// Fields are dynamically rendered in the metabox (not static field defs).
-			'FAQPage' => [],
+			'FAQPage'            => [],
 
 			// ── HowTo ──────────────────────────────────────────────────────
 			// Steps are dynamically rendered; these are HowTo-level fields.
-			'HowTo' => [
+			'HowTo'              => [
 				[
 					'key'         => 'howto_total_time',
 					'label'       => 'Total Time',
@@ -355,7 +355,7 @@ class MM_Schema_Types {
 			],
 
 			// ── Product ───────────────────────────────────────────────────────
-			'Product' => [
+			'Product'            => [
 				[
 					'key'         => 'product_brand',
 					'label'       => 'Brand',
@@ -401,7 +401,7 @@ class MM_Schema_Types {
 			],
 
 			// ── TouristTrip ───────────────────────────────────────────────────
-			'TouristTrip' => [
+			'TouristTrip'        => [
 				[
 					'key'         => 'trip_departure_name',
 					'label'       => 'Departure Location',
@@ -607,7 +607,7 @@ class MM_Schema_Types {
 			],
 
 			// ── Vehicle ───────────────────────────────────────────────────────
-			'Vehicle' => [
+			'Vehicle'            => [
 				[
 					'key'         => 'vessel_year',
 					'label'       => 'Year',
@@ -674,7 +674,7 @@ class MM_Schema_Types {
 			],
 
 			// ── Course ────────────────────────────────────────────────────────
-			'Course' => [
+			'Course'             => [
 				[
 					'key'         => 'course_credential',
 					'label'       => 'Credential Awarded',
@@ -765,7 +765,7 @@ class MM_Schema_Types {
 			],
 
 			// ── VacationRental ─────────────────────────────────────────────────
-			'VacationRental' => [
+			'VacationRental'     => [
 				[
 					'key'         => 'rental_property_type',
 					'label'       => 'Property Type',
@@ -775,13 +775,13 @@ class MM_Schema_Types {
 					'placeholder' => '',
 					'description' => 'Type of rental property.',
 					'options'     => [
-						'House'          => 'House',
-						'Apartment'      => 'Apartment',
-						'Condominium'    => 'Condominium',
-						'Villa'          => 'Villa',
-						'Cabin'          => 'Cabin',
-						'Cottage'        => 'Cottage',
-						'Townhouse'      => 'Townhouse',
+						'House'       => 'House',
+						'Apartment'   => 'Apartment',
+						'Condominium' => 'Condominium',
+						'Villa'       => 'Villa',
+						'Cabin'       => 'Cabin',
+						'Cottage'     => 'Cottage',
+						'Townhouse'   => 'Townhouse',
 					],
 				],
 				[
@@ -856,9 +856,9 @@ class MM_Schema_Types {
 					'placeholder' => '',
 					'description' => '',
 					'options'     => [
-						''     => '— Not specified —',
-						'yes'  => 'Yes',
-						'no'   => 'No',
+						''    => '— Not specified —',
+						'yes' => 'Yes',
+						'no'  => 'No',
 					],
 				],
 				[
@@ -909,7 +909,7 @@ class MM_Schema_Types {
 			],
 
 			// ── Person (captains, professionals, team members) ──────────────
-			'Person' => [
+			'Person'             => [
 				[
 					'key'         => 'person_job_title',
 					'label'       => 'Job Title',
@@ -1008,7 +1008,10 @@ class MM_Schema_Types {
 					'auto_label'  => null,
 					'placeholder' => '',
 					'description' => 'Display email in detail output.',
-					'options'     => [ '1' => 'Yes', '0' => 'No' ],
+					'options'     => [
+						'1' => 'Yes',
+						'0' => 'No',
+					],
 				],
 				[
 					'key'         => 'person_show_phone',
@@ -1018,7 +1021,10 @@ class MM_Schema_Types {
 					'auto_label'  => null,
 					'placeholder' => '',
 					'description' => 'Display phone in detail output.',
-					'options'     => [ '1' => 'Yes', '0' => 'No' ],
+					'options'     => [
+						'1' => 'Yes',
+						'0' => 'No',
+					],
 				],
 			],
 		];
@@ -1176,9 +1182,9 @@ class MM_Schema_Types {
 			$cost_amount = $str( 'howto_cost_amount' );
 			if ( $cost_amount ) {
 				$out['estimatedCost'] = [
-					'@type'         => 'MonetaryAmount',
-					'currency'      => $str( 'howto_cost_currency' ) ?: 'USD',
-					'value'         => $cost_amount,
+					'@type'    => 'MonetaryAmount',
+					'currency' => $str( 'howto_cost_currency' ) ?: 'USD',
+					'value'    => $cost_amount,
 				];
 			}
 			$supply = [];
@@ -1214,9 +1220,9 @@ class MM_Schema_Types {
 				$step_image = $str( "howto_step_image_{$i}" );
 				if ( $step_name || $step_text ) {
 					$step = [
-						'@type'          => 'HowToStep',
-						'name'           => $step_name,
-						'text'           => $step_text,
+						'@type' => 'HowToStep',
+						'name'  => $step_name,
+						'text'  => $step_text,
 					];
 					if ( $step_image ) {
 						$step['image'] = $step_image;
@@ -1232,14 +1238,17 @@ class MM_Schema_Types {
 		// ── Product ───────────────────────────────────────────────────────────
 		if ( 'Product' === $type ) {
 			if ( $str( 'product_brand' ) ) {
-				$out['brand'] = [ '@type' => 'Brand', 'name' => $str( 'product_brand' ) ];
+				$out['brand'] = [
+					'@type' => 'Brand',
+					'name'  => $str( 'product_brand' ),
+				];
 			}
 			$offer = $make_offer( 'product_price', 'product_currency' );
 			if ( $offer ) {
 				$avail = $str( 'product_availability' );
-			if ( in_array( $avail, [ 'InStock', 'OutOfStock', 'PreOrder' ], true ) ) {
-				$offer['availability'] = 'https://schema.org/' . $avail;
-			}
+				if ( in_array( $avail, [ 'InStock', 'OutOfStock', 'PreOrder' ], true ) ) {
+					$offer['availability'] = 'https://schema.org/' . $avail;
+				}
 				$out['offers'] = $offer;
 			}
 		}
@@ -1248,14 +1257,21 @@ class MM_Schema_Types {
 		if ( 'TouristTrip' === $type ) {
 			$dep_name = $str( 'trip_departure_name' );
 			if ( $dep_name ) {
-				$place = [ '@type' => 'Place', 'name' => $dep_name ];
+				$place = [
+					'@type' => 'Place',
+					'name'  => $dep_name,
+				];
 				if ( $str( 'trip_departure_address' ) ) {
 					$place['address'] = $str( 'trip_departure_address' );
 				}
 				$lat = $str( 'trip_departure_lat' );
 				$lng = $str( 'trip_departure_lng' );
 				if ( $lat && $lng && is_numeric( $lat ) && is_numeric( $lng ) ) {
-					$place['geo'] = [ '@type' => 'GeoCoordinates', 'latitude' => (float) $lat, 'longitude' => (float) $lng ];
+					$place['geo'] = [
+						'@type'     => 'GeoCoordinates',
+						'latitude'  => (float) $lat,
+						'longitude' => (float) $lng,
+					];
 				}
 				$out['tripOrigin'] = $place;
 			}
@@ -1264,7 +1280,14 @@ class MM_Schema_Types {
 				$out['itinerary'] = [
 					'@type'           => 'ItemList',
 					'itemListElement' => [
-						[ '@type' => 'ListItem', 'position' => 1, 'item' => [ '@type' => 'TouristAttraction', 'name' => $dest_name ] ],
+						[
+							'@type'    => 'ListItem',
+							'position' => 1,
+							'item'     => [
+								'@type' => 'TouristAttraction',
+								'name'  => $dest_name,
+							],
+						],
 					],
 				];
 			}
@@ -1276,7 +1299,7 @@ class MM_Schema_Types {
 				$out['maximumAttendeeCapacity'] = (int) $passengers;
 			}
 			if ( $str( 'trip_tourist_type' ) ) {
-				$ttypes = array_map( 'trim', explode( ',', $str( 'trip_tourist_type' ) ) );
+				$ttypes             = array_map( 'trim', explode( ',', $str( 'trip_tourist_type' ) ) );
 				$out['touristType'] = count( $ttypes ) === 1 ? $ttypes[0] : array_values( $ttypes );
 			}
 			if ( $str( 'trip_departure_time' ) ) {
@@ -1303,10 +1326,14 @@ class MM_Schema_Types {
 			$lat = $str( 'destination_lat' );
 			$lng = $str( 'destination_lng' );
 			if ( $lat && $lng && is_numeric( $lat ) && is_numeric( $lng ) ) {
-				$out['geo'] = [ '@type' => 'GeoCoordinates', 'latitude' => (float) $lat, 'longitude' => (float) $lng ];
+				$out['geo'] = [
+					'@type'     => 'GeoCoordinates',
+					'latitude'  => (float) $lat,
+					'longitude' => (float) $lng,
+				];
 			}
 			if ( $str( 'destination_tourist_type' ) ) {
-				$ttypes = array_map( 'trim', explode( ',', $str( 'destination_tourist_type' ) ) );
+				$ttypes             = array_map( 'trim', explode( ',', $str( 'destination_tourist_type' ) ) );
 				$out['touristType'] = count( $ttypes ) === 1 ? $ttypes[0] : array_values( $ttypes );
 			}
 			if ( $str( 'destination_map_url' ) ) {
@@ -1317,11 +1344,14 @@ class MM_Schema_Types {
 			}
 			$attractions = $str( 'destination_attractions' );
 			if ( $attractions ) {
-				$names = array_map( 'trim', explode( ',', $attractions ) );
+				$names    = array_map( 'trim', explode( ',', $attractions ) );
 				$includes = [];
 				foreach ( $names as $aname ) {
 					if ( $aname ) {
-						$includes[] = [ '@type' => 'TouristAttraction', 'name' => $aname ];
+						$includes[] = [
+							'@type' => 'TouristAttraction',
+							'name'  => $aname,
+						];
 					}
 				}
 				if ( ! empty( $includes ) ) {
@@ -1339,7 +1369,10 @@ class MM_Schema_Types {
 				$out['bodyType'] = $str( 'vessel_type' );
 			}
 			if ( $str( 'vessel_manufacturer' ) ) {
-				$out['manufacturer'] = [ '@type' => 'Organization', 'name' => $str( 'vessel_manufacturer' ) ];
+				$out['manufacturer'] = [
+					'@type' => 'Organization',
+					'name'  => $str( 'vessel_manufacturer' ),
+				];
 			}
 			$passengers = $str( 'vessel_passengers' );
 			if ( $passengers && is_numeric( $passengers ) ) {
@@ -1348,7 +1381,7 @@ class MM_Schema_Types {
 			$length = $str( 'vessel_length' );
 			$engine = $str( 'vessel_engine' );
 			if ( $length || $engine ) {
-				$parts = array_filter( [ $length, $engine ] );
+				$parts                       = array_filter( [ $length, $engine ] );
 				$out['vehicleConfiguration'] = implode( ', ', $parts );
 			}
 			$amenities = $str( 'vessel_amenities' );
@@ -1356,7 +1389,11 @@ class MM_Schema_Types {
 				$items = array_filter( array_map( 'trim', explode( "\n", $amenities ) ) );
 				$props = [];
 				foreach ( $items as $item ) {
-					$props[] = [ '@type' => 'PropertyValue', 'name' => 'Amenity', 'value' => $item ];
+					$props[] = [
+						'@type' => 'PropertyValue',
+						'name'  => 'Amenity',
+						'value' => $item,
+					];
 				}
 				if ( ! empty( $props ) ) {
 					$out['additionalProperty'] = $props;
@@ -1382,7 +1419,10 @@ class MM_Schema_Types {
 				$out['courseCode'] = $str( 'course_code' );
 			}
 			if ( $str( 'course_provider' ) ) {
-				$out['provider'] = [ '@type' => 'Organization', 'name' => $str( 'course_provider' ) ];
+				$out['provider'] = [
+					'@type' => 'Organization',
+					'name'  => $str( 'course_provider' ),
+				];
 			}
 			$offer = $make_offer( 'course_price', 'course_currency' );
 			if ( $offer ) {
@@ -1405,7 +1445,7 @@ class MM_Schema_Types {
 			$lat = $str( 'rental_lat' );
 			$lng = $str( 'rental_lng' );
 			if ( $lat && $lng && is_numeric( $lat ) && is_numeric( $lng ) ) {
-				$out['latitude'] = (float) $lat;
+				$out['latitude']  = (float) $lat;
 				$out['longitude'] = (float) $lng;
 			}
 			if ( $str( 'rental_phone' ) ) {
@@ -1424,19 +1464,25 @@ class MM_Schema_Types {
 				$out['petsAllowed'] = 'yes' === $str( 'rental_pets_allowed' );
 			}
 			if ( $str( 'rental_amenities' ) ) {
-				$amenities = array_map( 'trim', explode( ',', $str( 'rental_amenities' ) ) );
-				$out['amenityFeature'] = array_map( function ( $a ) {
-					return [
-						'@type' => 'LocationFeatureSpecification',
-						'name'  => $a,
-						'value' => true,
-					];
-				}, array_filter( $amenities ) );
+				$amenities             = array_map( 'trim', explode( ',', $str( 'rental_amenities' ) ) );
+				$out['amenityFeature'] = array_map(
+					function ( $a ) {
+						return [
+							'@type' => 'LocationFeatureSpecification',
+							'name'  => $a,
+							'value' => true,
+						];
+					},
+					array_filter( $amenities )
+				);
 			}
 			if ( $str( 'rental_max_guests' ) && is_numeric( $str( 'rental_max_guests' ) ) ) {
 				$out['containsPlace'] = [
 					'@type'     => 'Accommodation',
-					'occupancy' => [ '@type' => 'QuantitativeValue', 'value' => (int) $str( 'rental_max_guests' ) ],
+					'occupancy' => [
+						'@type' => 'QuantitativeValue',
+						'value' => (int) $str( 'rental_max_guests' ),
+					],
 				];
 				if ( $str( 'rental_bedrooms' ) && is_numeric( $str( 'rental_bedrooms' ) ) ) {
 					$out['containsPlace']['numberOfRooms'] = (int) $str( 'rental_bedrooms' );
@@ -1446,9 +1492,9 @@ class MM_Schema_Types {
 				$booking = esc_url_raw( $str( 'rental_booking_url' ) );
 				if ( $booking ) {
 					$out['potentialAction'] = [
-						'@type'    => 'ReserveAction',
-						'target'   => $booking,
-						'result'   => [ '@type' => 'LodgingReservation' ],
+						'@type'  => 'ReserveAction',
+						'target' => $booking,
+						'result' => [ '@type' => 'LodgingReservation' ],
 					];
 				}
 			}
@@ -1468,9 +1514,15 @@ class MM_Schema_Types {
 			if ( $str( 'person_credentials' ) ) {
 				$creds = array_filter( array_map( 'trim', explode( "\n", $str( 'person_credentials' ) ) ) );
 				if ( $creds ) {
-					$out['hasCredential'] = array_map( function ( $c ) {
-						return [ '@type' => 'EducationalOccupationalCredential', 'name' => $c ];
-					}, $creds );
+					$out['hasCredential'] = array_map(
+						function ( $c ) {
+							return [
+								'@type' => 'EducationalOccupationalCredential',
+								'name'  => $c,
+							];
+						},
+						$creds
+					);
 				}
 			}
 			if ( $str( 'person_knows_about' ) ) {

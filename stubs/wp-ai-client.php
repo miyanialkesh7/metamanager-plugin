@@ -4,7 +4,6 @@
  * WP_AI_Client_Prompt_Builder). Absent from the WP stubs package (older
  * WP baselines) — declared here for static analysis only.
  */
-
 function wp_supports_ai(): bool {
 }
 
