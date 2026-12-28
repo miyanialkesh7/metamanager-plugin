@@ -22,6 +22,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 
 
+## [Unreleased]
+
+### Fixed
+- `daemon-compatibility.json` is valid JSON again. Leftover merge conflict markers have been removed.
+
 ## [2.3.470] - 2026-12-22
 
 ### Changed
