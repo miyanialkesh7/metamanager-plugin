@@ -2,10 +2,22 @@
     <h2>What This Plugin Does</h2>
     <p>Metadata governs how search engines, social platforms, and AI crawlers understand your content. Metamanager manages all of it at two layers:</p>
     <ul>
-        <li><strong>Media layer:</strong> Lossless compression and bidirectional metadata sync between WordPress fields and embedded file tags. Requires OS daemons.</li>
-        <li><strong>Web layer:</strong> SEO titles, descriptions, Open Graph, Schema.org JSON-LD, sitemaps, robots.txt, broken link checker, business profile. Works on any host.</li>
+        <li><strong>Media layer:</strong> Lossless compression, WebP generation, bidirectional metadata sync, geolocation automations, image licensing. Requires OS daemons.</li>
+        <li><strong>Web layer:</strong> SEO titles, descriptions, Open Graph, Schema.org JSON-LD, sitemaps, robots.txt, broken link checker, business profile, custom post types. Works on any host.</li>
     </ul>
-    <p>The plugin works without daemons for web/SEO features. Jobs queue but don't execute until daemons are running.</p>
+    <p>Jobs are stored in three database tables (<code>wp_mm_webp_queue</code>, <code>wp_mm_compress_queue</code>, <code>wp_mm_meta_queue</code>). Daemons poll the database and process jobs. The plugin works without daemons for web/SEO features.</p>
+</section>
+
+<section id="webp">
+    <h2>WebP Generation</h2>
+    <p>Dedicated WebP pipeline with its own queue, daemon, and status tracking. Automatic WebP generation for JPEG/PNG uploads via <code>cwebp</code> (quality 80). Each WebP is registered as a WordPress attachment and cascades metadata embedding.</p>
+    <ul>
+        <li><strong>Own queue:</strong> <code>wp_mm_webp_queue</code> — separate from compression and metadata queues</li>
+        <li><strong>Own daemon:</strong> <code>metamanager-webp-daemon</code> — runs independently</li>
+        <li><strong>Own status:</strong> Dashboard tab shows WebP queue counts and daemon health</li>
+        <li><strong>Full-size only:</strong> One WebP job per image; WordPress generates all sizes natively</li>
+    </ul>
+    <pre><code>sudo systemctl status metamanager-webp-daemon</code></pre>
 </section>
 
 <section id="media">
@@ -23,6 +35,7 @@
             <tr><td>Caption</td><td>WP Excerpt</td><td>No</td></tr>
             <tr><td>Alt Text</td><td>WP Alt Field</td><td>No</td></tr>
             <tr><td>Creator</td><td>Per-image field</td><td>Yes</td></tr>
+            <tr><td>Creator Type</td><td>Person / Organization</td><td>Yes</td></tr>
             <tr><td>Copyright</td><td>Per-image field</td><td>Yes</td></tr>
             <tr><td>Owner</td><td>Per-image field</td><td>Yes</td></tr>
             <tr><td>Publisher</td><td>Site name (auto)</td><td>Yes</td></tr>
@@ -32,20 +45,39 @@
             <tr><td>Keywords</td><td>Per-image field</td><td>Yes</td></tr>
             <tr><td>Date Created</td><td>Per-image field</td><td>Yes</td></tr>
             <tr><td>Rating</td><td>Per-image field (0-5)</td><td>Yes</td></tr>
-            <tr><td>City</td><td>Per-image field</td><td>Yes</td></tr>
-            <tr><td>State</td><td>Per-image field</td><td>Yes</td></tr>
-            <tr><td>Country</td><td>Per-image field</td><td>Yes</td></tr>
+            <tr><td>City</td><td>Per-image field / Geocode</td><td>Yes</td></tr>
+            <tr><td>State</td><td>Per-image field / Geocode</td><td>Yes</td></tr>
+            <tr><td>Country</td><td>Per-image field / Geocode</td><td>Yes</td></tr>
+            <tr><td>License URL</td><td>Per-image field</td><td>Yes</td></tr>
+            <tr><td>Acquire License URL</td><td>Per-image field</td><td>Yes</td></tr>
         </tbody>
     </table>
+
+    <h3>Creator Type</h3>
+    <p>Entity type for schema.org creator output. <strong>Person</strong> for individuals, <strong>Organization</strong> for businesses. Stored as <code>mm_creator_type</code> and used in ImageObject schema. Editor select + bulk control.</p>
+
+    <h3>Geolocation Automations</h3>
+    <p>Reverse-geocode GPS coordinates to address fields automatically. When images have GPS EXIF data, the system queries the Google Geocoding API to populate City, State, and Country fields.</p>
+    <ul>
+        <li><strong>GPS import:</strong> Camera EXIF GPS → <code>_mm_gps_lat</code>, <code>_mm_gps_lon</code>, <code>_mm_gps_alt</code></li>
+        <li><strong>Reverse geocode:</strong> GPS → City, State, Country via Google API</li>
+        <li><strong>Bulk action:</strong> Select images in Media Library → Geocode</li>
+        <li><strong>Schema output:</strong> Location data feeds ImageObject and LocalBusiness JSON-LD</li>
+    </ul>
+
+    <h3>Image Licensing</h3>
+    <p>Manage license and acquire-license URLs per image. All five attribution fields (<code>creator</code>, <code>creditText</code>, <code>copyrightNotice</code>, <code>license</code>, <code>acquireLicensePage</code>) are an all-or-nothing group for Google Image Metadata validation.</p>
+    <ul>
+        <li><strong>Bulk action:</strong> Select images → Set Image Licensing</li>
+        <li><strong>License URL:</strong> Link to the license terms</li>
+        <li><strong>Acquire License URL:</strong> Link to purchase/obtain the license</li>
+    </ul>
 
     <h3>Bidirectional Sync</h3>
     <ul>
         <li><strong>File to WordPress:</strong> On upload, ExifTool reads embedded tags and populates empty WordPress fields. Existing values are never overwritten.</li>
         <li><strong>WordPress to File:</strong> After save, the daemon writes WordPress values back into the file.</li>
     </ul>
-
-    <h3>GPS</h3>
-    <p>GPS coordinates from camera EXIF are imported automatically and stored as <code>_mm_gps_lat</code>, <code>_mm_gps_lon</code>, <code>_mm_gps_alt</code>. Used in Schema.org ImageObject output.</p>
 
     <h3>Supported Formats</h3>
     <table>
@@ -60,7 +92,7 @@
     </table>
 
     <h3>Dashboard</h3>
-    <p>Top-level "Metamanager" menu with job queue, searchable history, cron event tracking, daemon health indicators, and bulk action controls. Auto-refreshes every 5 seconds.</p>
+    <p>Top-level "Metamanager" menu with three queue tabs (WebP / Compression / Metadata), searchable history, cron event tracking, daemon health indicators, and bulk action controls. Auto-refreshes every 5 seconds.</p>
 
     <h3>Media Library Columns</h3>
     <ul>
@@ -72,6 +104,8 @@
     <ul>
         <li><strong>Compress Lossless:</strong> Queues compression for selected attachments</li>
         <li><strong>Inject Site Info:</strong> Writes Publisher and Website into IPTC/XMP</li>
+        <li><strong>Geocode:</strong> Reverse-geodes GPS to City/State/Country via Google API</li>
+        <li><strong>Set Image Licensing:</strong> Sets license and acquire-license URLs</li>
     </ul>
 
     <h3>Write-back Verification</h3>
@@ -100,7 +134,7 @@ wp metamanager stats</code></pre>
     <h3>Schema.org JSON-LD</h3>
     <p>Emits a @graph on every page with nodes for WebSite, WebPage, BreadcrumbList, Article, BlogPosting, Person, LocalBusiness, ImageObject, VideoObject, AudioObject, DigitalDocument, Product, Event, Service, HowTo, FAQPage.</p>
 
-    <h3>Custom Post Types</h3>
+    <h3>Custom Post Types (SiteOrigin Page Builder Integration)</h3>
     <table>
         <thead><tr><th>Post Type</th><th>Schema Type</th><th>Key Fields</th></tr></thead>
         <tbody>
@@ -110,6 +144,7 @@ wp metamanager stats</code></pre>
             <tr><td>mm_faq_page</td><td>FAQPage</td><td>Up to 20 Q&A pairs</td></tr>
         </tbody>
     </table>
+    <p>All schema CPTs are integrated with <strong>SiteOrigin Page Builder</strong> via <code>siteorigin_panels_post_types</code> filter and settings sync. Panels data is stored and rendered correctly on all schema post types.</p>
 
     <h3>Page Templates</h3>
     <p>mm-about (AboutPage), mm-contact (ContactPage), mm-calendar (Calendar). Auto-generated from business profile and events.</p>
@@ -161,6 +196,7 @@ wp metamanager metadata schema-test https://example.com/page</code></pre>
             <tr><td>REST API IP allowlist</td><td>Empty</td><td>Comma-separated IPs. Empty = no restriction.</td></tr>
             <tr><td>Upload receipt CC</td><td>Empty</td><td>Extra CC address for upload receipts.</td></tr>
             <tr><td>Auto provenance</td><td>On</td><td>Embed Publisher (site name) and Website (site URL) in metadata.</td></tr>
+            <tr><td>Google Geocoding API key</td><td>Empty</td><td>For reverse-geocoding GPS to address fields.</td></tr>
             <tr><td>Delete data on uninstall</td><td>Off</td><td>Remove all data when plugin is deleted.</td></tr>
         </tbody>
     </table>
@@ -180,7 +216,7 @@ wp metamanager metadata schema-test https://example.com/page</code></pre>
     <p>Network activation creates DB tables and schedules cron on every site. New sites handled via wp_initialize_site hook.</p>
 
     <h3>Updating</h3>
-    <p>Updates appear in Dashboard → Updates. After updating, restart daemons: <code>sudo systemctl restart metamanager-compress-daemon metamanager-meta-daemon</code></p>
+    <p>Updates appear in Dashboard → Updates. After updating, restart daemons: <code>sudo systemctl restart metamanager-compress-daemon metamanager-meta-daemon metamanager-webp-daemon</code></p>
 </section>
 
 <section id="install">
@@ -194,6 +230,7 @@ wp metamanager metadata schema-test https://example.com/page</code></pre>
     <pre><code>wp plugin install metamanager --activate</code></pre>
     <h3>Verify</h3>
     <pre><code>systemctl status metamanager-compress-daemon
-systemctl status metamanager-meta-daemon</code></pre>
+systemctl status metamanager-meta-daemon
+systemctl status metamanager-webp-daemon</code></pre>
     <p>Links: <a href="https://github.com/richardkentgates/metamanager-plugin" target="_blank">GitHub</a> · <a href="https://github.com/richardkentgates/metamanager" target="_blank">Daemons</a></p>
 </section>

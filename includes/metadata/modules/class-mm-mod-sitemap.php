@@ -224,23 +224,31 @@ class MM_Mod_Sitemap_Web extends MM_Mod_Base {
 			$args['has_password'] = false;
 		}
 
-		// Exclude noindexed posts.
+		$ids = get_posts( $args );
+
+		// Exclude noindexed / sitemap-excluded posts in PHP — the same
+		// accessor the HTML sitemap filter and the robots meta use.
+		// The old meta_query matched a JSON-style '"noindex":true' against
+		// PHP-serialized meta (`s:3:"yes"` / `b:1`) and never excluded
+		// anything (proven live 2026-12-21: four noindexed pages served in
+		// hairstudio's sitemap-post-page.xml while emitting noindex).
 		if ( $s->get( 'sitemap.exclude_noindexed', true ) ) {
-			$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery
-				'relation' => 'OR',
-				array(
-					'key'     => MM_META_KEY,
-					'compare' => 'NOT EXISTS',
-				),
-				array(
-					'key'     => MM_META_KEY,
-					'value'   => '"noindex":true',
-					'compare' => 'NOT LIKE',
-				),
+			$ids = array_values(
+				array_filter(
+					$ids,
+					function ( $id ) use ( $s ) {
+						$meta = $s->get_post_meta( (int) $id );
+						if ( ! empty( $meta['noindex'] ) ) {
+							return false;
+						}
+						if ( ! empty( $meta['exclude_sitemap'] ) ) {
+							return false;
+						}
+						return true;
+					}
+				)
 			);
 		}
-
-		$ids = get_posts( $args );
 
 		$xml  = $this->xml_header();
 		$xml .= '<urlset xmlns="' . self::NS_SITEMAP . "\"\n";

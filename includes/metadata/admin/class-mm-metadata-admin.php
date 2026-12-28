@@ -152,7 +152,11 @@ public function sanitize_business( $raw ): array {
 if ( ! is_array( $raw ) ) {
 return MM_Site_Settings::business_defaults();
 }
-return MM_Site_Settings::deep_sanitize_section( $raw, MM_Site_Settings::business_defaults() );
+$out = MM_Site_Settings::deep_sanitize_section( $raw, MM_Site_Settings::business_defaults() );
+// Fingerprint the sanitized value so the form can verify the database write
+// actually landed — "Settings saved." must mean saved, not assumed.
+set_transient( 'mm_business_save_fingerprint', md5( wp_json_encode( $out ) ), MINUTE_IN_SECONDS );
+return $out;
 }
 
 // -------------------------------------------------------------------------
@@ -226,6 +230,37 @@ $action = sanitize_key( $_POST['tools_action'] ?? '' );
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', MM_Mod_Links::table_name() ) );
 				wp_send_json_success( 'Link table purged.' );
+
+			case 'ensure_site_pages':
+				$pages = MM_Page_Generator::ensure_pages();
+				$missing = array();
+				foreach ( [ 'mm-about' => 'About', 'mm-contact' => 'Contact', 'mm-calendar' => 'Calendar' ] as $tpl => $label ) {
+					if ( empty( $pages[ $tpl ] ) ) {
+						$missing[] = $label;
+					}
+				}
+				if ( $missing ) {
+					wp_send_json_error( 'Failed for: ' . implode( ', ', $missing ) . '.' );
+				}
+				MM_Page_Generator::regenerate_about_and_contact();
+				MM_Page_Generator::regenerate_calendar();
+				wp_send_json_success( 'Site pages generated — missing pages created, existing pages left untouched.' );
+
+			case 'regenerate_page':
+				$template = sanitize_text_field( wp_unslash( $_POST['template'] ?? '' ) );
+				if ( ! isset( MM_Schema_Post_Types::TEMPLATES[ $template ] ) ) {
+					wp_send_json_error( 'Invalid template.' );
+				}
+				$pages = MM_Page_Generator::ensure_pages( $template );
+				if ( empty( $pages[ $template ] ) ) {
+					wp_send_json_error( 'Page could not be created.' );
+				}
+				$page_id = $pages[ $template ];
+				if ( get_post_meta( $page_id, '_wp_page_template', true ) !== $template ) {
+					wp_send_json_success( 'A page already owns this slug and was left untouched.' );
+				}
+				MM_Page_Generator::regenerate_page( $template );
+				wp_send_json_success( 'Page generated and refreshed.' );
 
 			default:
 				wp_send_json_error( 'Unknown action.' );

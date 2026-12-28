@@ -634,8 +634,6 @@ class MM_Site_Settings {
 				'mm_course'      => 'menu',
 				'mm_how_to'      => 'menu',
 				'mm_faq_page'    => 'menu',
-				'mm_business'    => 'menu',
-				'mm_organization'=> 'menu',
 			],
 		],
 
@@ -820,12 +818,48 @@ class MM_Site_Settings {
 	private function load(): void {
 		if ( null === $this->settings_data ) {
 			$saved              = get_option( MM_META_OPT_SETTINGS, [] );
-			$this->settings_data = self::deep_merge( self::settings_defaults(), is_array( $saved ) ? $saved : [] );
+			$this->settings_data = self::deep_merge( self::settings_defaults(), self::normalize_legacy_settings( is_array( $saved ) ? $saved : [] ) );
 		}
 		if ( null === $this->business_data ) {
 			$saved             = get_option( MM_META_OPT_BUSINESS, [] );
 			$this->business_data = self::deep_merge( self::business_defaults(), is_array( $saved ) ? $saved : [] );
 		}
+	}
+
+	/**
+	 * Normalize legacy saved shapes before the defaults merge.
+	 *
+	 * Older versions stored sitemap.post_types as a flat list of slugs and
+	 * sitemap.html_sitemap as a boolean. A list merged under a map default
+	 * lands under integer keys and the stored slugs are lost, so both shapes
+	 * are converted to the canonical structure first.
+	 */
+	public static function normalize_legacy_settings( array $data ): array {
+		if ( isset( $data['sitemap'] ) && is_array( $data['sitemap'] ) ) {
+			$pts = $data['sitemap']['post_types'] ?? null;
+			if ( is_array( $pts ) ) {
+				$clean = [];
+				if ( array_is_list( $pts ) ) {
+					foreach ( $pts as $slug ) {
+						if ( is_string( $slug ) && '' !== $slug ) {
+							$clean[ $slug ] = true;
+						}
+					}
+				} else {
+					foreach ( $pts as $slug => $on ) {
+						if ( is_string( $slug ) && '' !== $slug ) {
+							$clean[ $slug ] = (bool) $on;
+						}
+					}
+				}
+				$data['sitemap']['post_types'] = $clean;
+			}
+			$hs = $data['sitemap']['html_sitemap'] ?? null;
+			if ( null !== $hs && ! is_array( $hs ) ) {
+				$data['sitemap']['html_sitemap'] = [ 'enabled' => (bool) $hs ];
+			}
+		}
+		return $data;
 	}
 
 	public static function deep_merge( array $base, array $override, bool $merge_lists = false ): array {

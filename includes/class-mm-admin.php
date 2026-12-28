@@ -86,6 +86,7 @@ class MM_Admin {
 
 		// AJAX: Media Processing page operations (canonical MM_Media_Service calls).
 		add_action( 'wp_ajax_mm_op_compress', [ __CLASS__, 'ajax_op_compress' ] );
+		add_action( 'wp_ajax_mm_op_webp', [ __CLASS__, 'ajax_op_webp' ] );
 		add_action( 'wp_ajax_mm_op_site_info', [ __CLASS__, 'ajax_op_site_info' ] );
 		add_action( 'wp_ajax_mm_op_geocode', [ __CLASS__, 'ajax_op_geocode' ] );
 		add_action( 'wp_ajax_mm_op_licensing', [ __CLASS__, 'ajax_op_licensing' ] );
@@ -145,8 +146,8 @@ class MM_Admin {
 				'content' =>
 					'<h2>' . esc_html__( 'Pending Jobs', 'metamanager' ) . '</h2>' .
 					'<p>' . esc_html__( 'Jobs enter the queue when you upload a media file, save metadata fields on an attachment edit screen, run Scan Existing Library from this dashboard, or trigger a bulk or batch action from the Media Library.', 'metamanager' ) . '</p>' .
-					'<p>' . esc_html__( 'Each job is written as a small JSON file to one of three directories inside wp-content/metamanager-jobs/: compress/ for image compression jobs, meta/ for metadata embedding jobs, and webp/ for WebP generation jobs.', 'metamanager' ) . '</p>' .
-					'<p>' . esc_html__( 'The OS daemons watch these directories with inotifywait and process jobs immediately — no polling delay. Jobs disappear from this view as soon as a daemon processes them.', 'metamanager' ) . '</p>',
+					'<p>' . esc_html__( 'Jobs are stored in three database tables (wp_mm_webp_queue, wp_mm_compress_queue, wp_mm_meta_queue). The daemons poll the database and process jobs.', 'metamanager' ) . '</p>' .
+					'<p>' . esc_html__( 'The OS daemons poll the database every 60 seconds and process jobs. Jobs disappear from this view as soon as a daemon processes them.', 'metamanager' ) . '</p>',
 			] );
 
 			$screen->add_help_tab( [
@@ -154,8 +155,8 @@ class MM_Admin {
 				'title'   => __( 'Job Results', 'metamanager' ),
 				'content' =>
 					'<h2>' . esc_html__( 'Job Results', 'metamanager' ) . '</h2>' .
-					'<p>' . esc_html__( 'After a daemon finishes a job it writes a result JSON to the completed/ or failed/ directory. WP-Cron reads these files every 60 seconds and records them in the database.', 'metamanager' ) . '</p>' .
-					'<p>' . esc_html__( 'Completed jobs show the file size, dimensions (where applicable), timestamps, and the trigger that created the job (e.g. upload, edit, scan, batch apply, CLI). Failed jobs show a Re-queue button — click it to re-submit the original job file without any manual steps.', 'metamanager' ) . '</p>' .
+					'<p>' . esc_html__( 'After a daemon finishes a job it updates the database row status. The dashboard reads job history from the database.', 'metamanager' ) . '</p>' .
+					'<p>' . esc_html__( 'Completed jobs show the file size, dimensions (where applicable), timestamps, and the trigger that created the job (e.g. upload, edit, scan, batch apply, CLI). Failed jobs show a Re-queue button — click it to re-submit the original job without any manual steps.', 'metamanager' ) . '</p>' .
 					'<p>' . esc_html__( 'Use the search box to filter by file name, job type, or status. To remove all records, run: wp metamanager queue clear --yes (does not affect any media files).', 'metamanager' ) . '</p>',
 			] );
 
@@ -1547,7 +1548,8 @@ class MM_Admin {
 					action: 'mm_jobs_refresh',
 					nonce: '<?php echo esc_js( wp_create_nonce( 'mm_jobs_refresh' ) ); ?>',
 					s:     $('input[name="s"]').val() || '',
-					paged: $('input.mm-paged').val() || 1
+					paged: $('input.mm-paged').val() || 1,
+					tab:   $('input[name="tab"]').val() || 'webp'
 				}, function(html){
 					if (html) $('#mm-jobs-dashboard').html(html);
 				});
@@ -1833,6 +1835,7 @@ class MM_Admin {
 		// Build sanitized field map — skip empty values (blank = leave unchanged).
 		$allowed_fields = [
 			MM_Metadata::META_CREATOR,
+			MM_Metadata::META_CREATOR_TYPE,
 			MM_Metadata::META_COPYRIGHT,
 			MM_Metadata::META_OWNER,
 			MM_Metadata::META_HEADLINE,
@@ -1887,6 +1890,21 @@ class MM_Admin {
 		$ids   = array_map( 'absint', (array) ( $_POST['ids'] ?? [] ) );
 		$force = ! empty( $_POST['force'] );
 		$result = MM_Media_Service::compress( $ids, 'media_processing', $force );
+		wp_send_json_success( $result );
+	}
+
+	/** AJAX: Queue WebP generation for selected JPEG/PNG attachments (Media Processing page — the only WebP generation UI). */
+	public static function ajax_op_webp(): void {
+		check_ajax_referer( 'mm_op', 'nonce' );
+		if ( ! current_user_can( 'edit_others_posts' ) ) {
+			wp_send_json_error( 'Permission denied.' );
+		}
+		$ids   = array_map( 'absint', (array) ( $_POST['ids'] ?? [] ) );
+		$force = ! empty( $_POST['force'] );
+		$result = MM_Media_Service::generate_webp( $ids, 'media_processing', $force );
+		if ( ! empty( $result['errors'] ) ) {
+			wp_send_json_error( implode( ' ', $result['errors'] ) );
+		}
 		wp_send_json_success( $result );
 	}
 
@@ -2064,47 +2082,69 @@ class MM_Admin {
 	 */
 	private static function render_history_section(): void {
 		// phpcs:disable WordPress.Security.NonceVerification
-		$search = sanitize_text_field( wp_unslash( $_REQUEST['s'] ?? '' ) );
-		$paged  = max( 1, absint( wp_unslash( $_REQUEST['paged'] ?? '1' ) ) );
+		$search    = sanitize_text_field( wp_unslash( $_REQUEST['s'] ?? '' ) );
+		$paged     = max( 1, absint( wp_unslash( $_REQUEST['paged'] ?? '1' ) ) );
+		$active_tab = sanitize_key( wp_unslash( $_REQUEST['tab'] ?? 'webp' ) );
 		// phpcs:enable
+
+		if ( ! in_array( $active_tab, [ 'webp', 'compression', 'metadata' ], true ) ) {
+			$active_tab = 'webp';
+		}
 
 		$per_page = 25;
 
-		// Pending jobs — always shown in full, never paginated.
-		$pending_result = MM_DB::get_jobs( [ 'search' => $search, 'status' => 'pending', 'per_page' => 500, 'orderby' => 'submitted_at', 'order' => 'ASC' ] );
+		$tabs = [
+			'webp'       => __( 'WebP', 'metamanager' ),
+			'compression' => __( 'Compression', 'metamanager' ),
+			'metadata'   => __( 'Metadata', 'metamanager' ),
+		];
+
+		// Tab counts.
+		$counts = [];
+		foreach ( $tabs as $key => $label ) {
+			$counts[ $key ] = [
+				'pending'   => MM_DB::count_by_status( $key, 'pending' ),
+				'processing' => MM_DB::count_by_status( $key, 'processing' ),
+				'completed' => MM_DB::count_by_status( $key, 'completed' ),
+				'failed'    => MM_DB::count_by_status( $key, 'failed' ),
+			];
+		}
+
+		// Jobs for active tab.
+		$pending_result = MM_DB::get_jobs( [ 'search' => $search, 'status' => 'pending', 'job_type' => $active_tab, 'per_page' => 500, 'orderby' => 'submitted_at', 'order' => 'ASC' ] );
 		$pending_jobs   = $pending_result['jobs'];
 
-		// Completed / failed — paginated.
-		$done_result = MM_DB::get_jobs( [ 'search' => $search, 'status' => 'not_pending', 'paged' => $paged, 'per_page' => $per_page ] );
-		$done_jobs   = $done_result['jobs'];
-		$done_total  = $done_result['total'];
-		$total_pages = (int) ceil( $done_total / $per_page );
+		$done_result = MM_DB::get_jobs( [ 'search' => $search, 'job_type' => $active_tab, 'paged' => $paged, 'per_page' => $per_page ] );
+		$done_jobs   = array_filter( $done_result['jobs'], fn( $j ) => in_array( $j->status, [ 'completed', 'failed', 'processing' ], true ) );
+		$done_total  = $done_result['total'] - count( $pending_jobs );
+		$total_pages = max( 1, (int) ceil( max( 0, $done_total ) / $per_page ) );
 
 		echo '<div class="postbox mm-section">';
-		echo '<div class="postbox-header">'
-			. '<h2 class="hndle">' . esc_html__( 'Jobs', 'metamanager' )
-			. ( ! empty( $pending_jobs )
-				? ' <span class="mm-tag-pending">' . sprintf(
-					/* translators: %d: pending count */
-					esc_html__( '%d pending', 'metamanager' ),
-					count( $pending_jobs )
-				) . '</span>'
-				: '' )
-			. ' <span>' . sprintf(
-				/* translators: %d: completed/failed count */
-				esc_html__( '%d completed', 'metamanager' ),
-				absint( $done_total )
-			) . '</span>'
-			. '</h2>'
-			. '</div><div class="inside">';
+		echo '<div class="postbox-header"><h2 class="hndle">' . esc_html__( 'Job Queues', 'metamanager' ) . '</h2></div>';
+		echo '<div class="inside">';
+
+		// Tab navigation.
+		echo '<nav class="nav-tab-wrapper" style="margin-bottom:1em;">';
+		foreach ( $tabs as $key => $label ) {
+			$active  = $key === $active_tab ? ' nav-tab-active' : '';
+			$badge   = $counts[ $key ]['pending'] + $counts[ $key ]['processing'];
+			$badge_h = $badge > 0
+				? ' <span class="mm-tag-pending" style="margin-left:4px;">' . esc_html( (string) $badge ) . '</span>'
+				: '';
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $badge_h built with esc_html above
+			echo '<a class="nav-tab' . esc_attr( $active ) . '" href="' . esc_url( add_query_arg( [ 'tab' => $key, 'paged' => 1, 's' => $search ], admin_url( 'admin.php?page=metamanager-jobs' ) ) ) . '">' . esc_html( $label ) . $badge_h . '</a>';
+		}
+		echo '</nav>';
 
 		// Search form.
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_nonce_field returns safe HTML
 		echo '<form class="mm-search-form" style="margin-bottom:1em;display:flex;gap:8px;">'
+			. '<input type="hidden" name="page" value="metamanager-jobs">'
+			. '<input type="hidden" name="tab" value="' . esc_attr( $active_tab ) . '">'
 			. wp_nonce_field( 'mm_jobs_refresh', '_wpnonce', true, false ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			. '<input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search by file or type…', 'metamanager' ) . '" class="regular-text">'
+			. '<input type="search" name="s" value="' . esc_attr( $search ) . '" placeholder="' . esc_attr__( 'Search by file name…', 'metamanager' ) . '" class="regular-text">'
 			. '<button class="button">' . esc_html__( 'Search', 'metamanager' ) . '</button>'
-			. ( $search ? ' <a class="button" href="' . esc_url( remove_query_arg( 's' ) ) . '">' . esc_html__( 'Clear', 'metamanager' ) . '</a>' : '' )
+			. ( $search ? ' <a class="button" href="' . esc_url( add_query_arg( [ 'tab' => $active_tab, 'paged' => 1 ], admin_url( 'admin.php?page=metamanager-jobs' ) ) ) . '">' . esc_html__( 'Clear', 'metamanager' ) . '</a>' : '' )
 			. '</form>';
 
 		$table_header = '<table><thead><tr>'
@@ -2127,7 +2167,7 @@ class MM_Admin {
 			echo '</tbody></table>';
 		}
 
-		// -- Completed / failed rows --
+		// -- Completed / failed / processing rows --
 		if ( empty( $done_jobs ) && empty( $pending_jobs ) ) {
 			echo '<p style="color:#50575e;">' . esc_html__( 'No jobs recorded yet.', 'metamanager' ) . '</p>';
 		} elseif ( ! empty( $done_jobs ) ) {
@@ -2299,6 +2339,19 @@ class MM_Admin {
 
 		$nonce = wp_create_nonce( 'mm_bulk_meta_apply' );
 
+		// Fetch pending job subtypes per attachment for the grid badges.
+		$pending_subtypes = [];
+		foreach ( [ 'webp', 'compression', 'metadata' ] as $qtype ) {
+			$pending_rows = MM_DB::get_jobs( [ 'job_type' => $qtype, 'status' => 'pending', 'per_page' => 1000 ] );
+			foreach ( ( $pending_rows['jobs'] ?? [] ) as $prow ) {
+				$aid = (int) ( $prow->attachment_id ?? 0 );
+				if ( $aid ) {
+					$subtype = property_exists( $prow, 'job_subtype' ) ? $prow->job_subtype : '';
+					$pending_subtypes[ $aid ][] = $subtype ?: $qtype;
+				}
+			}
+		}
+
 		// Compressible MIME types (must match CLI compressible_mimes).
 		$compressible = array_merge(
 			[ 'image/jpeg', 'image/png', 'image/webp', 'image/avif' ],
@@ -2354,6 +2407,15 @@ class MM_Admin {
 				</div>
 				<?php endforeach; ?>
 
+					<div class="mm-field-group" data-field="<?php echo esc_attr( MM_Metadata::META_CREATOR_TYPE ); ?>" data-caps="full,xmp_only" style="margin-bottom:8px;">
+						<label style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;"><?php esc_html_e( 'Creator Type', 'metamanager' ); ?></label>
+						<select class="mm-apply-field" data-key="<?php echo esc_attr( MM_Metadata::META_CREATOR_TYPE ); ?>" style="width:100%;">
+							<option value=""><?php esc_html_e( '— leave unchanged —', 'metamanager' ); ?></option>
+							<option value="Person"><?php esc_html_e( 'Person', 'metamanager' ); ?></option>
+							<option value="Organization"><?php esc_html_e( 'Organization', 'metamanager' ); ?></option>
+						</select>
+					</div>
+
 					<div class="mm-field-group" data-field="<?php echo esc_attr( MM_Metadata::META_RATING ); ?>" data-caps="full,xmp_only" style="margin-bottom:8px;">
 						<label style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;"><?php esc_html_e( 'Rating', 'metamanager' ); ?></label>
 						<select class="mm-apply-field" data-key="<?php echo esc_attr( MM_Metadata::META_RATING ); ?>" style="width:100%;">
@@ -2390,6 +2452,9 @@ class MM_Admin {
 				<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">
 					<button id="mm-op-compress" class="button" style="width:100%;" disabled>
 						<?php esc_html_e( 'Compress Lossless', 'metamanager' ); ?>
+					</button>
+					<button id="mm-op-webp" class="button" style="width:100%;" disabled>
+						<?php esc_html_e( 'Generate WebP', 'metamanager' ); ?>
 					</button>
 					<button id="mm-op-site-info" class="button" style="width:100%;" disabled>
 						<?php esc_html_e( 'Inject Site Info', 'metamanager' ); ?>
@@ -2516,6 +2581,27 @@ class MM_Admin {
 											<?php echo esc_html( str_repeat( '★', $rating ) . str_repeat( '☆', 5 - $rating ) ); ?>
 										</div>
 									<?php endif; ?>
+									<?php
+									// Two-way sync status: WP ↔ file.
+									$synced   = get_post_meta( $id, MM_Metadata::META_SYNCED, true );
+									$verified = get_post_meta( $id, MM_Metadata::META_VERIFIED_AT, true );
+									$discrep  = get_post_meta( $id, MM_Metadata::META_VERIFY_DISCREPANCIES, true );
+									$discrep_count = $discrep ? count( (array) json_decode( (string) $discrep, true ) ) : 0;
+									if ( $discrep_count > 0 ) {
+										echo '<div style="font-size:10px;color:#d63638;margin-top:2px;" title="' . esc_attr__( 'File and WordPress metadata differ', 'metamanager' ) . '">&#9888; ' . esc_html( sprintf( _n( '%d discrepancy', '%d discrepancies', $discrep_count, 'metamanager' ), $discrep_count ) ) . '</div>';
+									} elseif ( $synced && $verified ) {
+										echo '<div style="font-size:10px;color:#00a32a;margin-top:2px;" title="' . esc_attr__( 'File and WordPress are in sync', 'metamanager' ) . '">&#10003; ' . esc_html__( 'Synced', 'metamanager' ) . '</div>';
+									} elseif ( $synced ) {
+										echo '<div style="font-size:10px;color:#0073aa;margin-top:2px;" title="' . esc_attr__( 'Metadata written to file, not yet verified', 'metamanager' ) . '">&#8635; ' . esc_html__( 'Written', 'metamanager' ) . '</div>';
+									} else {
+										echo '<div style="font-size:10px;color:#dba617;margin-top:2px;" title="' . esc_attr__( 'File metadata not yet synced from WordPress', 'metamanager' ) . '">&#9675; ' . esc_html__( 'Not synced', 'metamanager' ) . '</div>';
+									}
+									?>
+									<?php if ( ! empty( $pending_subtypes[ $id ] ) ) : ?>
+										<div style="font-size:9px;color:#dba617;margin-top:2px;" title="<?php echo esc_attr( implode( ', ', array_unique( $pending_subtypes[ $id ] ) ) ); ?>">
+											&#8987; <?php echo esc_html( implode( ', ', array_unique( $pending_subtypes[ $id ] ) ) ); ?>
+										</div>
+									<?php endif; ?>
 									<div style="font-size:9px;color:#a7aaad;margin-top:2px;"><?php echo esc_html( strtoupper( pathinfo( $mime, PATHINFO_EXTENSION ) ) ); ?></div>
 									<div class="mm-card-status" style="font-size:10px;min-height:13px;margin-top:3px;"></div>
 								</div>
@@ -2632,7 +2718,7 @@ class MM_Admin {
 				var n = $('.mm-cb:checked').length;
 				$('#mm-selection-count').text( n > 0 ? n + ' <?php echo esc_js( __( 'file(s) selected', 'metamanager' ) ); ?>' : '' );
 				$('#mm-apply-btn').prop( 'disabled', n === 0 );
-				$('#mm-op-compress, #mm-op-site-info, #mm-op-geocode, #mm-op-licensing').prop( 'disabled', n === 0 );
+				$('#mm-op-compress, #mm-op-webp, #mm-op-site-info, #mm-op-geocode, #mm-op-licensing').prop( 'disabled', n === 0 );
 				$('.mm-grid-item').each(function(){
 					$(this).toggleClass( 'mm-selected', $(this).find('.mm-cb').is(':checked') );
 				});
@@ -2735,6 +2821,11 @@ class MM_Admin {
 				runOp('mm_op_compress', {}, '#mm-op-status', this,
 					'<?php echo esc_js( __( 'Queuing…', 'metamanager' ) ); ?>',
 					'<?php echo esc_js( __( 'Compress Lossless', 'metamanager' ) ); ?>');
+			});
+			$('#mm-op-webp').on('click', function(){
+				runOp('mm_op_webp', {}, '#mm-op-status', this,
+					'<?php echo esc_js( __( 'Queuing…', 'metamanager' ) ); ?>',
+					'<?php echo esc_js( __( 'Generate WebP', 'metamanager' ) ); ?>');
 			});
 			$('#mm-op-site-info').on('click', function(){
 				runOp('mm_op_site_info', {}, '#mm-op-status', this,

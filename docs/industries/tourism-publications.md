@@ -8,7 +8,7 @@ Set your Business Profile type in **MetaManager > Business**:
 
 | Site Type | Schema Type | Example |
 |-----------|-------------|---------|
-| Tourism publication | `Organization` | ouachita.online |
+| Tourism publication | `Organization` | outdoor recreation publication |
 | Destination marketing | `Organization` | — |
 | Travel blog | `Organization` | — |
 
@@ -17,7 +17,7 @@ Set your Business Profile type in **MetaManager > Business**:
 ### TouristDestination (mm_destination)
 
 Create a Destination for each area/attraction being promoted:
-- Ouachita Parish
+- outdoor recreation Parish
 - Monroe, LA
 - West Monroe, LA
 - Kiroli Park
@@ -41,7 +41,7 @@ Write articles about local attractions, things to do, seasonal guides. Use BlogP
 ### Area Guide (page template mm-area-guide)
 
 Create an Area Guide page for each major region:
-- Ouachita Parish Area Guide
+- outdoor recreation Parish Area Guide
 - Monroe Area Guide
 
 The Area Guide template automatically aggregates Destinations and Events.
@@ -60,16 +60,16 @@ When properly configured, your site will emit:
 4. **BlogPosting** nodes for articles
 5. **ItemList** nodes on directory pages
 
-## Example: ouachita.online Setup
+## Example: outdoor recreation publication Setup
 
-1. **Business Profile:** Type = `Organization`, Name = "Ouachita Online"
+1. **Business Profile:** Type = `Organization`, Name = "outdoor recreation Online"
 2. **Pages:**
    - Home — BlogPosting default
    - About — AboutPage template
    - Contact — ContactPage template
-   - Ouachita Parish Area Guide — mm-area-guide template
+   - outdoor recreation Parish Area Guide — mm-area-guide template
 3. **Destinations:**
-   - Ouachita Parish (main destination)
+   - outdoor recreation Parish (main destination)
    - Monroe, LA
    - West Monroe, LA
    - Kiroli Park
@@ -78,6 +78,6 @@ When properly configured, your site will emit:
 4. **Events:**
    - Local festivals, markets, seasonal events
 5. **Blog Posts:**
-   - "Top 10 Things to Do in Ouachita Parish"
+   - "Top 10 Things to Do in outdoor recreation Parish"
    - "Best Restaurants in Monroe"
    - "Outdoor Adventures in West Monroe"

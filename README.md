@@ -101,7 +101,7 @@ PHP's role throughout is coordinator only: write the instruction, let the daemon
 | optipng | any | `optipng` — in EPEL 9 for RHEL-based systems |
 | cwebp | any | `webp` (apt) or `libwebp-tools` (dnf via CRB) — for lossless WebP compression |
 | ffmpeg | any | `ffmpeg` (apt/Ubuntu) or via RPM Fusion (dnf/RHEL/AlmaLinux) — installed automatically by the installer on supported distros. Required for video container remux; all other features work without it. |
-| inotify-tools | any | `inotify-tools` — in EPEL 9 for RHEL-based systems |
+
 | jq | any | JSON parsing in daemon scripts — in base repos on all tested distros |
 | systemd | v232+ | Minimum for `ProtectSystem=strict` and `ReadWritePaths=` used in service units |
 
@@ -196,9 +196,9 @@ Upload / scan / edit media file
        │   as JSON. WP-Cron applies to WP fields, never overwrites.
        │
        ▼
-Write job JSON to                   inotifywait detects new file
+Insert job row into DB              Daemon polls database every 60s
   wp-content/metamanager-jobs/             │
-  compress/  or  meta/             ◄───────┘
+  wp_mm_webp_queue                 ◄───────┘
                                           │
                                           ▼
                                    Process file:
@@ -208,12 +208,12 @@ Write job JSON to                   inotifywait detects new file
                                           │
                                           ▼
                                    Write result JSON to
-                                    completed/  or  failed/
+                                   Update row (status completed/failed)
                                           │
 WP-Cron (every 60s)        ◄─────────────┘
-reads result files,
+reads job history,
 inserts into DB,
-deletes result file
+updates dashboard
        │
        ▼
 History table updated
@@ -520,7 +520,7 @@ Paginated, filterable job history. Pagination totals in `X-WP-Total` and `X-WP-T
 | `page` | integer | `1` | |
 
 Each job object includes a `job_trigger` field indicating what created it
-(this is the history-table column name; job files carry the same value under
+(this is the history-table column name; job rows carry the same value under
 the `trigger` key — see `JOB_QUEUE_SPEC.md`):
 
 | `job_trigger` value | Meaning |
@@ -653,10 +653,10 @@ ls -la /srv/www/wordpress/wp-content/metamanager-jobs/
 **Fix:**
 ```bash
 # Find stuck files
-find /srv/www/wordpress/wp-content/metamanager-jobs -name "*.processing"
+# Check for stuck jobs in the database
 
-# Remove the .processing extension to re-queue
-sudo mv /path/to/stuck-file.json.processing /path/to/stuck-file.json
+# Reset stuck jobs to pending
+sudo -u www-data wp --path=/srv/www/wordpress db query "UPDATE wp_mm_compress_queue SET status='pending' WHERE status='processing'"
 
 # Restart daemon
 sudo systemctl restart metamanager-compress-daemon
@@ -668,9 +668,9 @@ sudo systemctl restart metamanager-compress-daemon
 
 **Fix:**
 1. Check if daemons are running: `systemctl status metamanager-meta-daemon`
-2. Check job queue: `ls /srv/www/wordpress/wp-content/metamanager-jobs/meta/`
-3. Check completed jobs: `ls /srv/www/wordpress/wp-content/metamanager-jobs/completed/`
-4. Check for failed jobs: `ls /srv/www/wordpress/wp-content/metamanager-jobs/failed/`
+2. Check job queue: `wp metamanager queue status`
+3. Check completed jobs: `wp metamanager queue status`
+4. Check for failed jobs: `wp metamanager queue status`
 
 ### Compression not reducing file sizes
 
@@ -846,7 +846,7 @@ The backbone of all metadata work in Metamanager. ExifTool reads and writes EXIF
 **License:** [GPL v2](https://github.com/inotify-tools/inotify-tools/blob/master/COPYING)
 **Repository:** <https://github.com/inotify-tools/inotify-tools>
 
-`inotifywait` is the event source that makes Metamanager's daemons instant-response rather than polling. When a job JSON file is written to the queue directory, `inotifywait` fires immediately — no sleep loops, no delay. The Linux kernel's inotify subsystem does the actual watching; inotify-tools provides the userspace interface.
+Daemons poll the database every 60 seconds for pending jobs. Atomic claim prevents double-processing.
 
 ---
 
