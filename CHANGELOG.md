@@ -22,12 +22,146 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 
 
+## [2.3.470] - 2026-12-22
+
+### Changed
+- Auto-incremented version from 2.3.469 to 2.3.470
+## [2.3.469] - 2026-12-22
+
+### Changed
+- Auto-incremented version from 2.3.468 to 2.3.469
+## [2.3.468] - 2026-12-22
+
+### Changed
+- Auto-incremented version from 2.3.467 to 2.3.468
+## [2.3.467] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.466 to 2.3.467
+## [2.3.466] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.465 to 2.3.466
+## [2.3.465] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.464 to 2.3.465
+## [2.3.464] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.463 to 2.3.464
+## [2.3.463] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.462 to 2.3.463
+## [2.3.462] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.461 to 2.3.462
+## [2.3.461] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.460 to 2.3.461
+## [2.3.460] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.459 to 2.3.460
+## [2.3.459] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.458 to 2.3.459
+## [2.3.458] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.457 to 2.3.458
+## [2.3.457] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.456 to 2.3.457
+## [2.3.456] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.455 to 2.3.456
+## [Unreleased]
 
+### Fixed
+- XML sitemap noindex exclusion actually excludes: the post-sitemap
+  meta_query matched a JSON-style `'"noindex":true'` against
+  PHP-serialized meta (`s:3:"yes"` / `b:1`) and never matched anything —
+  every noindexed post stayed in the sitemap (proven live: four noindexed
+  pages in hairstudio's sitemap-post-page.xml while emitting noindex).
+  Filter in PHP after get_posts using the same accessor as the HTML
+  sitemap and the robots meta (also covers `exclude_sitemap`);
+  regression test added.
+- Search results emit no canonical link — `resolve_canonical()` returned
+  `get_search_link()` (`/search/query/`) while the crawled URL is
+  `/?s=query`, a cross-URL canonical core never produces (it emits none
+  on search). Regression test added; verified on PEO, scenicscape, sundrop.
+- Business Profile saves are verified, not assumed: the sanitizer leaves a
+  fingerprint of the sanitized value and the form re-reads the option
+  after redirect — a failed write shows an explicit "Verification failed —
+  NOT written to the database" error instead of WordPress's unconditional
+  "Settings saved." (PEO-tested both paths).
 
+### Added
+- Third archive layout **Vertical** in the Customizer (MM Archives section):
+  the Menu card stacked — image on top, then details, description, and
+  button below. `MM_Customizer::LAYOUTS` gains `vertical`; the archive CSS
+  gains the matching card rules.
+- Tag support on every schema CPT: `tags` in `supports` plus
+  `register_taxonomy_for_object_type( 'post_tag', ... )` — per WordPress
+  core source the taxonomy attachment is what powers the Tags UI (core's
+  own `post` type does not declare a `tags` support flag); tagged posts
+  appear in that tag's archive.
 
+### Fixed
+- Trip/Service/Rental Booking URL no longer auto-refills on save. It used
+  to repopulate from the business profile (falling back to /contact/) on
+  every save, so clearing it was impossible. The field stays — it saves
+  exactly what is entered, including empty.
 
+### Changed
+- Trip details: "Duration (display)" label is now just "Duration" (archive
+  cards and the single listing — the label lives in the field defs).
+- Destinations archive: only the Address detail remains — Latitude,
+  Longitude, Tourist Type, Map URL, Attractions, and Booking URL are hidden
+  on the archive cards (single listings unchanged).
+- Trips archive: Tourist Type is hidden; every other detail remains.
 
+### Fixed
+- Contact form agreement: the Terms of Service / Privacy Policy sentence
+  stays one flowing line. The checkbox label is a flex container, so every
+  text node and link was its own gap-separated flex item — selecting a ToS
+  page shattered the sentence into spaced fragments. The text is now a
+  single span (one flex item).
+- Button Styles: hover color no longer paints every button in its regular
+  state. The hover/focus rules appended the pseudo-class to the comma list
+  as a whole, so only the last selector got `:hover` — the un-suffixed ones
+  matched normally and the hover color won as the background. Suffixes now
+  land on every selector (same fix for the `.dashicons` rule).
+- Opening Hours: an explicitly cleared hours table (all rows deleted) now
+  reloads as an empty table. The save already stored `hours => []`; the
+  Business Profile template re-skeletoned any empty value, making the edit
+  look lost. The skeleton now appears only when hours were never saved.
+- Auto-pages (About/Contact/Calendar) that predate the dynamic templates
+  rendered a stale stored snapshot (including download links that ignored
+  the display checkboxes). `ensure_pages` and `regenerate_page` now adopt a
+  slug-owned page and assign its template when the content is the
+  generator's own snapshot; bare or hand-built pages are never touched.
+- Contact downloads respect the display settings: the vCard, JSON, and CSV
+  exports now omit the phone number when "Show phone" is unchecked (email
+  was already gated by "Show email").
 
+### Removed
+- `mm_business` + `mm_organization` listing CPTs (added here 2026-11-12) moved
+  to the `metamanager-local-business` add-on — the exclusive owner of business
+  listings. Registration, listing field sets, downloads (`mm_vcard` /
+  `mm_json` / `mm_csv`), LocalBusiness/Organization schema field blocks and
+  `build_node_additions()` branches, the plugin templates for those two CPTs,
+  and their archive-layout defaults left with them. Rewrite slugs `businesses` /
+  `organizations` are unchanged (URLs preserved). The site-owner profile
+  (MetaManager > Business Profile, `mm_business` schema for the website) stays
+  in core.
 
 
 
@@ -97,6 +231,270 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## [2.3.455] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.454 to 2.3.455
+## [2.3.454] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.453 to 2.3.454
+## [2.3.453] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.452 to 2.3.453
+## [2.3.452] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.451 to 2.3.452
+## [2.3.451] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.450 to 2.3.451
+## [Unreleased]
+
+### Changed
+- WebP generation is queued only from the Media Processing page (new
+  `Generate WebP` action → `MM_Media_Service::generate_webp()`). Uploads,
+  Compress Lossless, and library scan no longer queue WebP jobs;
+  `wp metamanager generate-webp` is retired with a pointer to that page.
+  Image content is never rewritten — the WebP is registered as a child
+  attachment only.
+- `wp metamanager queue status` reports all three queues and all three
+  daemons (WebP row and WebP daemon line were missing).
+
+## [2.3.450] - 2026-12-08
+
+### Changed
+- Auto-incremented version from 2.3.449 to 2.3.450
+## [2.3.449] - 2026-12-08
+
+### Changed
+- Auto-incremented version from 2.3.448 to 2.3.449
+## [2.3.448] - 2026-12-08
+
+### Changed
+- Auto-incremented version from 2.3.447 to 2.3.448
+## [2.3.447] - 2026-12-08
+
+### Changed
+- Auto-incremented version from 2.3.446 to 2.3.447
+## [2.3.446] - 2026-12-08
+
+### Fixed
+- Legacy settings shapes survive the defaults merge: `sitemap.post_types` saved as a flat list of slugs and `sitemap.html_sitemap` saved as a boolean are normalized on load (`MM_Site_Settings::normalize_legacy_settings()`), so stored post-type selections are no longer lost under integer keys
+- `[mm_sitemap]` honors the stored `sitemap.html_sitemap.post_types` selection (the Sitemaps admin checkboxes were saved but ignored); the historical `['page','post']` default is treated as unconfigured and keeps the full page/post/CPT set
+- Sitemaps admin: the HTML Sitemap post-type checkboxes tick per the same effective list the renderer uses
+
+### Changed
+- Auto-incremented version from 2.3.445 to 2.3.446
+## [2.3.445] - 2026-12-03
+
+### Changed
+- Auto-incremented version from 2.3.444 to 2.3.445
+## [2.3.444] - 2026-12-03
+
+### Changed
+- Auto-incremented version from 2.3.443 to 2.3.444
+## [2.3.443] - 2026-12-03
+
+### Changed
+- Auto-incremented version from 2.3.442 to 2.3.443
+## [2.3.442] - 2026-12-01
+
+### Changed
+- Auto-incremented version from 2.3.441 to 2.3.442
+## [2.3.441] - 2026-11-28
+
+### Changed
+- Auto-incremented version from 2.3.440 to 2.3.441
+## [2.3.440] - 2026-11-28
+
+### Changed
+- Auto-incremented version from 2.3.439 to 2.3.440
+## [2.3.439] - 2026-11-28
+
+### Changed
+- Auto-incremented version from 2.3.438 to 2.3.439
+## [2.3.438] - 2026-11-28
+
+### Changed
+- Auto-incremented version from 2.3.437 to 2.3.438
+## [2.3.437] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.436 to 2.3.437
+## [2.3.436] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.435 to 2.3.436
+## [2.3.435] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.434 to 2.3.435
+## [2.3.434] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.433 to 2.3.434
+## [2.3.433] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.432 to 2.3.433
+## [2.3.432] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.431 to 2.3.432
+## [2.3.431] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.430 to 2.3.431
+## [2.3.430] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.429 to 2.3.430
+## [2.3.429] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.428 to 2.3.429
+## [2.3.428] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.427 to 2.3.428
+## [2.3.427] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.426 to 2.3.427
+## [2.3.426] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.425 to 2.3.426
+## [2.3.425] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.424 to 2.3.425
+## [2.3.424] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.423 to 2.3.424
+## [2.3.423] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.422 to 2.3.423
+## [2.3.422] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.421 to 2.3.422
+## [2.3.421] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.420 to 2.3.421
+## [2.3.420] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.419 to 2.3.420
+## [2.3.419] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.418 to 2.3.419
+## [2.3.418] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.417 to 2.3.418
+## [2.3.417] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.416 to 2.3.417
+## [2.3.416] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.415 to 2.3.416
+## [2.3.415] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.414 to 2.3.415
+## [2.3.414] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.413 to 2.3.414
+## [2.3.413] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.412 to 2.3.413
+## [2.3.412] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.411 to 2.3.412
+## [2.3.411] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.410 to 2.3.411
+## [2.3.410] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.409 to 2.3.410
 ## [2.3.409] - 2026-11-24
 
 ### Changed

@@ -8,10 +8,10 @@ Set your Business Profile type in **MetaManager > Business**:
 
 | Business Model | Schema Type | Example |
 |---------------|-------------|---------|
-| Boat rental with captain | `BoatRental` | Prime Time Charters |
-| Fishing charter | `FishingCharter` | Charter Boat Special K |
-| Parasailing / adventure activity | `BoatTour` | Sun Dogs Parasail |
-| Sailing tour | `BoatTour` | Sail Away Destin |
+| Boat rental with captain | `BoatRental` | boat rental with captain |
+| Fishing charter | `FishingCharter` | deep sea fishing charter |
+| Parasailing / adventure activity | `BoatTour` | parasailing operator |
+| Sailing tour | `BoatTour` | sailing tour operator |
 | Generic tourism | `TourismBusiness` | — |
 
 ## Content Types to Use
@@ -81,9 +81,9 @@ When properly configured, your site will emit:
 
 All nodes cross-reference each other via `@id` links in the JSON-LD graph.
 
-## Example: Prime Time Charters Setup
+## Example: boat rental with captain Setup
 
-1. **Business Profile:** Type = `BoatRental`, Name = "Prime Time Charters"
+1. **Business Profile:** Type = `BoatRental`, Name = "boat rental with captain"
 2. **Vessels:**
    - 2022 Barletta Cabrio 200HP (24ft, 13 passengers)
    - 2022 Barletta Cabrio 150HP (24ft, 13 passengers)
@@ -99,9 +99,9 @@ All nodes cross-reference each other via `@id` links in the JSON-LD graph.
 5. **Events:**
    - Destin Fishing Rodeo (if participating)
 
-## Example: Sun Dogs Parasail Setup
+## Example: parasailing operator Setup
 
-1. **Business Profile:** Type = `BoatTour`, Name = "Sun Dogs Parasailing"
+1. **Business Profile:** Type = `BoatTour`, Name = "parasailing operatoring"
 2. **Vessels:**
    - 31ft Ocean Pro (6 passengers)
 3. **Destinations:**

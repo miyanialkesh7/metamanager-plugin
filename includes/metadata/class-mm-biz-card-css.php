@@ -90,7 +90,7 @@ class MM_Biz_Card_CSS {
 		$css .= ".gcm-biz-card__actions{display:flex;flex-direction:column;gap:8px;margin-top:16px;}\n";
 
 		// Apply button styles to ALL button/link classes across the site.
-		$btn_selectors = '.gcm-biz-card__btn,.gcm-contact-page__btn,.gcm-about-page__link,.gcm-about-page__cta-btn,.mm-person__phone-btn,.mm-person__email-btn,.mm-archive-card__link';
+		$btn_selectors = '.gcm-biz-card__btn,.gcm-contact-page__btn,.gcm-about-page__link,.gcm-about-page__cta-btn,.mm-person__phone-btn,.mm-person__email-btn,.mm-archive-card__link,.mm-contact-submit-btn';
 
 		$css .= "{$btn_selectors}{display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:background 0.2s ease,color 0.2s ease;";
 		$css .= "background:{$btn_bg};color:{$btn_text} !important;padding:{$btn_padding};";
@@ -98,10 +98,25 @@ class MM_Biz_Card_CSS {
 		$css .= "border:{$btn_border_t} solid {$btn_border_c};{$btn_shadow_css}";
 		$css .= "cursor:pointer;border:none;line-height:1.4;}\n";
 
-		$css .= "{$btn_selectors}:hover{{$hover_css}text-decoration:none;}\n";
-		$css .= "{$btn_selectors}:focus{outline:none;}\n";
+		// Suffixes must land on EVERY selector of the comma list. Appending to
+		// the list as a whole only tags the last entry, and the un-suffixed
+		// selectors then match in their normal state — the hover color wins as
+		// the regular background (same for :focus and the .dashicons rule).
+		$btn_list      = explode( ',', $btn_selectors );
+		$btn_hover_sel = implode( ',', array_map( static function ( $sel ) {
+			return $sel . ':hover';
+		}, $btn_list ) );
+		$btn_focus_sel = implode( ',', array_map( static function ( $sel ) {
+			return $sel . ':focus';
+		}, $btn_list ) );
+		$btn_dash_sel  = implode( ',', array_map( static function ( $sel ) {
+			return $sel . ' .dashicons';
+		}, $btn_list ) );
 
-		$css .= "{$btn_selectors} .dashicons{font-size:{$btn_font_size};width:auto;height:auto;flex-shrink:0;vertical-align:middle;}\n";
+		$css .= "{$btn_hover_sel}{{$hover_css}text-decoration:none;}\n";
+		$css .= "{$btn_focus_sel}{outline:none;}\n";
+
+		$css .= "{$btn_dash_sel}{font-size:{$btn_font_size};width:auto;height:auto;flex-shrink:0;vertical-align:middle;}\n";
 
 		$css .= "@media(max-width:480px){.gcm-biz-card{max-width:100%!important;}}\n";
 

@@ -116,7 +116,7 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 			'KIND:org',
 		];
 
-		if ( $phone ) { $lines[] = 'TEL;TYPE=WORK,VOICE:' . $phone; }
+		if ( $phone && ! empty( $biz['show_phone'] ) ) { $lines[] = 'TEL;TYPE=WORK,VOICE:' . $phone; }
 		if ( $email && ! empty( $biz['show_email'] ) ) { $lines[] = 'EMAIL;TYPE=WORK:' . $email; }
 		if ( $url   ) { $lines[] = 'URL:' . $url; }
 
@@ -220,7 +220,7 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 
 		$data = [
 			'name'    => $name,
-			'phone'   => sanitize_text_field( $biz['phone'] ?? '' ),
+			'phone'   => ( ! empty( $biz['show_phone'] ) ? sanitize_text_field( $biz['phone'] ?? '' ) : '' ),
 			'email'   => ( ! empty( $biz['show_email'] ) ? sanitize_email( $biz['email'] ?? '' ) : '' ),
 			'url'     => trailingslashit( home_url() ),
 			'logo'    => esc_url_raw( $biz['logo_url'] ?? '' ),
@@ -318,7 +318,7 @@ class MM_Mod_Business_Contact extends MM_Mod_Base {
 		$headers = [ 'Name', 'Phone', 'Email', 'Website', 'Logo', 'Street', 'City', 'State', 'ZIP', 'Country', 'Latitude', 'Longitude', 'Hours', 'Social', 'Description', 'Price Range', 'Service Areas' ];
 		$row     = [
 			$name,
-			sanitize_text_field( $biz['phone'] ?? '' ),
+			( ! empty( $biz['show_phone'] ) ? sanitize_text_field( $biz['phone'] ?? '' ) : '' ),
 			( ! empty( $biz['show_email'] ) ? sanitize_email( $biz['email'] ?? '' ) : '' ),
 			trailingslashit( home_url() ),
 			esc_url_raw( $biz['logo_url'] ?? '' ),

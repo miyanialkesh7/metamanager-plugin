@@ -15,6 +15,10 @@ Lossless image compression and standards-compliant metadata embedding for WordPr
 - [Changelog](https://github.com/richardkentgates/metamanager-plugin/blob/main/CHANGELOG.md)
 - [Contributing](https://github.com/richardkentgates/metamanager-plugin/blob/main/CONTRIBUTING.md)
 
+## Companion plugins
+
+- **[MetaManager Local Business](https://github.com/richardkentgates/metamanager-local-business)** — local business directory add-on: industry CPTs for business listings (Schema.org LocalBusiness), listing details, vCard/JSON/CSV downloads, sitemap registration.
+
 ## What is Metamanager?
 
 Metamanager is a WordPress plugin that provides:
@@ -32,8 +36,8 @@ Metamanager is a WordPress plugin that provides:
 
 | Component | Purpose |
 |-----------|---------|
-| `metamanager-compress-daemon.sh` | inotifywait loop — lossless JPEG/PNG/WebP/video compression via jpegtran, optipng, cwebp, ffmpeg |
-| `metamanager-meta-daemon.sh` | inotifywait loop — EXIF/IPTC/XMP metadata read and write via ExifTool |
+| `metamanager-compress-daemon.sh` | DB polling (60s) — lossless JPEG/PNG/WebP/video compression via jpegtran, optipng, cwebp, ffmpeg |
+| `metamanager-meta-daemon.sh` | DB polling (60s) — EXIF/IPTC/XMP metadata read and write via ExifTool |
 | `metamanager-install.sh` | Server installer: OS dependencies, systemd service setup |
 | systemd units | Process supervision, auto-restart, hardening (`NoNewPrivileges`, `ProtectSystem=strict`) |
 
@@ -149,7 +153,7 @@ Updates" link on the Plugins page forces an immediate re-check.
 
 Daemon updates are handled by OS apt inside the GCM maintenance window — the
 server's apt channel (test/stable) determines which version installs. The
-plugin's `MM_Daemon_Updater` is display-only (reads
+plugin's `MM_Status` is display-only (reads
 `/usr/local/lib/metamanager/VERSION` for the dashboard); it never triggers
 updates.
 

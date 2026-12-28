@@ -17,31 +17,6 @@ defined( 'ABSPATH' ) || exit;
 class MM_Job_Queue {
 
 	// -----------------------------------------------------------------------
-	// Filesystem helper
-	// -----------------------------------------------------------------------
-
-	/**
-	 * Return a direct-access filesystem instance for writing job queue files.
-	 * Always uses WP_Filesystem_Direct regardless of the global FS method so
-	 * that other plugins (e.g. those that set the global to FTP/SSH) cannot
-	 * silently break job file writes.
-	 *
-	 * @return WP_Filesystem_Direct
-	 */
-	private static function get_filesystem(): WP_Filesystem_Direct {
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
-		// Call WP_Filesystem() only to ensure FS_CHMOD_FILE / FS_CHMOD_DIR constants
-		// are defined (they are set inside WP_Filesystem(), not at file-include time).
-		// We ignore the global it sets — all actual I/O goes through WP_Filesystem_Direct.
-		if ( ! defined( 'FS_CHMOD_FILE' ) ) {
-			WP_Filesystem();
-		}
-		return new WP_Filesystem_Direct( [] );
-	}
-
-	// -----------------------------------------------------------------------
 	// Directory management
 	// -----------------------------------------------------------------------
 
@@ -50,44 +25,28 @@ class MM_Job_Queue {
 	 * Called on plugin activation and defensively before writing.
 	 */
 	public static function ensure_dirs(): void {
-		foreach ( [
-			MM_JOB_COMPRESS,
-			MM_JOB_META,
-			MM_JOB_WEBP,
-			MM_JOB_DONE,
-			MM_JOB_FAILED,
-		] as $dir ) {
-			if ( ! is_dir( $dir ) ) {
-				wp_mkdir_p( $dir );
-			}
-
-			// Drop an .htaccess in each queue dir to prevent direct HTTP access.
-			$htaccess = trailingslashit( $dir ) . '.htaccess';
-			if ( ! file_exists( $htaccess ) ) {
-				self::get_filesystem()->put_contents( $htaccess, "Deny from all\n", FS_CHMOD_FILE );
-			}
-		}
+		// DB-only mode: tables are created by MM_DB::create_or_update_tables()
 	}
 
 	// -----------------------------------------------------------------------
-	// Writing a single job file
+	// Inserting a single job row
 	// -----------------------------------------------------------------------
 
 	/**
 	 * Write one job JSON file for a single file.
 	 *
 	 * Deduplication behaviour:
-	 *   Compression — if an unclaimed .json job already exists for this
+	 *   Compression — if an unclaimed job row already exists for this
 	 *   attachment+size, the new write is suppressed entirely. Running lossless
 	 *   compression twice on the same file is wasteful and produces an identical
 	 *   result. A user-facing admin notice is queued via transient.
 	 *
-	 *   Metadata — if an unclaimed .json job already exists for this
+	 *   Metadata — if an unclaimed job row already exists for this
 	 *   attachment+size, the new job is written normally (they will run in
 	 *   sequence). A user-facing admin notice is queued so the user knows their
 	 *   update is behind an existing job and will follow it.
 	 *
-	 *   Only plain .json files are inspected — .processing files are already
+	 *   Only pending rows are inspected — processing rows are already
 	 *   owned by a running daemon subshell and are never touched here.
 	 *
 	 * Shell cross-reference: The daemon scripts (metamanager-meta-daemon.sh,
@@ -112,14 +71,6 @@ class MM_Job_Queue {
 		string $size = 'full',
 		array $extra = []
 	): string {
-		self::ensure_dirs();
-
-		$dir = match ( $type ) {
-			'compression' => MM_JOB_COMPRESS,
-			'webp'        => MM_JOB_WEBP,
-			default       => MM_JOB_META,
-		};
-
 		// Note: no deduplication at write time. The daemon's per-file flock
 		// handles concurrency safely. Suppressing writes at queue time drops
 		// work without knowing if the pending job will succeed (rule 18:
@@ -146,24 +97,8 @@ class MM_Job_Queue {
 			'metadata'       => MM_Metadata::get_fields_for_job( $attachment_id ),
 		], $extra );
 
-		$uid      = wp_generate_password( 6, false, false );
-		$filename = $dir . $attachment_id . '-' . $size . '-' . time() . '-' . $uid . '.json';
-
-		$fs    = self::get_filesystem();
-		$bytes = $fs->put_contents( $filename, (string) wp_json_encode( $job ), FS_CHMOD_FILE );
-
-		if ( false === $bytes || 0 === $bytes ) {
-			// phpcs:ignore WordPress.PHP.NoSilencedErrors
-			@error_log( sprintf(
-				'[Metamanager] Failed to write job file: %s (attachment %d, size %s)',
-				$filename,
-				$attachment_id,
-				$size
-			) );
-			return 'failed';
-		}
-
-		MM_DB::log_pending_job( $job );
+		// DB is the single source of truth. No file queues.
+		MM_DB::insert_job( $job );
 
 		return 'written';
 	}
@@ -177,7 +112,7 @@ class MM_Job_Queue {
 	 *
 	 * @param int    $attachment_id WordPress attachment ID.
 	 * @param array  $meta          Attachment metadata (from wp_get_attachment_metadata).
-	 * @param string $types         'both' | 'compression' | 'metadata'
+	 * @param string $types         'both' | 'compression' | 'metadata' | 'compress+webp'
 	 * @param array  $extra         Extra fields passed to each job.
 	 */
 	public static function enqueue_all_sizes(
@@ -199,17 +134,28 @@ class MM_Job_Queue {
 		$queue_types = match ( $types ) {
 			'compression' => [ 'compression' ],
 			'metadata'    => [ 'metadata' ],
-			'webp'        => [ 'webp' ],
 			'compress+webp' => [ 'compression', 'webp' ],
 			default       => [ 'compression', 'metadata' ],
 		};
 
-		// Full / original image.
-		foreach ( $queue_types as $type ) {
+		// WebP: one job per image (full-size only). The daemon generates the
+		// WebP and registers it; WordPress generates all sizes via
+		// wp_generate_attachment_metadata. The on_upload hook then queues
+		// metadata for those new sizes.
+		if ( in_array( 'webp', $queue_types, true ) ) {
+			self::write_job( 'webp', $attachment_id, $file, 'full', $extra );
+		}
+
+		// Compression/metadata: one job per size (full + all generated sizes).
+		$per_size_types = array_values( array_diff( $queue_types, [ 'webp' ] ) );
+		if ( empty( $per_size_types ) ) {
+			return;
+		}
+
+		foreach ( $per_size_types as $type ) {
 			self::write_job( $type, $attachment_id, $file, 'full', $extra );
 		}
 
-		// All generated sizes.
 		if ( ! empty( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
 			$dir = trailingslashit( pathinfo( $file, PATHINFO_DIRNAME ) );
 			foreach ( $meta['sizes'] as $size => $info ) {
@@ -220,7 +166,7 @@ class MM_Job_Queue {
 				if ( ! file_exists( $img_path ) ) {
 					continue;
 				}
-				foreach ( $queue_types as $type ) {
+				foreach ( $per_size_types as $type ) {
 					self::write_job( $type, $attachment_id, $img_path, $size, $extra );
 				}
 			}
@@ -257,17 +203,15 @@ class MM_Job_Queue {
 		$is_regeneration = '1' === (string) get_post_meta( $attachment_id, MM_Metadata::META_SYNCED, true );
 
 		if ( $is_image ) {
-			// Step 1 (JPEG/PNG): queue webp generation + compression.
-			// Step 2: webp daemon generates optimal WebP (cwebp -q 80), registers as attachment.
-			// Step 3 (WebP): cascade queues metadata only — WebP is already
-			//   optimal from the daemon; running compression again would
-			//   losslessly re-encode a lossy file (wasteful, potentially larger).
-			$job_types = ( 'image/webp' === $mime ) ? 'metadata' : 'compress+webp';
+			// JPEG/PNG: compression only. WebP generation is queued only from
+			// the Media Processing page (MM_Media_Service::generate_webp).
+			// WebP uploads: metadata only — already the target format.
+			$job_types = ( 'image/webp' === $mime ) ? 'metadata' : 'compression';
 			if ( $is_regeneration ) {
-				self::enqueue_all_sizes( $attachment_id, $metadata, $job_types, [ 'trigger' => 'thumbnail_regen' ] );
+				self::enqueue_all_sizes( $attachment_id, $metadata, $job_types, [ 'trigger' => 'thumbnail_regen', 'job_subtype' => 'edit' ] );
 			} else {
 				MM_Metadata::enqueue_import_job( $attachment_id );
-				self::enqueue_all_sizes( $attachment_id, $metadata, $job_types, [ 'trigger' => 'upload' ] );
+				self::enqueue_all_sizes( $attachment_id, $metadata, $job_types, [ 'trigger' => 'upload', 'job_subtype' => 'provenance' ] );
 			}
 			return $metadata;
 		}
@@ -284,7 +228,7 @@ class MM_Job_Queue {
 		} else {
 			// Re-upload of an existing file: write current WP fields back.
 			if ( MM_Metadata::can_write_meta( $mime ) ) {
-				self::write_job( 'metadata', $attachment_id, $file, 'full', [ 'trigger' => 'upload' ] );
+				self::write_job( 'metadata', $attachment_id, $file, 'full', [ 'trigger' => 'upload', 'job_subtype' => 'provenance' ] );
 			}
 		}
 
@@ -297,24 +241,12 @@ class MM_Job_Queue {
 	}
 
 	/**
-	 * delete_attachment hook: remove queued job files and compression meta.
+	 * delete_attachment hook: remove queued job rows and compression meta.
 	 *
 	 * @param int $attachment_id Attachment ID.
 	 */
 	public static function on_delete_attachment( int $attachment_id ): void {
-		// Remove any unprocessed job files for this attachment.
-		foreach ( [ MM_JOB_COMPRESS, MM_JOB_META, MM_JOB_WEBP ] as $dir ) {
-			if ( ! is_dir( $dir ) ) {
-				continue;
-			}
-			foreach ( new \GlobIterator( $dir . $attachment_id . '-*.json' ) as $file ) {
-				wp_delete_file( (string) $file );
-			}
-			// Also remove files the daemon is actively processing.
-			foreach ( new \GlobIterator( $dir . $attachment_id . '-*.json.processing' ) as $file ) {
-				wp_delete_file( (string) $file );
-			}
-		}
+		MM_DB::delete_jobs_for_attachment( $attachment_id );
 
 		// Remove all Metamanager custom metadata fields.
 		foreach ( [
@@ -348,31 +280,10 @@ class MM_Job_Queue {
 	 */
 	public static function get_pending_jobs(): array {
 		$result = [ 'compression' => [], 'metadata' => [], 'webp' => [] ];
-
-		foreach ( [
-			'compression' => MM_JOB_COMPRESS,
-			'metadata'    => MM_JOB_META,
-			'webp'        => MM_JOB_WEBP,
-		] as $type => $dir ) {
-			// Include both pending (.json) and in-progress (.json.processing) files
-			// so that daemon-locked jobs are visible in the dashboard rather than
-			// silently disappearing from the queue count.
-			$files = new \AppendIterator();
-			$files->append( new \GlobIterator( $dir . '*.json' ) );
-			$files->append( new \GlobIterator( $dir . '*.json.processing' ) );
-			foreach ( $files as $file ) {
-				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-				$job = json_decode( file_get_contents( $file->getPathname() ), true );
-				if ( ! is_array( $job ) ) {
-					continue;
-				}
-				$job['_queued_at']  = (int) filemtime( $file );
-				$job['_queue_file'] = basename( $file );
-				$job['job_type']    = $type;
-				$result[ $type ][]  = $job;
-			}
+		foreach ( [ 'compression', 'metadata', 'webp' ] as $type ) {
+			$rows = MM_DB::get_jobs( [ 'job_type' => $type, 'status' => 'pending' ] );
+			$result[$type] = $rows['jobs'] ?? [];
 		}
-
 		return $result;
 	}
 
@@ -384,7 +295,7 @@ class MM_Job_Queue {
 	 * Re-enqueue a job from the history table (e.g. to retry a failed job).
 	 *
 	 * @param int $job_id DB row ID.
-	 * @return bool True if the job file was written.
+	 * @return bool True if the job was re-inserted.
 	 */
 	public static function requeue( int $job_id ): bool {
 		$row = MM_DB::get_job( $job_id );
@@ -401,7 +312,7 @@ class MM_Job_Queue {
 			(int) $row->attachment_id,
 			$row->file_path,
 			$row->size,
-			[ 'trigger' => 'requeue', 'requeue_source_id' => $job_id ]
+			[ 'trigger' => 'requeue', 'job_subtype' => 'requeue', 'requeue_source_id' => $job_id ]
 		);
 
 		return true;

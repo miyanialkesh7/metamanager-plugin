@@ -49,23 +49,31 @@ class MM_Nav_Menu_Admin {
 			];
 		}
 
-		// CPT archives
-		if ( class_exists( 'MM_Schema_Post_Types' ) ) {
-			$types = MM_Schema_Post_Types::TYPES;
-			$cpt_items = [];
-			foreach ( $types as $slug => $config ) {
-				$label = $config[1];
-				$url   = get_post_type_archive_link( $slug );
-				if ( $url ) {
-					$cpt_items[] = [ 'title' => $label, 'url' => $url ];
-				}
+		// CPT archives — every public post type with an archive and nav-menu
+		// visibility (companion plugins register their own types), not just
+		// this plugin's schema CPTs.
+		$cpt_items = [];
+		$cpt_types = get_post_types( [ 'has_archive' => true, 'show_in_nav_menus' => true ], 'objects' );
+		foreach ( $cpt_types as $slug => $pt_obj ) {
+			if ( in_array( $slug, [ 'post', 'page', 'attachment' ], true ) ) {
+				continue;
 			}
-			if ( $cpt_items ) {
-				$groups['cpt'] = [
-					'label' => __( 'CPT Archives', 'metamanager' ),
-					'items' => $cpt_items,
-				];
+			$url = get_post_type_archive_link( $slug );
+			if ( $url ) {
+				$cpt_items[] = [ 'title' => $pt_obj->labels->name, 'url' => $url ];
 			}
+		}
+		usort(
+			$cpt_items,
+			static function ( $a, $b ) {
+				return strcasecmp( $a['title'], $b['title'] );
+			}
+		);
+		if ( $cpt_items ) {
+			$groups['cpt'] = [
+				'label' => __( 'CPT Archives', 'metamanager' ),
+				'items' => $cpt_items,
+			];
 		}
 
 		// Taxonomy archives

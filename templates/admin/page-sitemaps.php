@@ -3,8 +3,8 @@
  * Admin tab — Sitemaps.
  *
  * @var MM_Site_Settings $settings
-  *
-  * @package Metamanager
+ *
+ * @package Metamanager
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -160,8 +160,8 @@ unset( $public_taxs['post_format'] );
 
 	<h2>HTML Sitemap</h2>
 	<?php
-	$html_s    = $s->get( 'sitemap.html_sitemap', array() );
-	$html_pts  = (array) ( $html_s['post_types'] ?? array( 'page', 'post' ) );
+	$html_s    = (array) $s->get( 'sitemap.html_sitemap', array() );
+	$html_pts  = MM_Mod_Html_Sitemap::effective_post_types( $html_s );
 	$html_taxs = (array) ( $html_s['taxonomies'] ?? array() );
 	?>
 	<table class="form-table gcm-form-table">

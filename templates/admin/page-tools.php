@@ -36,6 +36,22 @@ defined( 'ABSPATH' ) || exit;
 
 	<hr>
 
+	<h2>Site Pages</h2>
+	<div class="gcm-tool-card">
+		<p class="description">Generate the template pages (About, Contact, Calendar) when missing and refresh their content. An existing page that already owns the slug is never duplicated or modified.</p>
+		<p>
+			<button type="button" class="button button-primary gcm-tool-btn" data-action="ensure_site_pages">Generate All Missing</button>
+		</p>
+		<p>
+			<button type="button" class="button gcm-tool-btn" data-action="regenerate_page" data-template="mm-about">About</button>
+			<button type="button" class="button gcm-tool-btn" data-action="regenerate_page" data-template="mm-contact">Contact</button>
+			<button type="button" class="button gcm-tool-btn" data-action="regenerate_page" data-template="mm-calendar">Calendar</button>
+		</p>
+		<div class="gcm-tool-result" id="gcm-pages-result"></div>
+	</div>
+
+	<hr>
+
 	<h2>Reset Settings</h2>
 	<div class="gcm-tool-card gcm-tool-card--danger">
 		<p class="description"><strong>Danger zone.</strong> Resets ALL plugin settings and business profile to factory defaults. Per-post/term/user meta is not affected.</p>
@@ -103,10 +119,11 @@ defined( 'ABSPATH' ) || exit;
 			$.post(ajax, {
 				action:       'mm_meta_tools_action',
 				tools_action: action,
+				template:     $btn.data('template') || '',
 				_nonce:       nonce
 			}, function(res) {
 				$btn.prop('disabled', false).text(origText);
-				var $result = $btn.next('.gcm-tool-result').show();
+				var $result = $btn.closest('.gcm-tool-card').find('.gcm-tool-result').first().show();
 				if (res.success) {
 					var msg = typeof res.data === 'string' ? res.data : 'Done.';
 					$result.html('<div class="notice notice-success inline" style="margin:8px 0"><p>' + msg + '</p></div>');
@@ -115,7 +132,7 @@ defined( 'ABSPATH' ) || exit;
 				}
 			}).fail(function() {
 				$btn.prop('disabled', false).text(origText);
-				$btn.next('.gcm-tool-result').html('<div class="notice notice-error inline"><p>Request failed.</p></div>').show();
+				$btn.closest('.gcm-tool-card').find('.gcm-tool-result').first().html('<div class="notice notice-error inline"><p>Request failed.</p></div>').show();
 			});
 		});
 	})(jQuery);

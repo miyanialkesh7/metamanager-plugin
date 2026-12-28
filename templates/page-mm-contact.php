@@ -66,22 +66,25 @@ while ( have_posts() ) {
 				$tos_url = $tos_id ? get_permalink( $tos_id ) : '';
 				?>
 				<div class="mm-form-field mm-form-checkbox">
-					<label>
-						<input type="checkbox" name="mm_cf_terms" required aria-required="true">
-						<?php esc_html_e( 'I accept the', 'metamanager' ); ?>
-						<?php if ( $tos_url ) : ?>
-							<a href="<?php echo esc_url( $tos_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Terms of Service', 'metamanager' ); ?></a>
-						<?php else : ?>
-							<?php esc_html_e( 'Terms of Service', 'metamanager' ); ?>
-						<?php endif; ?>
-						<?php esc_html_e( 'and', 'metamanager' ); ?>
-						<?php if ( $pp_url ) : ?>
-							<a href="<?php echo esc_url( $pp_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Privacy Policy', 'metamanager' ); ?></a>
-						<?php else : ?>
-							<?php esc_html_e( 'Privacy Policy', 'metamanager' ); ?>
-						<?php endif; ?>
-						<?php esc_html_e( 'for this website', 'metamanager' ); ?>
-					</label>
+						<label>
+							<input type="checkbox" name="mm_cf_terms" required aria-required="true">
+							<?php // One span = one flex item: without it every text node and link becomes its own gap-separated flex item and the sentence shatters. ?>
+							<span>
+								<?php esc_html_e( 'I accept the', 'metamanager' ); ?>
+								<?php if ( $tos_url ) : ?>
+								<a href="<?php echo esc_url( $tos_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Terms of Service', 'metamanager' ); ?></a>
+								<?php else : ?>
+								<?php esc_html_e( 'Terms of Service', 'metamanager' ); ?>
+								<?php endif; ?>
+								<?php esc_html_e( 'and', 'metamanager' ); ?>
+								<?php if ( $pp_url ) : ?>
+								<a href="<?php echo esc_url( $pp_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Privacy Policy', 'metamanager' ); ?></a>
+								<?php else : ?>
+								<?php esc_html_e( 'Privacy Policy', 'metamanager' ); ?>
+								<?php endif; ?>
+								<?php esc_html_e( 'for this website', 'metamanager' ); ?>
+							</span>
+						</label>
 					<span class="mm-field-error" data-field="terms"></span>
 				</div>
 

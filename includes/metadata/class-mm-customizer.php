@@ -3,7 +3,8 @@
  * MM_Customizer — WordPress Customizer integration for MetaManager.
  *
  * Adds a root-level "MM Archives" section with per-CPT archive layout selection.
- * Layouts: 'menu' (image left, text right) and 'grid' (image top, text below).
+ * Layouts: 'menu' (image left, text right), 'grid' (4-col grid, image top),
+ * and 'vertical' (menu card stacked — image over the details/description/button).
  *
  * @package Metamanager
  */
@@ -16,8 +17,9 @@ class MM_Customizer {
 	 * Layout options available for CPT archives.
 	 */
 	public const LAYOUTS = [
-		'menu' => 'Menu Layout',
-		'grid' => 'Grid Layout',
+		'menu'     => 'Menu Layout',
+		'grid'     => 'Grid Layout',
+		'vertical' => 'Vertical Layout',
 	];
 
 	/**
@@ -71,7 +73,7 @@ class MM_Customizer {
 	 * Get the layout for a given CPT slug.
 	 *
 	 * @param string $slug CPT slug.
-	 * @return string 'menu' or 'grid'.
+	 * @return string 'menu', 'grid', or 'vertical'.
 	 */
 	public static function get_layout( string $slug ): string {
 		$s      = MM_Site_Settings::get_instance();

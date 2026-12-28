@@ -8,9 +8,9 @@ This document describes the internal design of the Metamanager plugin: how its c
 
 | Principle | In practice |
 |-----------|-------------|
-| **PHP coordinates, OS executes** | PHP never calls `shell_exec()`, `exec()`, or any other subprocess API. All media work is delegated to OS-level daemons via JSON job files. |
+| **PHP coordinates, OS executes** | PHP never calls `shell_exec()`, `exec()`, or any other subprocess API. All media work is delegated to OS-level daemons via DB job rows. |
 | **No blocking in the request path** | Upload hooks and save hooks only write a small JSON file. They never wait for a daemon result — that happens asynchronously via WP-Cron. |
-| **One source of truth per concern** | `MM_DB` owns the schema and all SQL. `MM_Metadata` owns all field names and sync logic. `MM_Job_Queue` owns all filesystem I/O for jobs. Nothing else writes job files or query the jobs table directly. |
+| **One source of truth per concern** | `MM_DB` owns the schema and all SQL. `MM_Metadata` owns all field names and sync logic. `MM_Job_Queue` owns job enqueue. Nothing else writes jobs or queries the job tables directly. |
 | **Safe defaults** | Data is never deleted on uninstall unless explicitly opted in. Attribution fields (Creator, Copyright, Owner) are never set by bulk actions. Existing user-set values are never overwritten during import. |
 | **Minimal WordPress coupling** | Classes are plain PHP. They use WordPress APIs (wpdb, Options, Post Meta, WP-Cron, REST, WP-CLI) but have no hard dependency on plugin bootstrap order. |
 
@@ -25,7 +25,7 @@ metamanager/
 │
 ├── includes/
 │   ├── class-mm-db.php           Database layer: job log table schema, CRUD, stats, deduplication migration
-│   ├── class-mm-job-queue.php    Job file write/read/cleanup (filesystem only — no DB)
+│   ├── class-mm-job-queue.php    Job enqueue (DB only — insert_job/log_pending_job)
 │   ├── class-mm-metadata.php     Field constants, WP field sync, daemon job payload builder
 │   ├── class-mm-admin.php        All wp-admin integration: columns, panes, bulk, dashboard, help tabs
 │   ├── class-mm-settings.php     Media/compression Preferences page registration and rendering
@@ -91,12 +91,10 @@ metamanager/
 | `MM_PLUGIN_FILE` | `__FILE__` | Passed to activation/deactivation hooks |
 | `MM_PLUGIN_DIR` | `plugin_dir_path(__FILE__)` | Absolute filesystem path |
 | `MM_PLUGIN_URL` | `plugin_dir_url(__FILE__)` | URL for enqueuing assets |
-| `MM_JOB_ROOT` | `WP_CONTENT_DIR . '/metamanager-jobs'` | Parent of all queue directories |
-| `MM_JOB_COMPRESS` | `MM_JOB_ROOT . '/compress/'` | Incoming compression job files |
-| `MM_JOB_META` | `MM_JOB_ROOT . '/meta/'` | Incoming metadata job files |
-| `MM_JOB_DONE` | `MM_JOB_ROOT . '/completed/'` | Daemon-written result files |
-| `MM_JOB_FAILED` | `MM_JOB_ROOT . '/failed/'` | Daemon-written failure files |
-| `MM_JOB_TABLE` | `'metamanager_jobs'` | DB table name without prefix |
+| `MM_JOB_ROOT` | `WP_CONTENT_DIR . ./metamanager-jobs.` | PID files + status.json only (no queues) |
+| `MM_DB::table_webp()` | `{prefix}mm_webp_queue` | WebP job table |
+| `MM_DB::table_compress()` | `{prefix}mm_compress_queue` | Compression job table |
+| `MM_DB::table_meta()` | `{prefix}mm_meta_queue` | Metadata job table |
 | `MM_PID_COMPRESS` | `MM_JOB_ROOT . '/compress-daemon.pid'` | Written by compress daemon on start |
 | `MM_PID_META` | `MM_JOB_ROOT . '/meta-daemon.pid'` | Written by meta daemon on start |
 
@@ -107,7 +105,7 @@ metamanager/
 3. Register `plugins_loaded` hook for `MM_Metadata_Loader::run()` (initialises the full web-layer metadata subsystem). Admin-only classes (`MM_Admin`, `MM_Settings`, `MM_Updater`, `MM_Daemon_Updater`) are initialized inside `if (is_admin())` at `plugins_loaded` priority 5. `MM_Upload_Notify::init()` is called unconditionally.
 4. Register `rest_api_init` hook for REST routes unconditionally (REST requests are not `is_admin()`).
 5. Register `admin_init` hook for `MM_DB::create_or_update_table()` (safe to run on every request — `dbDelta` is a no-op when no schema changes are needed).
-6. Register WP-Cron intervals and the `mm_import_completed_jobs` event handler.
+6. Register WP-Cron intervals and the `mm_write_status_json` event handler.
 7. Register `delete_attachment` hook for `MM_DB::delete_jobs_for_attachment()`.
 8. `MM_Head_Emitter` registers `wp_head` hook; modules emit schema/OG/meta tags.
 9. `MM_Mod_Sitemap_Web` registers rewrite rules for sitemaps.
@@ -127,54 +125,48 @@ add_attachment / wp_generate_attachment_metadata (WP hooks)
         └─ MM_Job_Queue::on_upload()
                 │
                 ├─ MM_Metadata::enqueue_import_job()
-                │       └─ writes  meta/<attachment_id>-<size>-<time>-<uid>.json  { job_type: "import", ... }
+                │       └─ INSERT INTO wp_mm_meta_queue (job_type: "import", ...)
                 │
                 └─ MM_Job_Queue::enqueue_all_sizes(..., 'compression', ...)
-                        └─ writes  compress/<attachment_id>-<size>-<time>-<uid>.json  { job_type: "compression", ... }
+                        └─ INSERT INTO wp_mm_compress_queue (job_type: "compression", ...)
 ```
 
 ### Daemon processing (compress path)
 
 ```
-compress/<job-name>.json  written
+MM_DB::insert_job() → mm_compress_queue (status=pending)
         │
-        inotifywait (IN_CLOSE_WRITE)
-        │
-        mv → compress/<job-name>.json.processing
+        daemon polls DB (claim_next_job → status=processing)
         │
         jpegtran / optipng / cwebp / avifenc / ffmpeg
         │
-        write  completed/<job-name>.json-result.json  { status, bytes_before, bytes_after, ... }
-   OR   write  failed/<job-name>.json-result.json
-        │
-        rm compress/<job-name>.json.processing
+        MM_DB::finish_job() → status=completed/failed + details
 ```
 
 ### Daemon processing (meta path)
 
 ```
-meta/<job-name>.json  written
+MM_DB::insert_job() → mm_meta_queue (status=pending)
         │
-        inotifywait (IN_CLOSE_WRITE)
-        │
-        mv → meta/<job-name>.json.processing
+        daemon polls DB (claim_next_job → status=processing)
         │
         job_type == "import":
-            ExifTool reads embedded tags → JSON stdout → write to completed/<job-name>.json-result.json
+            ExifTool reads embedded tags → import-metadata.php → WP meta
         job_type == "metadata":
-            ExifTool writes WP field values back to the file → write to completed/<job-name>.json-result.json
+            ExifTool writes WP field values → write-metadata.php → file
         │
-        rm meta/<job-name>.json.processing
+        MM_DB::finish_job() → status=completed/failed + details
 ```
 
-### WP-Cron result import (runs every 60 seconds)
+### Result processing (inline during daemon)
 
 ```
-mm_import_completed_jobs  (WP-Cron, every 60s)
+MM_DB::finish_job() called by daemon
         │
-        MM_Job_Queue::import_completed_jobs()
-        │
-        for each file in completed/ and failed/:
+        Import result → apply_import_result() → queue write-back
+        Verify result → apply_verify_result()
+        Failed → send_failure_notification() if enabled
+```
           │
           ├─ job_type == "import":
           │     MM_Metadata::apply_imported_tags($attachment_id, $tags)
@@ -187,7 +179,7 @@ mm_import_completed_jobs  (WP-Cron, every 60s)
           └─ job_type == "metadata":
                 MM_DB::log_job($result)
         │
-        delete processed result file
+        row already updated in DB
 ```
 
 ---
@@ -202,7 +194,7 @@ CREATE TABLE wp_metamanager_jobs (
     attachment_id  BIGINT(20) UNSIGNED NOT NULL,
     image_name     VARCHAR(255) NOT NULL DEFAULT '',
     job_type       VARCHAR(32)  NOT NULL DEFAULT '',       -- 'import', 'compression', 'metadata'
-    job_trigger    VARCHAR(64)  NOT NULL DEFAULT '',       -- the job file's `trigger` value (see JOB_QUEUE_SPEC.md)
+    job_trigger    VARCHAR(64)  NOT NULL DEFAULT '',       -- the job row's `trigger` value (see JOB_QUEUE_SPEC.md)
     file_path      TEXT         NOT NULL,
     size           VARCHAR(64)  NOT NULL DEFAULT '',       -- WP size slug ('full', 'thumbnail', …)
     dimensions     VARCHAR(32)  NOT NULL DEFAULT '',
@@ -222,7 +214,7 @@ CREATE TABLE wp_metamanager_jobs (
 
 **Key constraints:**
 - `UNIQUE KEY uniq_job` — one row per `(attachment_id, job_type, size)` triple. `REPLACE INTO` is used for upserts, so a re-queue or re-compress atomically replaces the prior result.
-- `status = 'pending'` rows are written by `MM_DB::log_pending_job()` when a job file is queued. They transition to `'completed'` or `'failed'` when the cron result import runs.
+- `status = 'pending'` rows are written by `MM_DB::insert_job()` when a job is queued. They transition to `'completed'` or `'failed'` when the cron result import runs.
 
 ### Core query methods (`MM_DB`)
 
@@ -230,7 +222,7 @@ CREATE TABLE wp_metamanager_jobs (
 |--------|---------|
 | `create_or_update_table()` | `dbDelta` schema migration — safe on every `admin_init` |
 | `log_job(array)` | `REPLACE INTO` — insert or update a completed/failed row |
-| `log_pending_job(array)` | Insert a `status='pending'` row when a job file is written |
+| `log_pending_job(array)` | Insert a `status='pending'` row when a job is queued |
 | `get_jobs(array)` | Paginated, searchable job history with status filter |
 | `get_job(int)` | Fetch single row by primary key (for re-queue) |
 | `get_pending_job_types(int)` | `SELECT DISTINCT job_type WHERE status='pending'` for one attachment |
@@ -263,11 +255,11 @@ map), `trigger`.
 | Job type | Behaviour |
 |----------|-----------|
 | `compression` | If an unclaimed `.json` already exists for the same `(attachment_id, size)`, the new write is suppressed and a "duplicate compression" admin notice is queued. |
-| `metadata` | If an unclaimed `.json` already exists, the new job is written anyway (they run in sequence). A "queued behind existing job" admin notice is shown. |
+| `metadata` | If an unclaimed row already exists, the new job is inserted anyway (they run in sequence). A "queued behind existing job" admin notice is shown. |
 
 ### Directory protection
 
-`.htaccess` files with `Deny from all` are written to all four queue directories on activation (and checked defensively before each job write) to prevent direct HTTP access to job files.
+An `.htaccess` with `Deny from all` is written to the runtime directory on activation (and checked defensively before each job write) to prevent direct HTTP access.
 
 ---
 
@@ -321,7 +313,7 @@ All keys are registered via `register_post_meta()` with sanitise callbacks and `
 | `handle_bulk_actions-upload` | `handle_bulk_actions()` | Processes selected attachments |
 | `admin_enqueue_scripts` | `enqueue_assets()` | Enqueues `mm-status.js` and inline REST nonce |
 | `wp_ajax_mm_jobs_refresh` | `ajax_jobs_refresh()` | Returns live queue JSON for the dashboard |
-| `wp_ajax_mm_requeue_job` | `ajax_requeue_job()` | Re-writes the job file for a failed history row |
+| `wp_ajax_mm_requeue_job` | `ajax_requeue_job()` | Re-inserts the job row for a failed history row |
 | `wp_ajax_mm_scan_library` | `ajax_scan_library()` | Queues import jobs for all un-synced attachments |
 | `wp_ajax_mm_recompress` | `ajax_recompress()` | Re-queues compression for a single attachment |
 | `wp_ajax_mm_apply_bulk_meta` | `ajax_apply_bulk_meta()` | Applies batch metadata fields to multiple attachments |
@@ -508,17 +500,18 @@ Both shell scripts follow the same pattern:
 echo $$ > "${PID_FILE}"
 trap 'rm -f "${PID_FILE}"' EXIT
 
-# 2. inotifywait loop
-inotifywait -m -e close_write "${JOB_DIR}" | while read ...; do
-    # rename to .processing (atomic ownership claim)
-    mv "${file}" "${file}.processing"
-    # do the work
-    # write result to completed/ or failed/
-    rm "${file}.processing"
+# 2. DB polling loop
+while true; do
+    job=$(wp eval ... claim next pending row ...)
+    if [ -n "$job" ]; then
+        # do the work
+        # finish row (status=completed/failed)
+    fi
+    sleep 60
 done
 ```
 
-The `.processing` extension rename is an atomic ownership claim: if two daemon instances are ever started simultaneously, only one will succeed in renaming the file.
+The atomic UPDATE claim prevents double-processing: if two daemon instances are ever started simultaneously, only one will succeed in claiming the row.
 
 ### PID file
 
@@ -549,8 +542,8 @@ Both service units include:
 | Result directories | `MM_JOB_DONE`, `MM_JOB_FAILED` constants (`metamanager.php:50-51`) | `JOB_DONE="${JOB_ROOT}/completed"` and `failed` |
 | PID files | `MM_PID_COMPRESS`, `MM_PID_META` constants (`metamanager.php:61-62`) | `PID_FILE="${JOB_ROOT}/compress-daemon.pid"` and `meta-daemon.pid` |
 | Job file format | `MM_Job_Queue::write_job()` — JSON via `wp_json_encode()` | `jq -r '.file_path'` etc. to parse |
-| Atomic claim | PHP writes `<attachment_id>-<size>-<time>-<uid>.json` | Daemon `mv` to `*.json.processing` |
-| Result format | `mm_import_completed_jobs()` reads `*.json` from completed/failed | `write_result()` writes JSON with status, completed_at, details |
+| Atomic claim | PHP inserts a job row`<attachment_id>-<size>-<time>-<uid>.json` | Daemon claims row via UPDATE |
+| Result format | `MM_DB::finish_job()` updates row status | `MM_DB::finish_job()` writes status, completed_at, details |
 
 ### Field Map (Metadata Embedding)
 
@@ -780,7 +773,7 @@ Lightweight WP-Cron execution tracker that wraps cron callbacks to auto-track pa
 
 | Surface | Control |
 |---------|---------|
-| Job file HTTP access | `.htaccess Deny from all` in every queue directory |
+| Runtime directory HTTP access | `.htaccess Deny from all` in runtime directory |
 | REST endpoints | IP allowlist + `mm_api_disabled` toggle before WordPress capability checks |
 | SQL queries | All user input passed through `$wpdb->prepare()` or `sanitize_*` helpers |
 | File writes | `WP_Filesystem_Direct` — no shell invocation; paths validated with `realpath()` before use |

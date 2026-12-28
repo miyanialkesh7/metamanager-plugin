@@ -58,7 +58,10 @@ function _mm_uninstall_site(): void {
 	// Exact post meta keys.
 	$meta_keys = array(
 		'mm_creator',
+		'mm_creator_type',
 		'mm_copyright',
+		'mm_license',
+		'mm_acquire_license_page',
 		'mm_owner',
 		'mm_headline',
 		'mm_credit',
@@ -90,10 +93,17 @@ function _mm_uninstall_site(): void {
 	delete_metadata( 'user', 0, '_mm_meta', '', true );
 	delete_post_meta_by_key( '_mm_wc_product_id' );
 
-	// Drop the plugin DB tables.
-	$table = $wpdb->prefix . 'metamanager_jobs';
-	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, PluginCheck.Security.DirectDB.UnescapedDBParameter
-	$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
+	// Drop the plugin DB tables (three queue tables + history + links).
+	$queue_tables = [
+		$wpdb->prefix . 'mm_webp_queue',
+		$wpdb->prefix . 'mm_compress_queue',
+		$wpdb->prefix . 'mm_meta_queue',
+		$wpdb->prefix . 'metamanager_jobs', // legacy name, in case it exists
+	];
+	foreach ( $queue_tables as $qt ) {
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		$wpdb->query( "DROP TABLE IF EXISTS `{$qt}`" );
+	}
 
 	$history_table = $wpdb->prefix . 'mm_meta_history';
 	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, PluginCheck.Security.DirectDB.UnescapedDBParameter

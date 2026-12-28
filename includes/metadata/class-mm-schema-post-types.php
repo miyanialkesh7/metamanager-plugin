@@ -22,8 +22,6 @@ class MM_Schema_Post_Types {
 		'mm_destination' => [ 'TouristDestination',  'Destinations',       [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'location' ],
 		'mm_vessel'      => [ 'Vehicle',             'Vehicles',           [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'car' ],
 		'mm_course'      => [ 'Course',              'Courses',            [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'welcome-learn-more' ],
-		'mm_business'     => [ 'LocalBusiness',      'Businesses',         [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'store' ],
-		'mm_organization' => [ 'Organization',       'Organizations',      [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'groups' ],
 		'mm_rental'       => [ 'VacationRental',     'Rentals',            [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'building' ],
 		'mm_person'      => [ 'Person',             'People',             [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'id-alt' ],
 		// AboutPage, ContactPage, Calendar are WordPress Page Templates — not CPTs.
@@ -47,11 +45,14 @@ class MM_Schema_Post_Types {
 		add_action( 'init', [ __CLASS__, 'register_post_types' ] );
 		add_action( 'add_meta_boxes', [ __CLASS__, 'add_meta_boxes' ] );
 		add_action( 'save_post', [ __CLASS__, 'save_meta' ], 10, 2 );
-		add_action( 'template_redirect', [ __CLASS__, 'maybe_serve_download' ] );
 		add_filter( 'template_include', [ __CLASS__, 'load_page_template' ] );
 		add_action( 'pre_get_posts', [ __CLASS__, 'order_archives_by_menu_order' ] );
 		add_action( 'wp_ajax_mm_search_vessels', [ __CLASS__, 'ajax_search_vessels' ] );
 		add_action( 'wp_ajax_mm_search_destinations', [ __CLASS__, 'ajax_search_destinations' ] );
+		// SiteOrigin Page Builder: enable for all schema CPTs.
+		add_filter( 'siteorigin_panels_post_types', [ __CLASS__, 'add_siteorigin_post_types' ] );
+		// Ensure SiteOrigin settings include our CPTs (belt and suspenders).
+		add_action( 'admin_init', [ __CLASS__, 'sync_siteorigin_settings' ] );
 	}
 
 	/**
@@ -155,7 +156,7 @@ class MM_Schema_Post_Types {
 		foreach ( self::TYPES as $slug => $config ) {
 			$schema_type = $config[0];
 			$short_label = $config[1];
-			$supports    = $config[2];
+			$supports    = array_merge( $config[2], array( 'tags' ) );
 			$icon        = $config[3];
 
 			register_post_type( $slug, [
@@ -177,6 +178,57 @@ class MM_Schema_Post_Types {
 				'show_in_rest' => true,
 				'show_in_menu' => 'mm-schema-dashboard',
 			] );
+			register_taxonomy_for_object_type( 'post_tag', $slug );
+		}
+	}
+
+	/**
+	 * Enable SiteOrigin Page Builder for all schema CPTs.
+	 *
+	 * SiteOrigin decides which post types support the page builder via the
+	 * siteorigin_panels_post_types filter AND the siteorigin_panels_settings
+	 * option. Without this, panels_data is stored but never rendered — the
+	 * page builder UI is absent from the edit screen and the frontend shows
+	 * raw content instead of the built layout.
+	 *
+	 * @param array $post_types Post types currently enabled.
+	 * @return array Modified post types list.
+	 */
+	public static function add_siteorigin_post_types( array $post_types ): array {
+		foreach ( self::TYPES as $slug => $config ) {
+			if ( ! in_array( $slug, $post_types, true ) ) {
+				$post_types[] = $slug;
+			}
+		}
+		return $post_types;
+	}
+
+	/**
+	 * Sync the siteorigin_panels_settings option to include schema CPTs.
+	 *
+	 * The filter alone is not enough — SiteOrigin also reads the stored
+	 * post-types array from its settings option. We merge our CPTs into it
+	 * so both the filter and the stored setting agree.
+	 */
+	public static function sync_siteorigin_settings(): void {
+		$settings = get_option( 'siteorigin_panels_settings' );
+		if ( ! is_array( $settings ) ) {
+			$settings = [];
+		}
+		$current = $settings['post-types'] ?? [ 'page', 'post' ];
+		if ( ! is_array( $current ) ) {
+			$current = [ 'page', 'post' ];
+		}
+		$changed = false;
+		foreach ( self::TYPES as $slug => $config ) {
+			if ( ! in_array( $slug, $current, true ) ) {
+				$current[] = $slug;
+				$changed   = true;
+			}
+		}
+		if ( $changed ) {
+			$settings['post-types'] = $current;
+			update_option( 'siteorigin_panels_settings', $settings );
 		}
 	}
 
@@ -1168,22 +1220,11 @@ class MM_Schema_Post_Types {
 		}
 		update_post_meta( $post_id, 'mm_schema_fields', $fields );
 
-		// Auto-populate booking URL from business profile if empty.
-		$booking_key = match ( $post->post_type ) {
-			'mm_service' => 'service_booking_url',
-			'mm_trip'    => 'trip_booking_url',
-			'mm_rental'  => 'rental_booking_url',
-			default      => '',
-		};
-		if ( $booking_key && empty( $fields[ $booking_key ] ) ) {
-			$biz         = MM_Site_Settings::get_instance()->all_business();
-			$booking_url = (string) ( $biz['booking_link'] ?? '' );
-			if ( '' === $booking_url ) {
-				$booking_url = home_url( '/contact/' );
-			}
-			$fields[ $booking_key ] = $booking_url;
-			update_post_meta( $post_id, 'mm_schema_fields', $fields );
-		}
+		// Booking URL (service/trip/rental) is a plain field: saved as entered,
+		// cleared as cleared. It used to auto-refill from the business profile
+		// (falling back to /contact/) on every save, which made removal
+		// impossible. No auto-population — future listings that need a booking
+		// link set it explicitly.
 
 		$bc_label = sanitize_text_field( wp_unslash( $_POST['mm_breadcrumb_label'] ?? '' ) );
 		update_post_meta( $post_id, 'mm_breadcrumb_label', $bc_label );
@@ -1255,11 +1296,10 @@ class MM_Schema_Post_Types {
 							'Event'      => [ 'event_currency', 'event_status', 'event_attendance_mode', 'event_ticket_url' ],
 							'HowTo'      => [ 'howto_total_time', 'howto_cost_currency' ],
 							'Product'    => [ 'product_currency' ],
-							'TouristTrip' => [ 'trip_duration_iso', 'trip_currency', 'trip_booking_url' ],
+							'TouristTrip' => [ 'trip_duration_iso', 'trip_currency', 'trip_booking_url', 'trip_tourist_type' ],
 							'Course'     => [ 'course_duration', 'course_currency', 'course_code', 'course_enrollment_url' ],
-			'LocalBusiness' => [ 'business_type', 'business_hours', 'business_location_type', 'business_show_phone', 'business_show_email', 'business_show_vcard', 'business_show_json', 'business_show_csv' ],
-							'Organization'  => [ 'org_type' ],
-							'VacationRental' => [ 'rental_property_type', 'rental_lat', 'rental_lng', 'rental_pets_allowed', 'rental_max_guests', 'rental_bedrooms', 'rental_bathrooms', 'rental_booking_url' ],
+							'TouristDestination' => [ 'destination_lat', 'destination_lng', 'destination_tourist_type', 'destination_map_url', 'destination_attractions', 'destination_booking_url' ],
+						'VacationRental' => [ 'rental_property_type', 'rental_lat', 'rental_lng', 'rental_pets_allowed', 'rental_max_guests', 'rental_bedrooms', 'rental_bathrooms', 'rental_booking_url' ],
 						];
 						$hidden = $hidden_by_type[ $type ] ?? [];
 						// Provider name visibility is a user setting (Preferences > CPT Display).
@@ -1429,13 +1469,39 @@ class MM_Schema_Post_Types {
 			update_post_meta( $post_id, 'mm_breadcrumb_label', $old_meta['breadcrumb_label'] );
 		}
 
-		// Change post type.
+		// Snapshot data that must survive the migration.
+		$thumbnail_id = get_post_meta( $post_id, '_thumbnail_id', true );
+		$post_status  = $post->post_status;
+
+		// Change post type — explicitly preserve status and featured image.
 		$result = wp_update_post( [
-			'ID'        => $post_id,
-			'post_type' => $slug,
+			'ID'          => $post_id,
+			'post_type'   => $slug,
+			'post_status' => $post_status,
 		], true );
 
-		return is_wp_error( $result ) ? false : $slug;
+		if ( is_wp_error( $result ) ) {
+			return false;
+		}
+
+		// Verify featured image survived (wp_update_post preserves postmeta,
+		// but we restore it explicitly in case anything stripped it).
+		if ( $thumbnail_id && ! get_post_meta( $post_id, '_thumbnail_id', true ) ) {
+			update_post_meta( $post_id, '_thumbnail_id', $thumbnail_id );
+		}
+
+
+		// Verify panels_data survived — SiteOrigin content is the page layout.
+		$panels = get_post_meta( $post_id, 'panels_data', true );
+		if ( empty( $panels ) ) {
+			// Panels data was lost — this is a data-loss failure. Surface it.
+			error_log( sprintf(
+				'[Metamanager] migrate_post: panels_data missing after migration of post %d to %s',
+				$post_id, $slug
+			) );
+		}
+
+		return $slug;
 	}
 
 	/**
@@ -1479,124 +1545,6 @@ class MM_Schema_Post_Types {
 	 * list of the filled fields in field-definition order — because these
 	 * are details, not decoration. URL fields render as links.
 	 */
-	/**
-	 * Serve vCard / JSON / CSV downloads for mm_business posts.
-	 *
-	 * Fired on template_redirect when ?mm_vcard=, ?mm_json=, or ?mm_csv= is present.
-	 * Respects the per-post show_* toggles.
-	 */
-	public static function maybe_serve_download(): void {
-		foreach ( [ 'mm_vcard' => 'vcard', 'mm_json' => 'json', 'mm_csv' => 'csv' ] as $param => $kind ) {
-			if ( ! isset( $_GET[ $param ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-				continue;
-			}
-			$post_id = (int) $_GET[ $param ]; // phpcs:ignore WordPress.Security.NonceVerification
-			$post    = get_post( $post_id );
-			if ( ! $post || 'mm_business' !== $post->post_type ) {
-				return;
-			}
-			$saved = get_post_meta( $post_id, 'mm_schema_fields', true );
-			if ( ! is_array( $saved ) ) {
-				$saved = [];
-			}
-			// Respect show_* toggles.
-			$toggle_key = 'business_show_' . $kind;
-			if ( isset( $saved[ $toggle_key ] ) && '0' === $saved[ $toggle_key ] ) {
-				return;
-			}
-			$name = get_the_title( $post_id );
-			if ( 'vcard' === $kind ) {
-				self::serve_vcard( $post_id, $name, $saved );
-			} elseif ( 'json' === $kind ) {
-				self::serve_json( $post_id, $name, $saved );
-			} elseif ( 'csv' === $kind ) {
-				self::serve_csv( $post_id, $name, $saved );
-			}
-			exit;
-		}
-	}
-
-	private static function serve_vcard( int $post_id, string $name, array $saved ): void {
-		$phone  = $saved['business_telephone'] ?? '';
-		$email  = $saved['business_email'] ?? '';
-		$street = $saved['business_street'] ?? '';
-		$city   = $saved['business_city'] ?? '';
-		$state  = $saved['business_state'] ?? '';
-		$zip    = $saved['business_zip'] ?? '';
-		$country = $saved['business_country'] ?? 'US';
-		$vcf  = "BEGIN:VCARD\r\nVERSION:3.0\r\n";
-		$vcf .= 'FN:' . $name . "\r\n";
-		$vcf .= 'N:;' . $name . ";;;\r\n";
-		if ( $phone ) { $vcf .= 'TEL;TYPE=WORK,VOICE:' . $phone . "\r\n"; }
-		if ( $email ) { $vcf .= 'EMAIL;TYPE=WORK:' . $email . "\r\n"; }
-		if ( $street || $city ) {
-			$vcf .= 'ADR;TYPE=WORK:;;' . $street . ';' . $city . ';' . $state . ';' . $zip . ';' . $country . "\r\n";
-		}
-		$url = get_permalink( $post_id );
-		if ( $url ) { $vcf .= 'URL:' . $url . "\r\n"; }
-		$vcf .= "END:VCARD\r\n";
-		header( 'Content-Type: text/vcard; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $name ) . '.vcf"' );
-		echo $vcf; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	}
-
-	private static function serve_json( int $post_id, string $name, array $saved ): void {
-		$out = [
-			'name'        => $name,
-			'type'        => $saved['business_type'] ?: 'LocalBusiness',
-			'phone'       => $saved['business_telephone'] ?? '',
-			'email'       => $saved['business_email'] ?? '',
-			'address'     => array_filter( [
-				'street'  => $saved['business_street'] ?? '',
-				'city'    => $saved['business_city'] ?? '',
-				'state'   => $saved['business_state'] ?? '',
-				'zip'     => $saved['business_zip'] ?? '',
-				'country' => $saved['business_country'] ?? '',
-			] ),
-			'url'         => $saved['business_url'] ?? get_permalink( $post_id ),
-			'priceRange'  => $saved['business_price_range'] ?? '',
-			'openingHours' => $saved['business_hours'] ?? '',
-			'areaServed'  => $saved['business_service_areas'] ?? '',
-			'paymentAccepted' => $saved['business_payment_accepted'] ?? '',
-		];
-		if ( ! empty( $saved['business_lat'] ) && ! empty( $saved['business_lng'] ) ) {
-			$out['geo'] = [ 'latitude' => (float) $saved['business_lat'], 'longitude' => (float) $saved['business_lng'] ];
-		}
-		header( 'Content-Type: application/json; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $name ) . '.json"' );
-		echo wp_json_encode( $out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
-	}
-
-	private static function serve_csv( int $post_id, string $name, array $saved ): void {
-		$rows = [
-			[ 'Field', 'Value' ],
-			[ 'Name', $name ],
-			[ 'Type', $saved['business_type'] ?: 'LocalBusiness' ],
-			[ 'Phone', $saved['business_telephone'] ?? '' ],
-			[ 'Email', $saved['business_email'] ?? '' ],
-			[ 'Street', $saved['business_street'] ?? '' ],
-			[ 'City', $saved['business_city'] ?? '' ],
-			[ 'State', $saved['business_state'] ?? '' ],
-			[ 'ZIP', $saved['business_zip'] ?? '' ],
-			[ 'Country', $saved['business_country'] ?? '' ],
-			[ 'Latitude', $saved['business_lat'] ?? '' ],
-			[ 'Longitude', $saved['business_lng'] ?? '' ],
-			[ 'Website', $saved['business_url'] ?? '' ],
-			[ 'Price Range', $saved['business_price_range'] ?? '' ],
-			[ 'Hours', $saved['business_hours'] ?? '' ],
-			[ 'Service Areas', $saved['business_service_areas'] ?? '' ],
-			[ 'Payment Accepted', $saved['business_payment_accepted'] ?? '' ],
-			[ 'Booking Link', $saved['business_booking_link'] ?? '' ],
-		];
-		header( 'Content-Type: text/csv; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $name ) . '.csv"' );
-		$out = fopen( 'php://output', 'w' );
-		foreach ( $rows as $row ) {
-			fputcsv( $out, $row );
-		}
-		fclose( $out );
-	}
-
 	public static function render_details_table( int $post_id ): void {
 		$post = get_post( $post_id );
 		if ( ! $post || ! self::is_schema_cpt( $post->post_type ) ) {
@@ -1620,8 +1568,6 @@ class MM_Schema_Post_Types {
 			'Product'    => [ 'product_currency' ],
 			'TouristTrip' => [ 'trip_duration_iso', 'trip_currency' ],
 			'Course'     => [ 'course_duration', 'course_currency', 'course_code' ],
-			'LocalBusiness' => [ 'business_type', 'business_hours' ],
-			'Organization'  => [ 'org_type' ],
 			'VacationRental' => [ 'rental_property_type', 'rental_lat', 'rental_lng', 'rental_pets_allowed', 'rental_max_guests', 'rental_bedrooms', 'rental_bathrooms' ],
 			'Person'     => [ 'person_show_email', 'person_show_phone' ],
 		];
@@ -1672,52 +1618,12 @@ class MM_Schema_Post_Types {
 		if ( '' === $rows ) {
 			return;
 		}
-		// LocalBusiness: apply show_* toggles and add download/map links.
-		$extras = '';
-		if ( 'LocalBusiness' === $type ) {
-			// Respect show_phone / show_email — remove those rows if disabled.
-			$show_phone = $saved['business_show_phone'] ?? '1';
-			$show_email = $saved['business_show_email'] ?? '1';
-			if ( '0' === $show_phone ) {
-				$rows = preg_replace( '/<div class="mm-detail-row"><dt>Telephone<\/dt>.*?<\/div>/s', '', $rows );
-			}
-			if ( '0' === $show_email ) {
-				$rows = preg_replace( '/<div class="mm-detail-row"><dt>Email<\/dt>.*?<\/div>/s', '', $rows );
-			}
-			// Download + map links.
-			$links = [];
-			if ( '1' === ( $saved['business_show_vcard'] ?? '1' ) ) {
-				$links[] = '<a class="mm-detail-download" href="' . esc_url( add_query_arg( 'mm_vcard', $post_id, get_permalink( $post_id ) ) ) . '">Download vCard (.vcf)</a>';
-			}
-			if ( '1' === ( $saved['business_show_json'] ?? '1' ) ) {
-				$links[] = '<a class="mm-detail-download" href="' . esc_url( add_query_arg( 'mm_json', $post_id, get_permalink( $post_id ) ) ) . '">Download JSON</a>';
-			}
-			if ( '1' === ( $saved['business_show_csv'] ?? '1' ) ) {
-				$links[] = '<a class="mm-detail-download" href="' . esc_url( add_query_arg( 'mm_csv', $post_id, get_permalink( $post_id ) ) ) . '">Download CSV</a>';
-			}
-			// Map links — only when address or geo is present and location_type is not 'none'.
-			$loc_type = $saved['business_location_type'] ?? 'brick_and_mortar';
-			$has_addr = ! empty( $saved['business_street'] ) || ! empty( $saved['business_city'] );
-			$has_geo  = ! empty( $saved['business_lat'] ) && ! empty( $saved['business_lng'] );
-			if ( 'none' !== $loc_type && ( $has_addr || $has_geo ) ) {
-				$map_query = $has_geo
-					? $saved['business_lat'] . ',' . $saved['business_lng']
-					: trim( implode( ' ', array_filter( [ $saved['business_street'] ?? '', $saved['business_city'] ?? '', $saved['business_state'] ?? '', $saved['business_zip'] ?? '' ] ) ) );
-				$links[] = '<a class="mm-detail-download" href="' . esc_url( 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $map_query ) ) . '" target="_blank" rel="noopener">Google Maps</a>';
-				$links[] = '<a class="mm-detail-download" href="' . esc_url( 'https://www.bing.com/maps?q=' . rawurlencode( $map_query ) ) . '" target="_blank" rel="noopener">Bing Maps</a>';
-				$links[] = '<a class="mm-detail-download" href="' . esc_url( 'https://maps.apple.com/?q=' . rawurlencode( $map_query ) ) . '" target="_blank" rel="noopener">Apple Maps</a>';
-			}
-			if ( $links ) {
-				$extras = '<div class="mm-detail-links">' . implode( ' ', $links ) . '</div>';
-			}
-		}
+
 		echo '<style>.mm-schema-details{margin:48px 0 24px 0}.mm-schema-details h2{font-size:20px;border-bottom:1px solid #ccc;padding-bottom:6px;margin:0 0 8px 0}.mm-details-list{margin:0}.mm-detail-row{display:flex;border-bottom:1px solid #eee;padding:8px 0}.mm-detail-row dt{flex:0 0 220px;font-weight:700}.mm-detail-row dd{margin:0}.mm-detail-links{margin:16px 0 0 0;display:flex;flex-wrap:wrap;gap:12px}.mm-detail-download{display:inline-block;padding:8px 14px;background:#0073aa;color:#fff;text-decoration:none;border-radius:4px;font-size:14px}</style>';
 		echo '<section class="mm-schema-details">';
 		echo '<h2>' . esc_html__( 'Details', 'metamanager' ) . '</h2>';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $rows is assembled from esc_html()/esc_url() parts above.
 		echo '<dl class="mm-details-list">' . $rows . '</dl>';
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $extras is assembled from esc_url()/esc_html() parts above.
-		echo $extras;
 		echo '</section>';
 	}
 }
