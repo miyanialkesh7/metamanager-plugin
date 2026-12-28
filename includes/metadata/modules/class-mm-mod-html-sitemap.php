@@ -22,6 +22,31 @@ class MM_Mod_Html_Sitemap extends MM_Mod_Base {
 	/** Nothing to add to HTML head. */
 	public function populate( array &$data, MM_Page_Context $context, MM_Site_Settings $settings ): void {}
 
+	/**
+	 * Effective post types for the [mm_sitemap] output.
+	 *
+	 * The stored sitemap.html_sitemap.post_types list is authoritative once it
+	 * differs from the historical ['page','post'] default; that exact default
+	 * is treated as unconfigured so pre-existing saves keep the full set
+	 * (page, post, and every registered schema CPT).
+	 *
+	 * @param array $cfg Stored sitemap.html_sitemap settings.
+	 * @return string[] Post type slugs.
+	 */
+	public static function effective_post_types( array $cfg ): array {
+		$stored = array_values( array_filter( array_map(
+			static function ( $v ) {
+				return is_string( $v ) ? trim( $v ) : '';
+			},
+			(array) ( $cfg['post_types'] ?? [] )
+		) ) );
+		$default = array_merge( [ 'page', 'post' ], array_keys( MM_Schema_Post_Types::TYPES ) );
+		if ( ! $stored || [ 'page', 'post' ] === $stored ) {
+			return $default;
+		}
+		return $stored;
+	}
+
 	public function register_hooks(): void {
 		if ( $this->settings->get( 'sitemap.html_sitemap.enabled', true ) ) {
 			add_shortcode( 'mm_sitemap', [ $this, 'render_shortcode' ] );
@@ -64,15 +89,12 @@ class MM_Mod_Html_Sitemap extends MM_Mod_Base {
 	public function render_shortcode( $atts ): string {
 		wp_enqueue_style( 'mm-html-sitemap', MM_META_URL . 'assets/css/html-sitemap.css', [], MM_META_VERSION );
 
-		$cfg = $this->settings->get( 'sitemap.html_sitemap', [] );
+		$cfg = (array) $this->settings->get( 'sitemap.html_sitemap', [] );
 
 		$flat_limit = max( 1, min( 5000, (int) ( $cfg['flat_limit'] ?? 500 ) ) );
 
 		$atts = shortcode_atts( [
-			'post_types' => implode( ',', array_merge(
-				[ 'page', 'post' ],
-				array_keys( MM_Schema_Post_Types::TYPES )
-			) ),
+			'post_types' => implode( ',', self::effective_post_types( $cfg ) ),
 			'taxonomies' => 'category,post_tag',
 			'depth'      => (int) ( $cfg['depth'] ?? 3 ),
 			'exclude'    => '',

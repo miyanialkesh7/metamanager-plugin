@@ -22,12 +22,146 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 
 
+## [2.3.470] - 2026-12-22
+
+### Changed
+- Auto-incremented version from 2.3.469 to 2.3.470
+## [2.3.469] - 2026-12-22
+
+### Changed
+- Auto-incremented version from 2.3.468 to 2.3.469
+## [2.3.468] - 2026-12-22
+
+### Changed
+- Auto-incremented version from 2.3.467 to 2.3.468
+## [2.3.467] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.466 to 2.3.467
+## [2.3.466] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.465 to 2.3.466
+## [2.3.465] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.464 to 2.3.465
+## [2.3.464] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.463 to 2.3.464
+## [2.3.463] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.462 to 2.3.463
+## [2.3.462] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.461 to 2.3.462
+## [2.3.461] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.460 to 2.3.461
+## [2.3.460] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.459 to 2.3.460
+## [2.3.459] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.458 to 2.3.459
+## [2.3.458] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.457 to 2.3.458
+## [2.3.457] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.3.456 to 2.3.457
+## [2.3.456] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.455 to 2.3.456
+## [Unreleased]
 
+### Fixed
+- XML sitemap noindex exclusion actually excludes: the post-sitemap
+  meta_query matched a JSON-style `'"noindex":true'` against
+  PHP-serialized meta (`s:3:"yes"` / `b:1`) and never matched anything —
+  every noindexed post stayed in the sitemap (proven live: four noindexed
+  pages in hairstudio's sitemap-post-page.xml while emitting noindex).
+  Filter in PHP after get_posts using the same accessor as the HTML
+  sitemap and the robots meta (also covers `exclude_sitemap`);
+  regression test added.
+- Search results emit no canonical link — `resolve_canonical()` returned
+  `get_search_link()` (`/search/query/`) while the crawled URL is
+  `/?s=query`, a cross-URL canonical core never produces (it emits none
+  on search). Regression test added; verified on PEO, scenicscape, sundrop.
+- Business Profile saves are verified, not assumed: the sanitizer leaves a
+  fingerprint of the sanitized value and the form re-reads the option
+  after redirect — a failed write shows an explicit "Verification failed —
+  NOT written to the database" error instead of WordPress's unconditional
+  "Settings saved." (PEO-tested both paths).
 
+### Added
+- Third archive layout **Vertical** in the Customizer (MM Archives section):
+  the Menu card stacked — image on top, then details, description, and
+  button below. `MM_Customizer::LAYOUTS` gains `vertical`; the archive CSS
+  gains the matching card rules.
+- Tag support on every schema CPT: `tags` in `supports` plus
+  `register_taxonomy_for_object_type( 'post_tag', ... )` — per WordPress
+  core source the taxonomy attachment is what powers the Tags UI (core's
+  own `post` type does not declare a `tags` support flag); tagged posts
+  appear in that tag's archive.
 
+### Fixed
+- Trip/Service/Rental Booking URL no longer auto-refills on save. It used
+  to repopulate from the business profile (falling back to /contact/) on
+  every save, so clearing it was impossible. The field stays — it saves
+  exactly what is entered, including empty.
 
+### Changed
+- Trip details: "Duration (display)" label is now just "Duration" (archive
+  cards and the single listing — the label lives in the field defs).
+- Destinations archive: only the Address detail remains — Latitude,
+  Longitude, Tourist Type, Map URL, Attractions, and Booking URL are hidden
+  on the archive cards (single listings unchanged).
+- Trips archive: Tourist Type is hidden; every other detail remains.
 
+### Fixed
+- Contact form agreement: the Terms of Service / Privacy Policy sentence
+  stays one flowing line. The checkbox label is a flex container, so every
+  text node and link was its own gap-separated flex item — selecting a ToS
+  page shattered the sentence into spaced fragments. The text is now a
+  single span (one flex item).
+- Button Styles: hover color no longer paints every button in its regular
+  state. The hover/focus rules appended the pseudo-class to the comma list
+  as a whole, so only the last selector got `:hover` — the un-suffixed ones
+  matched normally and the hover color won as the background. Suffixes now
+  land on every selector (same fix for the `.dashicons` rule).
+- Opening Hours: an explicitly cleared hours table (all rows deleted) now
+  reloads as an empty table. The save already stored `hours => []`; the
+  Business Profile template re-skeletoned any empty value, making the edit
+  look lost. The skeleton now appears only when hours were never saved.
+- Auto-pages (About/Contact/Calendar) that predate the dynamic templates
+  rendered a stale stored snapshot (including download links that ignored
+  the display checkboxes). `ensure_pages` and `regenerate_page` now adopt a
+  slug-owned page and assign its template when the content is the
+  generator's own snapshot; bare or hand-built pages are never touched.
+- Contact downloads respect the display settings: the vCard, JSON, and CSV
+  exports now omit the phone number when "Show phone" is unchecked (email
+  was already gated by "Show email").
 
+### Removed
+- `mm_business` + `mm_organization` listing CPTs (added here 2026-11-12) moved
+  to the `metamanager-local-business` add-on — the exclusive owner of business
+  listings. Registration, listing field sets, downloads (`mm_vcard` /
+  `mm_json` / `mm_csv`), LocalBusiness/Organization schema field blocks and
+  `build_node_additions()` branches, the plugin templates for those two CPTs,
+  and their archive-layout defaults left with them. Rewrite slugs `businesses` /
+  `organizations` are unchanged (URLs preserved). The site-owner profile
+  (MetaManager > Business Profile, `mm_business` schema for the website) stays
+  in core.
 
 
 
@@ -133,515 +267,1244 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## [2.3.455] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.454 to 2.3.455
+## [2.3.454] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.453 to 2.3.454
+## [2.3.453] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.452 to 2.3.453
+## [2.3.452] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.451 to 2.3.452
+## [2.3.451] - 2026-12-09
+
+### Changed
+- Auto-incremented version from 2.3.450 to 2.3.451
+## [Unreleased]
+
+### Changed
+- WebP generation is queued only from the Media Processing page (new
+  `Generate WebP` action → `MM_Media_Service::generate_webp()`). Uploads,
+  Compress Lossless, and library scan no longer queue WebP jobs;
+  `wp metamanager generate-webp` is retired with a pointer to that page.
+  Image content is never rewritten — the WebP is registered as a child
+  attachment only.
+- `wp metamanager queue status` reports all three queues and all three
+  daemons (WebP row and WebP daemon line were missing).
+
+## [2.3.450] - 2026-12-08
+
+### Changed
+- Auto-incremented version from 2.3.449 to 2.3.450
+## [2.3.449] - 2026-12-08
+
+### Changed
+- Auto-incremented version from 2.3.448 to 2.3.449
+## [2.3.448] - 2026-12-08
+
+### Changed
+- Auto-incremented version from 2.3.447 to 2.3.448
+## [2.3.447] - 2026-12-08
+
+### Changed
+- Auto-incremented version from 2.3.446 to 2.3.447
+## [2.3.446] - 2026-12-08
+
+### Fixed
+- Legacy settings shapes survive the defaults merge: `sitemap.post_types` saved as a flat list of slugs and `sitemap.html_sitemap` saved as a boolean are normalized on load (`MM_Site_Settings::normalize_legacy_settings()`), so stored post-type selections are no longer lost under integer keys
+- `[mm_sitemap]` honors the stored `sitemap.html_sitemap.post_types` selection (the Sitemaps admin checkboxes were saved but ignored); the historical `['page','post']` default is treated as unconfigured and keeps the full page/post/CPT set
+- Sitemaps admin: the HTML Sitemap post-type checkboxes tick per the same effective list the renderer uses
+
+### Changed
+- Auto-incremented version from 2.3.445 to 2.3.446
+## [2.3.445] - 2026-12-03
+
+### Changed
+- Auto-incremented version from 2.3.444 to 2.3.445
+## [2.3.444] - 2026-12-03
+
+### Changed
+- Auto-incremented version from 2.3.443 to 2.3.444
+## [2.3.443] - 2026-12-03
+
+### Changed
+- Auto-incremented version from 2.3.442 to 2.3.443
+## [2.3.442] - 2026-12-01
+
+### Changed
+- Auto-incremented version from 2.3.441 to 2.3.442
+## [2.3.441] - 2026-11-28
+
+### Changed
+- Auto-incremented version from 2.3.440 to 2.3.441
+## [2.3.440] - 2026-11-28
+
+### Changed
+- Auto-incremented version from 2.3.439 to 2.3.440
+## [2.3.439] - 2026-11-28
+
+### Changed
+- Auto-incremented version from 2.3.438 to 2.3.439
+## [2.3.438] - 2026-11-28
+
+### Changed
+- Auto-incremented version from 2.3.437 to 2.3.438
+## [2.3.437] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.436 to 2.3.437
+## [2.3.436] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.435 to 2.3.436
+## [2.3.435] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.434 to 2.3.435
+## [2.3.434] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.433 to 2.3.434
+## [2.3.433] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.432 to 2.3.433
+## [2.3.432] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.431 to 2.3.432
+## [2.3.431] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.430 to 2.3.431
+## [2.3.430] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.429 to 2.3.430
+## [2.3.429] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.428 to 2.3.429
+## [2.3.428] - 2026-11-27
+
+### Changed
+- Auto-incremented version from 2.3.427 to 2.3.428
+## [2.3.427] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.426 to 2.3.427
+## [2.3.426] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.425 to 2.3.426
+## [2.3.425] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.424 to 2.3.425
+## [2.3.424] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.423 to 2.3.424
+## [2.3.423] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.422 to 2.3.423
+## [2.3.422] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.421 to 2.3.422
+## [2.3.421] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.420 to 2.3.421
+## [2.3.420] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.419 to 2.3.420
+## [2.3.419] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.418 to 2.3.419
+## [2.3.418] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.417 to 2.3.418
+## [2.3.417] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.416 to 2.3.417
+## [2.3.416] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.415 to 2.3.416
+## [2.3.415] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.414 to 2.3.415
+## [2.3.414] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.413 to 2.3.414
+## [2.3.413] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.412 to 2.3.413
+## [2.3.412] - 2026-11-25
+
+### Changed
+- Auto-incremented version from 2.3.411 to 2.3.412
+## [2.3.411] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.410 to 2.3.411
+## [2.3.410] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.409 to 2.3.410
+## [2.3.409] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.408 to 2.3.409
+## [2.3.408] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.407 to 2.3.408
+## [2.3.407] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.406 to 2.3.407
+## [2.3.406] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.405 to 2.3.406
+## [2.3.405] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.404 to 2.3.405
+## [2.3.404] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.403 to 2.3.404
+## [2.3.403] - 2026-11-24
+
+### Changed
+- Auto-incremented version from 2.3.402 to 2.3.403
+## [2.3.402] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.401 to 2.3.402
+## [2.3.401] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.400 to 2.3.401
+## [2.3.400] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.399 to 2.3.400
+## [2.3.399] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.398 to 2.3.399
+## [2.3.398] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.397 to 2.3.398
+## [2.3.397] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.396 to 2.3.397
+## [2.3.396] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.395 to 2.3.396
+## [2.3.395] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.394 to 2.3.395
+## [2.3.394] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.393 to 2.3.394
+## [2.3.393] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.392 to 2.3.393
+## [2.3.392] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.391 to 2.3.392
+## [2.3.391] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.390 to 2.3.391
+## [2.3.390] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.389 to 2.3.390
+## [2.3.389] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.388 to 2.3.389
+## [2.3.388] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.387 to 2.3.388
+## [2.3.387] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.386 to 2.3.387
+## [2.3.386] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.385 to 2.3.386
+## [2.3.385] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.384 to 2.3.385
+## [2.3.384] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.383 to 2.3.384
+## [2.3.383] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.382 to 2.3.383
+## [2.3.382] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.381 to 2.3.382
+## [2.3.381] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.380 to 2.3.381
+## [2.3.380] - 2026-11-23
+
+### Changed
+- Auto-incremented version from 2.3.379 to 2.3.380
+## [2.3.379] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.378 to 2.3.379
+## [2.3.378] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.377 to 2.3.378
+## [2.3.377] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.376 to 2.3.377
+## [2.3.376] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.375 to 2.3.376
+## [2.3.375] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.374 to 2.3.375
+## [2.3.374] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.373 to 2.3.374
+## [2.3.373] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.372 to 2.3.373
+## [2.3.372] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.371 to 2.3.372
+## [2.3.371] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.370 to 2.3.371
+## [2.3.370] - 2026-11-22
+
+### Changed
+- Auto-incremented version from 2.3.369 to 2.3.370
+## [2.3.369] - 2026-11-20
+
+### Changed
+- Auto-incremented version from 2.3.368 to 2.3.369
+## [2.3.368] - 2026-11-20
+
+### Changed
+- Auto-incremented version from 2.3.367 to 2.3.368
+## [2.3.367] - 2026-11-20
+
+### Changed
+- Auto-incremented version from 2.3.366 to 2.3.367
+## [2.3.366] - 2026-11-20
+
+### Changed
+- Auto-incremented version from 2.3.365 to 2.3.366
+## [2.3.365] - 2026-11-20
+
+### Changed
+- Auto-incremented version from 2.3.364 to 2.3.365
+## [2.3.364] - 2026-11-20
+
+### Changed
+- Auto-incremented version from 2.3.363 to 2.3.364
+## [2.3.363] - 2026-11-20
+
+### Changed
+- Auto-incremented version from 2.3.362 to 2.3.363
+## [2.3.362] - 2026-11-20
+
+### Changed
+- Auto-incremented version from 2.3.361 to 2.3.362
+## [2.3.361] - 2026-11-20
+
+### Changed
+- Auto-incremented version from 2.3.360 to 2.3.361
+## [2.3.360] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.359 to 2.3.360
+## [2.3.359] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.358 to 2.3.359
+## [2.3.358] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.357 to 2.3.358
+## [2.3.357] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.356 to 2.3.357
+## [2.3.356] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.355 to 2.3.356
+## [2.3.355] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.354 to 2.3.355
+## [2.3.354] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.353 to 2.3.354
+## [2.3.353] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.352 to 2.3.353
+## [2.3.352] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.351 to 2.3.352
+## [2.3.351] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.350 to 2.3.351
+## [2.3.350] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.349 to 2.3.350
+## [2.3.349] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.348 to 2.3.349
+## [2.3.348] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.347 to 2.3.348
+## [2.3.347] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.346 to 2.3.347
+## [2.3.346] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.345 to 2.3.346
+## [2.3.345] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.344 to 2.3.345
+## [2.3.344] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.343 to 2.3.344
+## [2.3.343] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.342 to 2.3.343
+## [2.3.342] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.341 to 2.3.342
+## [2.3.341] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.340 to 2.3.341
+## [2.3.340] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.339 to 2.3.340
+## [2.3.339] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.338 to 2.3.339
+## [2.3.338] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.337 to 2.3.338
+## [2.3.337] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.336 to 2.3.337
+## [2.3.336] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.335 to 2.3.336
+## [2.3.335] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.334 to 2.3.335
+## [2.3.334] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.333 to 2.3.334
+## [2.3.333] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.332 to 2.3.333
+## [2.3.332] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.331 to 2.3.332
+## [2.3.331] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.330 to 2.3.331
+## [2.3.330] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.329 to 2.3.330
+## [2.3.329] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.328 to 2.3.329
+## [2.3.328] - 2026-11-19
+
+### Changed
+- Auto-incremented version from 2.3.327 to 2.3.328
+## [2.3.327] - 2026-11-18
+
+### Changed
+- Auto-incremented version from 2.3.326 to 2.3.327
+## [2.3.326] - 2026-11-18
+
+### Changed
+- Auto-incremented version from 2.3.325 to 2.3.326
+## [2.3.325] - 2026-11-17
+
+### Changed
+- Auto-incremented version from 2.3.324 to 2.3.325
+## [2.3.324] - 2026-11-17
+
+### Changed
+- Auto-incremented version from 2.3.323 to 2.3.324
+## [2.3.323] - 2026-11-17
+
+### Changed
+- Auto-incremented version from 2.3.322 to 2.3.323
+## [2.3.322] - 2026-11-17
+
+### Changed
+- Auto-incremented version from 2.3.321 to 2.3.322
+## [2.3.321] - 2026-11-17
+
+### Changed
+- Auto-incremented version from 2.3.320 to 2.3.321
+## [2.3.320] - 2026-11-17
+
+### Changed
+- Auto-incremented version from 2.3.319 to 2.3.320
+## [2.3.319] - 2026-11-17
+
+### Changed
+- Auto-incremented version from 2.3.318 to 2.3.319
+
+## [2.3.318] - 2026-11-16
+
+### Changed
+- Auto-incremented version from 2.3.317 to 2.3.318
+
+## [2.3.317] - 2026-11-16
+
+### Changed
+- Auto-incremented version from 2.3.316 to 2.3.317
 
 ## [2.3.316] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.315 to 2.3.316
+
 ## [2.3.315] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.314 to 2.3.315
+
 ## [2.3.314] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.313 to 2.3.314
+
 ## [2.3.313] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.312 to 2.3.313
+
 ## [2.3.312] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.311 to 2.3.312
+
 ## [2.3.311] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.310 to 2.3.311
+
 ## [2.3.310] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.309 to 2.3.310
+
 ## [2.3.309] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.308 to 2.3.309
+
 ## [2.3.308] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.307 to 2.3.308
+
 ## [2.3.307] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.306 to 2.3.307
+
 ## [2.3.306] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.305 to 2.3.306
+
 ## [2.3.305] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.304 to 2.3.305
+
 ## [2.3.304] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.303 to 2.3.304
+
 ## [2.3.303] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.302 to 2.3.303
+
 ## [2.3.302] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.301 to 2.3.302
+
 ## [2.3.301] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.300 to 2.3.301
+
 ## [2.3.300] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.299 to 2.3.300
+
 ## [2.3.299] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.298 to 2.3.299
+
 ## [2.3.298] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.297 to 2.3.298
+
 ## [2.3.297] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.296 to 2.3.297
+
 ## [2.3.296] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.295 to 2.3.296
+
 ## [2.3.295] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.294 to 2.3.295
+
 ## [2.3.294] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.293 to 2.3.294
+
 ## [2.3.293] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.292 to 2.3.293
+
 ## [2.3.292] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.291 to 2.3.292
+
 ## [2.3.291] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.290 to 2.3.291
+
 ## [2.3.290] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.289 to 2.3.290
+
 ## [2.3.289] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.288 to 2.3.289
+
 ## [2.3.288] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.287 to 2.3.288
+
 ## [2.3.287] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.286 to 2.3.287
+
 ## [2.3.286] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.285 to 2.3.286
+
 ## [2.3.285] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.284 to 2.3.285
+
 ## [2.3.284] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.283 to 2.3.284
+
 ## [2.3.283] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.282 to 2.3.283
+
 ## [2.3.282] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.281 to 2.3.282
+
 ## [2.3.281] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.280 to 2.3.281
+
 ## [2.3.280] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.279 to 2.3.280
+
 ## [2.3.279] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.278 to 2.3.279
+
 ## [2.3.278] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.277 to 2.3.278
+
 ## [2.3.277] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.276 to 2.3.277
+
 ## [2.3.276] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.275 to 2.3.276
+
 ## [2.3.275] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.274 to 2.3.275
+
 ## [2.3.274] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.273 to 2.3.274
+
 ## [2.3.273] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.272 to 2.3.273
+
 ## [2.3.272] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.271 to 2.3.272
+
 ## [2.3.271] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.270 to 2.3.271
+
 ## [2.3.270] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.269 to 2.3.270
+
 ## [2.3.269] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.268 to 2.3.269
+
 ## [2.3.268] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.267 to 2.3.268
+
 ## [2.3.267] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.266 to 2.3.267
+
 ## [2.3.266] - 2026-11-16
 
 ### Changed
 - Auto-incremented version from 2.3.265 to 2.3.266
+
 ## [2.3.265] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.264 to 2.3.265
+
 ## [2.3.264] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.263 to 2.3.264
+
 ## [2.3.263] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.262 to 2.3.263
+
 ## [2.3.262] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.261 to 2.3.262
+
 ## [2.3.261] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.260 to 2.3.261
+
 ## [2.3.260] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.259 to 2.3.260
+
 ## [2.3.259] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.258 to 2.3.259
+
 ## [2.3.258] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.257 to 2.3.258
+
 ## [2.3.257] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.256 to 2.3.257
+
 ## [2.3.256] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.255 to 2.3.256
+
 ## [2.3.255] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.254 to 2.3.255
+
 ## [2.3.254] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.253 to 2.3.254
+
 ## [2.3.253] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.252 to 2.3.253
+
 ## [2.3.252] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.251 to 2.3.252
+
 ## [2.3.251] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.250 to 2.3.251
+
 ## [2.3.250] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.249 to 2.3.250
+
 ## [2.3.249] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.248 to 2.3.249
+
 ## [2.3.248] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.247 to 2.3.248
+
 ## [2.3.247] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.246 to 2.3.247
+
 ## [2.3.246] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.245 to 2.3.246
+
 ## [2.3.245] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.244 to 2.3.245
+
 ## [2.3.244] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.243 to 2.3.244
+
 ## [2.3.243] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.242 to 2.3.243
+
 ## [2.3.242] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.241 to 2.3.242
+
 ## [2.3.241] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.240 to 2.3.241
+
 ## [2.3.240] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.239 to 2.3.240
+
 ## [2.3.239] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.238 to 2.3.239
+
 ## [2.3.238] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.237 to 2.3.238
+
 ## [2.3.237] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.236 to 2.3.237
+
 ## [2.3.236] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.235 to 2.3.236
+
 ## [2.3.235] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.234 to 2.3.235
+
 ## [2.3.234] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.233 to 2.3.234
+
 ## [2.3.233] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.232 to 2.3.233
+
 ## [2.3.232] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.231 to 2.3.232
+
 ## [2.3.231] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.230 to 2.3.231
+
 ## [2.3.230] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.229 to 2.3.230
+
 ## [2.3.229] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.228 to 2.3.229
+
 ## [2.3.228] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.227 to 2.3.228
+
 ## [2.3.227] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.226 to 2.3.227
+
 ## [2.3.226] - 2026-11-15
 
 ### Changed
 - Auto-incremented version from 2.3.225 to 2.3.226
+
 ## [2.3.225] - 2026-11-14
 
 ### Changed
 - Auto-incremented version from 2.3.224 to 2.3.225
+
 ## [2.3.224] - 2026-11-14
 
 ### Changed
 - Auto-incremented version from 2.3.223 to 2.3.224
+
 ## [2.3.223] - 2026-11-14
 
 ### Changed
 - Auto-incremented version from 2.3.222 to 2.3.223
+
 ## [2.3.222] - 2026-11-14
 
 ### Changed
 - Auto-incremented version from 2.3.221 to 2.3.222
+
 ## [2.3.221] - 2026-11-13
 
 ### Changed
 - Auto-incremented version from 2.3.220 to 2.3.221
+
 ## [2.3.220] - 2026-11-13
 
 ### Changed
 - Auto-incremented version from 2.3.219 to 2.3.220
+
 ## [2.3.219] - 2026-11-13
 
 ### Changed
 - Auto-incremented version from 2.3.218 to 2.3.219
+
 ## [2.3.218] - 2026-11-13
 
 ### Changed
 - Auto-incremented version from 2.3.217 to 2.3.218
+
 ## [2.3.217] - 2026-11-13
 
 ### Changed
 - Auto-incremented version from 2.3.216 to 2.3.217
+
 ## [2.3.216] - 2026-11-13
 
 ### Changed
 - Auto-incremented version from 2.3.215 to 2.3.216
+
 ## [2.3.215] - 2026-11-13
 
 ### Changed
 - Auto-incremented version from 2.3.214 to 2.3.215
+
 ## [2.3.214] - 2026-11-13
 
 ### Changed
 - Auto-incremented version from 2.3.213 to 2.3.214
+
 ## [2.3.213] - 2026-11-13
 
 ### Changed
 - Auto-incremented version from 2.3.212 to 2.3.213
+
 ## [2.3.212] - 2026-11-12
 
 ### Changed
 - Auto-incremented version from 2.3.211 to 2.3.212
+
 ## [2.3.211] - 2026-11-12
 
 ### Changed
 - Auto-incremented version from 2.3.210 to 2.3.211
+
 ## [2.3.210] - 2026-11-12
 
 ### Changed
 - Auto-incremented version from 2.3.209 to 2.3.210
+
 ## [2.3.209] - 2026-11-12
 
 ### Changed
 - Auto-incremented version from 2.3.208 to 2.3.209
+
 ## [2.3.208] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.207 to 2.3.208
+
 ## [2.3.207] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.206 to 2.3.207
+
 ## [2.3.206] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.205 to 2.3.206
+
 ## [2.3.205] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.204 to 2.3.205
+
 ## [2.3.204] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.203 to 2.3.204
+
 ## [2.3.203] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.202 to 2.3.203
+
 ## [2.3.202] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.201 to 2.3.202
+
 ## [2.3.201] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.200 to 2.3.201
+
 ## [2.3.200] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.199 to 2.3.200
+
 ## [2.3.199] - 2026-11-11
 
 ### Changed
 - Auto-incremented version from 2.3.198 to 2.3.199
+
 ## [2.3.198] - 2026-11-07
 
 ### Changed
 - Auto-incremented version from 2.3.197 to 2.3.198
+
 ## [2.3.197] - 2026-11-07
 
 ### Changed
 - Auto-incremented version from 2.3.196 to 2.3.197
+
 ## [2.3.196] - 2026-11-07
 
 ### Changed
 - Auto-incremented version from 2.3.195 to 2.3.196
+
 ## [2.3.195] - 2026-11-05
 
 ### Changed
 - Auto-incremented version from 2.3.194 to 2.3.195
+
 ## [2.3.194] - 2026-10-10
 
 ### Changed
 - Auto-incremented version from 2.3.193 to 2.3.194
+
 ## [2.3.193] - 2026-10-10
 
 ### Changed
 - Auto-incremented version from 2.3.192 to 2.3.193
+
 ## [2.3.192] - 2026-10-10
 
 ### Changed
 - Auto-incremented version from 2.3.191 to 2.3.192
+
 ## [2.3.191] - 2026-10-09
 
 ### Changed
 - Auto-incremented version from 2.3.190 to 2.3.191
+
 ## [2.3.190] - 2026-09-23
 
 ### Changed
 - Auto-incremented version from 2.3.189 to 2.3.190
+
 ## [Unreleased]
 
 ### Changed
@@ -650,657 +1513,656 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - `%%post_excerpt%%` token resolves from the excerpt only (no content fallback).
 - Description Source dropdown label: "Excerpt only".
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## [2.3.189] - 2026-09-16
 
 ### Changed
 - Auto-incremented version from 2.3.188 to 2.3.189
+
 ## [2.3.188] - 2026-09-15
 
 ### Changed
 - Auto-incremented version from 2.3.187 to 2.3.188
+
 ## [2.3.187] - 2026-09-15
 
 ### Changed
 - Auto-incremented version from 2.3.186 to 2.3.187
+
 ## [2.3.186] - 2026-09-15
 
 ### Changed
 - Auto-incremented version from 2.3.185 to 2.3.186
+
 ## [2.3.185] - 2026-09-14
 
 ### Changed
 - Auto-incremented version from 2.3.184 to 2.3.185
+
 ## [2.3.184] - 2026-09-13
 
 ### Changed
 - Auto-incremented version from 2.3.183 to 2.3.184
+
 ## [2.3.183] - 2026-09-12
 
 ### Changed
 - Auto-incremented version from 2.3.182 to 2.3.183
+
 ## [2.3.182] - 2026-09-12
 
 ### Changed
 - Auto-incremented version from 2.3.181 to 2.3.182
+
 ## [2.3.181] - 2026-09-10
 
 ### Changed
 - Auto-incremented version from 2.3.180 to 2.3.181
+
 ## [2.3.180] - 2026-09-10
 
 ### Changed
 - Auto-incremented version from 2.3.179 to 2.3.180
+
 ## [2.3.179] - 2026-09-10
 
 ### Changed
 - Auto-incremented version from 2.3.178 to 2.3.179
+
 ## [2.3.178] - 2026-09-10
 
 ### Changed
 - Auto-incremented version from 2.3.177 to 2.3.178
+
 ## [2.3.177] - 2026-09-10
 
 ### Changed
 - Auto-incremented version from 2.3.176 to 2.3.177
+
 ## [2.3.176] - 2026-09-10
 
 ### Changed
 - Auto-incremented version from 2.3.175 to 2.3.176
+
 ## [2.3.175] - 2026-09-10
 
 ### Changed
 - Auto-incremented version from 2.3.174 to 2.3.175
+
 ## [2.3.174] - 2026-09-10
 
 ### Changed
 - Auto-incremented version from 2.3.173 to 2.3.174
+
 ## [2.3.173] - 2026-09-09
 
 ### Changed
 - Auto-incremented version from 2.3.172 to 2.3.173
+
 ## [2.3.172] - 2026-09-09
 
 ### Changed
 - Auto-incremented version from 2.3.171 to 2.3.172
+
 ## [2.3.171] - 2026-09-07
 
 ### Changed
 - Auto-incremented version from 2.3.170 to 2.3.171
+
 ## [2.3.170] - 2026-09-07
 
 ### Changed
 - Auto-incremented version from 2.3.169 to 2.3.170
+
 ## [2.3.169] - 2026-09-02
 
 ### Changed
 - Auto-incremented version from 2.3.168 to 2.3.169
+
 ## [2.3.168] - 2026-09-02
 
 ### Changed
 - Auto-incremented version from 2.3.167 to 2.3.168
+
 ## [2.3.167] - 2026-09-02
 
 ### Changed
 - Auto-incremented version from 2.3.166 to 2.3.167
+
 ## [2.3.166] - 2026-09-02
 
 ### Changed
 - Auto-incremented version from 2.3.165 to 2.3.166
+
 ## [2.3.165] - 2026-09-02
 
 ### Changed
 - Auto-incremented version from 2.3.164 to 2.3.165
+
 ## [2.3.164] - 2026-09-02
 
 ### Changed
 - Auto-incremented version from 2.3.163 to 2.3.164
+
 ## [2.3.163] - 2026-09-02
 
 ### Changed
 - Auto-incremented version from 2.3.162 to 2.3.163
+
 ## [2.3.162] - 2026-09-02
 
 ### Changed
 - Auto-incremented version from 2.3.161 to 2.3.162
+
 ## [2.3.161] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.160 to 2.3.161
+
 ## [2.3.160] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.159 to 2.3.160
+
 ## [2.3.159] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.158 to 2.3.159
+
 ## [2.3.158] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.157 to 2.3.158
+
 ## [2.3.157] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.156 to 2.3.157
+
 ## [2.3.156] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.155 to 2.3.156
+
 ## [2.3.155] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.154 to 2.3.155
+
 ## [2.3.154] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.153 to 2.3.154
+
 ## [2.3.153] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.152 to 2.3.153
+
 ## [2.3.152] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.151 to 2.3.152
+
 ## [2.3.151] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.150 to 2.3.151
+
 ## [2.3.150] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.149 to 2.3.150
+
 ## [2.3.149] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.148 to 2.3.149
+
 ## [2.3.148] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.147 to 2.3.148
+
 ## [2.3.147] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.146 to 2.3.147
+
 ## [2.3.146] - 2026-09-01
 
 ### Changed
 - Auto-incremented version from 2.3.145 to 2.3.146
+
 ## [2.3.145] - 2026-08-30
 
 ### Changed
 - Auto-incremented version from 2.3.144 to 2.3.145
+
 ## [2.3.144] - 2026-08-30
 
 ### Changed
 - Auto-incremented version from 2.3.143 to 2.3.144
+
 ## [2.3.143] - 2026-08-30
 
 ### Changed
 - Auto-incremented version from 2.3.142 to 2.3.143
+
 ## [2.3.142] - 2026-08-28
 
 ### Changed
 - Auto-incremented version from 2.3.141 to 2.3.142
+
 ## [2.3.141] - 2026-08-28
 
 ### Changed
 - Auto-incremented version from 2.3.140 to 2.3.141
+
 ## [2.3.140] - 2026-08-28
 
 ### Changed
 - Auto-incremented version from 2.3.139 to 2.3.140
+
 ## [2.3.139] - 2026-08-28
 
 ### Changed
 - Auto-incremented version from 2.3.138 to 2.3.139
+
 ## [2.3.138] - 2026-08-28
 
 ### Changed
 - Auto-incremented version from 2.3.137 to 2.3.138
+
 ## [2.3.137] - 2026-08-28
 
 ### Changed
 - Auto-incremented version from 2.3.136 to 2.3.137
+
 ## [2.3.136] - 2026-08-28
 
 ### Changed
 - Auto-incremented version from 2.3.135 to 2.3.136
+
 ## [2.3.135] - 2026-08-27
 
 ### Changed
 - Auto-incremented version from 2.3.134 to 2.3.135
+
 ## [2.3.134] - 2026-08-26
 
 ### Changed
 - Auto-incremented version from 2.3.133 to 2.3.134
+
 ## [2.3.133] - 2026-08-26
 
 ### Changed
 - Auto-incremented version from 2.3.132 to 2.3.133
+
 ## [2.3.132] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.131 to 2.3.132
+
 ## [2.3.131] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.130 to 2.3.131
+
 ## [2.3.130] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.129 to 2.3.130
+
 ## [2.3.129] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.128 to 2.3.129
+
 ## [2.3.128] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.127 to 2.3.128
+
 ## [2.3.127] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.126 to 2.3.127
+
 ## [2.3.126] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.125 to 2.3.126
+
 ## [2.3.125] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.124 to 2.3.125
+
 ## [2.3.124] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.123 to 2.3.124
+
 ## [2.3.123] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.122 to 2.3.123
+
 ## [2.3.122] - 2026-08-25
 
 ### Changed
 - Auto-incremented version from 2.3.121 to 2.3.122
+
 ## [2.3.121] - 2026-08-23
 
 ### Changed
 - Auto-incremented version from 2.3.120 to 2.3.121
+
 ## [2.3.120] - 2026-08-23
 
 ### Changed
 - Auto-incremented version from 2.3.119 to 2.3.120
+
 ## [2.3.119] - 2026-08-21
 
 ### Changed
 - Auto-incremented version from 2.3.118 to 2.3.119
+
 ## [2.3.118] - 2026-08-21
 
 ### Changed
 - Auto-incremented version from 2.3.117 to 2.3.118
+
 ## [2.3.117] - 2026-08-20
 
 ### Changed
 - Auto-incremented version from 2.3.116 to 2.3.117
+
 ## [2.3.116] - 2026-08-20
 
 ### Changed
 - Auto-incremented version from 2.3.115 to 2.3.116
+
 ## [2.3.115] - 2026-08-20
 
 ### Changed
 - Auto-incremented version from 2.3.114 to 2.3.115
+
 ## [2.3.114] - 2026-08-20
 
 ### Changed
 - Auto-incremented version from 2.3.113 to 2.3.114
+
 ## [2.3.113] - 2026-08-20
 
 ### Changed
 - Auto-incremented version from 2.3.112 to 2.3.113
+
 ## [2.3.112] - 2026-08-20
 
 ### Changed
 - Auto-incremented version from 2.3.111 to 2.3.112
+
 ## [2.3.111] - 2026-08-20
 
 ### Changed
 - Auto-incremented version from 2.3.110 to 2.3.111
+
 ## [2.3.110] - 2026-08-20
 
 ### Changed
 - Auto-incremented version from 2.3.109 to 2.3.110
+
 ## [2.3.109] - 2026-08-17
 
 ### Changed
 - Auto-incremented version from 2.3.108 to 2.3.109
+
 ## [2.3.108] - 2026-08-17
 
 ### Changed
 - Auto-incremented version from 2.3.107 to 2.3.108
+
 ## [2.3.107] - 2026-08-16
 
 ### Changed
 - Auto-incremented version from 2.3.106 to 2.3.107
+
 ## [2.3.106] - 2026-08-16
 
 ### Changed
 - Auto-incremented version from 2.3.105 to 2.3.106
+
 ## [2.3.105] - 2026-08-16
 
 ### Changed
 - Auto-incremented version from 2.3.104 to 2.3.105
+
 ## [2.3.104] - 2026-08-16
 
 ### Changed
 - Auto-incremented version from 2.3.103 to 2.3.104
+
 ## [2.3.103] - 2026-08-16
 
 ### Changed
 - Auto-incremented version from 2.3.102 to 2.3.103
+
 ## [2.3.102] - 2026-08-16
 
 ### Changed
 - Auto-incremented version from 2.3.101 to 2.3.102
+
 ## [2.3.101] - 2026-08-15
 
 ### Changed
 - Auto-incremented version from 2.3.100 to 2.3.101
+
 ## [2.3.100] - 2026-08-14
 
 ### Changed
 - Auto-incremented version from 2.3.99 to 2.3.100
+
 ## [2.3.99] - 2026-08-14
 
 ### Changed
 - Auto-incremented version from 2.3.98 to 2.3.99
+
 ## [2.3.98] - 2026-08-14
 
 ### Changed
 - Auto-incremented version from 2.3.97 to 2.3.98
+
 ## [2.3.97] - 2026-08-14
 
 ### Changed
 - Auto-incremented version from 2.3.96 to 2.3.97
+
 ## [2.3.96] - 2026-08-13
 
 ### Changed
 - Auto-incremented version from 2.3.95 to 2.3.96
+
 ## [2.3.95] - 2026-08-13
 
 ### Changed
 - Auto-incremented version from 2.3.94 to 2.3.95
+
 ## [2.3.94] - 2026-08-13
 
 ### Changed
 - Auto-incremented version from 2.3.93 to 2.3.94
+
 ## [2.3.93] - 2026-08-12
 
 ### Changed
 - Auto-incremented version from 2.3.92 to 2.3.93
+
 ## [2.3.92] - 2026-08-12
 
 ### Changed
 - Auto-incremented version from 2.3.91 to 2.3.92
+
 ## [2.3.91] - 2026-08-12
 
 ### Changed
 - Auto-incremented version from 2.3.90 to 2.3.91
+
 ## [2.3.90] - 2026-08-10
 
 ### Changed
 - Auto-incremented version from 2.3.89 to 2.3.90
+
 ## [2.3.89] - 2026-08-08
 
 ### Changed
 - Auto-incremented version from 2.3.88 to 2.3.89
+
 ## [2.3.88] - 2026-08-07
 
 ### Changed
 - Auto-incremented version from 2.3.87 to 2.3.88
+
 ## [2.3.87] - 2026-08-07
 
 ### Changed
 - Auto-incremented version from 2.3.86 to 2.3.87
+
 ## [2.3.86] - 2026-08-06
 
 ### Changed
 - Auto-incremented version from 2.3.85 to 2.3.86
+
 ## [2.3.85] - 2026-08-06
 
 ### Changed
 - Auto-incremented version from 2.3.84 to 2.3.85
+
 ## [2.3.84] - 2026-08-06
 
 ### Changed
 - Auto-incremented version from 2.3.83 to 2.3.84
+
 ## [2.3.83] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.82 to 2.3.83
+
 ## [2.3.82] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.81 to 2.3.82
+
 ## [2.3.81] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.80 to 2.3.81
+
 ## [2.3.80] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.79 to 2.3.80
+
 ## [2.3.79] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.78 to 2.3.79
+
 ## [2.3.78] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.77 to 2.3.78
+
 ## [2.3.77] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.76 to 2.3.77
+
 ## [2.3.76] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.75 to 2.3.76
+
 ## [2.3.75] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.74 to 2.3.75
+
 ## [2.3.74] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.73 to 2.3.74
+
 ## [2.3.73] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.72 to 2.3.73
+
 ## [2.3.72] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.71 to 2.3.72
+
 ## [2.3.71] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.70 to 2.3.71
+
 ## [2.3.70] - 2026-08-04
 
 ### Changed
 - Auto-incremented version from 2.3.69 to 2.3.70
+
 ## [2.3.69] - 2026-08-03
 
 ### Changed
 - Auto-incremented version from 2.3.68 to 2.3.69
+
 ## [2.3.68] - 2026-08-03
 
 ### Changed
 - Auto-incremented version from 2.3.67 to 2.3.68
+
 ## [2.3.67] - 2026-08-03
 
 ### Changed
 - Auto-incremented version from 2.3.66 to 2.3.67
+
 ## [2.3.66] - 2026-08-03
 
 ### Changed
 - Auto-incremented version from 2.3.65 to 2.3.66
+
 ## [2.3.65] - 2026-08-03
 
 ### Changed
 - Auto-incremented version from 2.3.64 to 2.3.65
+
 ## [2.3.64] - 2026-08-03
 
 ### Changed
 - Auto-incremented version from 2.3.63 to 2.3.64
+
 ## [2.3.63] - 2026-08-03
 
 ### Changed
 - Auto-incremented version from 2.3.62 to 2.3.63
+
 ## [2.3.62] - 2026-08-03
 
 ### Changed
 - Auto-incremented version from 2.3.61 to 2.3.62
+
 ## [2.3.61] - 2026-08-02
 
 ### Changed
 - Auto-incremented version from 2.3.60 to 2.3.61
+
 ## [2.3.60] - 2026-08-02
 
 ### Changed
 - Auto-incremented version from 2.3.59 to 2.3.60
+
 ## [2.3.59] - 2026-08-02
 
 ### Changed

@@ -145,9 +145,7 @@ class MM_Metadata_Help {
 					'<li><strong>mm_destination</strong> — ' . esc_html__( 'TouristDestination schema. Fields: address, geo coordinates, tourist type, map URL, attractions, booking URL.', 'metamanager' ) . '</li>' .
 					'<li><strong>mm_vessel</strong> — ' . esc_html__( 'Vehicle schema. Fields: vehicle type, model, capacity, and boat details for listings.', 'metamanager' ) . '</li>' .
 					'<li><strong>mm_course</strong> — ' . esc_html__( 'Course schema. Fields: credential awarded, delivery mode, duration, prerequisites, price, enrollment URL, provider, course code.', 'metamanager' ) . '</li>' .
-					'<li><strong>mm_business</strong> — ' . esc_html__( 'LocalBusiness schema for directory listings. Fields: business type (LocalBusiness subtypes from the Business Profile taxonomy), address, geo coordinates, telephone, website, price range, opening hours.', 'metamanager' ) . '</li>' .
-					'<li><strong>mm_organization</strong> — ' . esc_html__( 'Organization schema for nonprofits and public organizations. Fields: organization type (NGO, Government Organization, Educational, Medical), address, telephone, website, area served.', 'metamanager' ) . '</li>' .
-					'</ul>' .
+										'</ul>' .
 					'<p>' . esc_html__( 'Page templates (mm-about, mm-contact, mm-calendar) auto-generate content from your business profile and events. Pages regenerate automatically when you save settings.', 'metamanager' ) . '</p>',
 			];
 

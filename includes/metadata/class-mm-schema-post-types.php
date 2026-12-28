@@ -22,8 +22,8 @@ class MM_Schema_Post_Types {
 		'mm_destination' => [ 'TouristDestination',  'Destinations',       [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'location' ],
 		'mm_vessel'      => [ 'Vehicle',             'Vehicles',           [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'car' ],
 		'mm_course'      => [ 'Course',              'Courses',            [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'welcome-learn-more' ],
-		'mm_business'     => [ 'LocalBusiness',      'Businesses',         [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'store' ],
-		'mm_organization' => [ 'Organization',       'Organizations',      [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'groups' ],
+		'mm_rental'       => [ 'VacationRental',     'Rentals',            [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'building' ],
+		'mm_person'      => [ 'Person',             'People',             [ 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ], 'id-alt' ],
 		// AboutPage, ContactPage, Calendar are WordPress Page Templates — not CPTs.
 		// WebPage maps to default `page` type — not a separate CPT.
 		// BlogPosting maps to default `post` type — not a separate CPT.
@@ -49,6 +49,10 @@ class MM_Schema_Post_Types {
 		add_action( 'pre_get_posts', [ __CLASS__, 'order_archives_by_menu_order' ] );
 		add_action( 'wp_ajax_mm_search_vessels', [ __CLASS__, 'ajax_search_vessels' ] );
 		add_action( 'wp_ajax_mm_search_destinations', [ __CLASS__, 'ajax_search_destinations' ] );
+		// SiteOrigin Page Builder: enable for all schema CPTs.
+		add_filter( 'siteorigin_panels_post_types', [ __CLASS__, 'add_siteorigin_post_types' ] );
+		// Ensure SiteOrigin settings include our CPTs (belt and suspenders).
+		add_action( 'admin_init', [ __CLASS__, 'sync_siteorigin_settings' ] );
 	}
 
 	/**
@@ -152,7 +156,7 @@ class MM_Schema_Post_Types {
 		foreach ( self::TYPES as $slug => $config ) {
 			$schema_type = $config[0];
 			$short_label = $config[1];
-			$supports    = $config[2];
+			$supports    = array_merge( $config[2], array( 'tags' ) );
 			$icon        = $config[3];
 
 			register_post_type( $slug, [
@@ -174,6 +178,57 @@ class MM_Schema_Post_Types {
 				'show_in_rest' => true,
 				'show_in_menu' => 'mm-schema-dashboard',
 			] );
+			register_taxonomy_for_object_type( 'post_tag', $slug );
+		}
+	}
+
+	/**
+	 * Enable SiteOrigin Page Builder for all schema CPTs.
+	 *
+	 * SiteOrigin decides which post types support the page builder via the
+	 * siteorigin_panels_post_types filter AND the siteorigin_panels_settings
+	 * option. Without this, panels_data is stored but never rendered — the
+	 * page builder UI is absent from the edit screen and the frontend shows
+	 * raw content instead of the built layout.
+	 *
+	 * @param array $post_types Post types currently enabled.
+	 * @return array Modified post types list.
+	 */
+	public static function add_siteorigin_post_types( array $post_types ): array {
+		foreach ( self::TYPES as $slug => $config ) {
+			if ( ! in_array( $slug, $post_types, true ) ) {
+				$post_types[] = $slug;
+			}
+		}
+		return $post_types;
+	}
+
+	/**
+	 * Sync the siteorigin_panels_settings option to include schema CPTs.
+	 *
+	 * The filter alone is not enough — SiteOrigin also reads the stored
+	 * post-types array from its settings option. We merge our CPTs into it
+	 * so both the filter and the stored setting agree.
+	 */
+	public static function sync_siteorigin_settings(): void {
+		$settings = get_option( 'siteorigin_panels_settings' );
+		if ( ! is_array( $settings ) ) {
+			$settings = [];
+		}
+		$current = $settings['post-types'] ?? [ 'page', 'post' ];
+		if ( ! is_array( $current ) ) {
+			$current = [ 'page', 'post' ];
+		}
+		$changed = false;
+		foreach ( self::TYPES as $slug => $config ) {
+			if ( ! in_array( $slug, $current, true ) ) {
+				$current[] = $slug;
+				$changed   = true;
+			}
+		}
+		if ( $changed ) {
+			$settings['post-types'] = $current;
+			update_option( 'siteorigin_panels_settings', $settings );
 		}
 	}
 
@@ -1130,6 +1185,10 @@ class MM_Schema_Post_Types {
 	 * Save meta box data.
 	 */
 	public static function save_meta( int $post_id, \WP_Post $post ): void {
+		// Skip if page generator is regenerating (prevents recursion without hook removal).
+		if ( class_exists( 'MM_Page_Generator' ) && MM_Page_Generator::is_regenerating() ) {
+			return;
+		}
 		$is_schema_cpt = isset( self::TYPES[ $post->post_type ] );
 		$template      = get_page_template_slug( $post_id );
 		$is_schema_page = 'page' === $post->post_type && isset( self::TEMPLATES[ $template ] );
@@ -1160,6 +1219,12 @@ class MM_Schema_Post_Types {
 			$fields[ sanitize_key( (string) $key ) ] = sanitize_text_field( $value );
 		}
 		update_post_meta( $post_id, 'mm_schema_fields', $fields );
+
+		// Booking URL (service/trip/rental) is a plain field: saved as entered,
+		// cleared as cleared. It used to auto-refill from the business profile
+		// (falling back to /contact/) on every save, which made removal
+		// impossible. No auto-population — future listings that need a booking
+		// link set it explicitly.
 
 		$bc_label = sanitize_text_field( wp_unslash( $_POST['mm_breadcrumb_label'] ?? '' ) );
 		update_post_meta( $post_id, 'mm_breadcrumb_label', $bc_label );
@@ -1214,22 +1279,40 @@ class MM_Schema_Post_Types {
 						<h2 class="mm-archive-card__title">
 							<a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
 						</h2>
-						<?php
-						// Schema field details (price, etc.) after title.
-						$saved_fields = get_post_meta( get_the_ID(), 'mm_schema_fields', true );
-						if ( is_array( $saved_fields ) && ! empty( $saved_fields ) ) {
-							$detail_items = [];
-							$field_defs = MM_Schema_Types::get_fields_by_type()[ MM_Schema_Post_Types::slug_to_type( $slug ) ] ?? [];
-							$label_map = [];
-							foreach ( $field_defs as $fdef ) {
-								$label_map[ $fdef['key'] ?? '' ] = $fdef['label'] ?? ( $fdef['key'] ?? '' );
-							}
-							foreach ( $saved_fields as $fkey => $fval ) {
-								$fval = trim( (string) $fval );
-								if ( '' === $fval ) continue;
-								$flabel = $label_map[ $fkey ] ?? ucwords( str_replace( '_', ' ', (string) $fkey ) );
-								$detail_items[] = [ 'label' => $flabel, 'value' => $fval ];
-							}
+					<?php
+					// Schema field details (price, etc.) after title.
+					$saved_fields = get_post_meta( get_the_ID(), 'mm_schema_fields', true );
+					if ( is_array( $saved_fields ) && ! empty( $saved_fields ) ) {
+						$detail_items = [];
+						$type = MM_Schema_Post_Types::slug_to_type( $slug );
+						$field_defs = MM_Schema_Types::get_fields_by_type()[ $type ] ?? [];
+						$label_map = [];
+						foreach ( $field_defs as $fdef ) {
+							$label_map[ $fdef['key'] ?? '' ] = $fdef['label'] ?? ( $fdef['key'] ?? '' );
+						}
+						// Per-type hidden fields: machine-reading only, not shown in display.
+						$hidden_by_type = [
+							'Service'    => [ 'service_type', 'service_currency', 'service_booking_url' ],
+							'Event'      => [ 'event_currency', 'event_status', 'event_attendance_mode', 'event_ticket_url' ],
+							'HowTo'      => [ 'howto_total_time', 'howto_cost_currency' ],
+							'Product'    => [ 'product_currency' ],
+							'TouristTrip' => [ 'trip_duration_iso', 'trip_currency', 'trip_booking_url', 'trip_tourist_type' ],
+							'Course'     => [ 'course_duration', 'course_currency', 'course_code', 'course_enrollment_url' ],
+							'TouristDestination' => [ 'destination_lat', 'destination_lng', 'destination_tourist_type', 'destination_map_url', 'destination_attractions', 'destination_booking_url' ],
+						'VacationRental' => [ 'rental_property_type', 'rental_lat', 'rental_lng', 'rental_pets_allowed', 'rental_max_guests', 'rental_bedrooms', 'rental_bathrooms', 'rental_booking_url' ],
+						];
+						$hidden = $hidden_by_type[ $type ] ?? [];
+						// Provider name visibility is a user setting (Preferences > CPT Display).
+						if ( ! get_option( 'mm_show_provider_archive', false ) ) {
+							$hidden[] = 'service_provider_name';
+						}
+						foreach ( $saved_fields as $fkey => $fval ) {
+							$fval = trim( (string) $fval );
+							if ( '' === $fval ) continue;
+							if ( in_array( $fkey, $hidden, true ) ) continue;
+							$flabel = $label_map[ $fkey ] ?? ucwords( str_replace( '_', ' ', (string) $fkey ) );
+							$detail_items[] = [ 'label' => $flabel, 'value' => $fval ];
+						}
 							if ( $detail_items ) : ?>
 						<div class="mm-archive-card__details">
 							<?php foreach ( $detail_items as $d ) : ?>
@@ -1386,13 +1469,39 @@ class MM_Schema_Post_Types {
 			update_post_meta( $post_id, 'mm_breadcrumb_label', $old_meta['breadcrumb_label'] );
 		}
 
-		// Change post type.
+		// Snapshot data that must survive the migration.
+		$thumbnail_id = get_post_meta( $post_id, '_thumbnail_id', true );
+		$post_status  = $post->post_status;
+
+		// Change post type — explicitly preserve status and featured image.
 		$result = wp_update_post( [
-			'ID'        => $post_id,
-			'post_type' => $slug,
+			'ID'          => $post_id,
+			'post_type'   => $slug,
+			'post_status' => $post_status,
 		], true );
 
-		return is_wp_error( $result ) ? false : $slug;
+		if ( is_wp_error( $result ) ) {
+			return false;
+		}
+
+		// Verify featured image survived (wp_update_post preserves postmeta,
+		// but we restore it explicitly in case anything stripped it).
+		if ( $thumbnail_id && ! get_post_meta( $post_id, '_thumbnail_id', true ) ) {
+			update_post_meta( $post_id, '_thumbnail_id', $thumbnail_id );
+		}
+
+
+		// Verify panels_data survived — SiteOrigin content is the page layout.
+		$panels = get_post_meta( $post_id, 'panels_data', true );
+		if ( empty( $panels ) ) {
+			// Panels data was lost — this is a data-loss failure. Surface it.
+			error_log( sprintf(
+				'[Metamanager] migrate_post: panels_data missing after migration of post %d to %s',
+				$post_id, $slug
+			) );
+		}
+
+		return $slug;
 	}
 
 	/**
@@ -1449,6 +1558,25 @@ class MM_Schema_Post_Types {
 		if ( ! is_array( $saved ) || empty( $saved ) ) {
 			return;
 		}
+
+		// Per-type hidden fields: valid in schema JSON-LD but machine-reading
+		// only — never shown in the human-visible details table.
+		$hidden_fields_by_type = [
+			'Service'    => [ 'service_type', 'service_currency' ],
+			'Event'      => [ 'event_currency', 'event_status', 'event_attendance_mode' ],
+			'HowTo'      => [ 'howto_total_time', 'howto_cost_currency' ],
+			'Product'    => [ 'product_currency' ],
+			'TouristTrip' => [ 'trip_duration_iso', 'trip_currency' ],
+			'Course'     => [ 'course_duration', 'course_currency', 'course_code' ],
+			'VacationRental' => [ 'rental_property_type', 'rental_lat', 'rental_lng', 'rental_pets_allowed', 'rental_max_guests', 'rental_bedrooms', 'rental_bathrooms' ],
+			'Person'     => [ 'person_show_email', 'person_show_phone' ],
+		];
+		$hidden_fields = $hidden_fields_by_type[ $type ] ?? [];
+		// Provider name visibility is a user setting (Preferences > CPT Display).
+		if ( ! get_option( 'mm_show_provider_single', false ) ) {
+			$hidden_fields[] = 'service_provider_name';
+		}
+
 		$fields = MM_Schema_Types::get_fields_by_type()[ $type ] ?? array();
 		$rows = '';
 		$seen = array();
@@ -1457,6 +1585,9 @@ class MM_Schema_Post_Types {
 			$value = trim( (string) ( $saved[ $key ] ?? '' ) );
 			$seen[ $key ] = true;
 			if ( '' === $value ) {
+				continue;
+			}
+			if ( in_array( $key, $hidden_fields, true ) ) {
 				continue;
 			}
 			$label = $field['label'] ?? $key;
@@ -1474,6 +1605,9 @@ class MM_Schema_Post_Types {
 			if ( isset( $seen[ $key ] ) ) {
 				continue;
 			}
+			if ( in_array( $key, $hidden_fields, true ) ) {
+				continue;
+			}
 			$value = trim( (string) $value );
 			if ( '' === $value ) {
 				continue;
@@ -1484,7 +1618,8 @@ class MM_Schema_Post_Types {
 		if ( '' === $rows ) {
 			return;
 		}
-		echo '<style>.mm-schema-details{margin:48px 0 24px 0}.mm-schema-details h2{font-size:20px;border-bottom:1px solid #ccc;padding-bottom:6px;margin:0 0 8px 0}.mm-details-list{margin:0}.mm-detail-row{display:flex;border-bottom:1px solid #eee;padding:8px 0}.mm-detail-row dt{flex:0 0 220px;font-weight:700}.mm-detail-row dd{margin:0}</style>';
+
+		echo '<style>.mm-schema-details{margin:48px 0 24px 0}.mm-schema-details h2{font-size:20px;border-bottom:1px solid #ccc;padding-bottom:6px;margin:0 0 8px 0}.mm-details-list{margin:0}.mm-detail-row{display:flex;border-bottom:1px solid #eee;padding:8px 0}.mm-detail-row dt{flex:0 0 220px;font-weight:700}.mm-detail-row dd{margin:0}.mm-detail-links{margin:16px 0 0 0;display:flex;flex-wrap:wrap;gap:12px}.mm-detail-download{display:inline-block;padding:8px 14px;background:#0073aa;color:#fff;text-decoration:none;border-radius:4px;font-size:14px}</style>';
 		echo '<section class="mm-schema-details">';
 		echo '<h2>' . esc_html__( 'Details', 'metamanager' ) . '</h2>';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $rows is assembled from esc_html()/esc_url() parts above.

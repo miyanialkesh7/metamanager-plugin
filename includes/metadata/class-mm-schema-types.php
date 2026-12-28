@@ -81,15 +81,6 @@ class MM_Schema_Types {
 	 * @return array<string, array>
 	 */
 	public static function get_fields_by_type( bool $wc_active = false ): array {
-		// LocalBusiness subtype options — same taxonomy the Business Profile
-		// uses (MM_Mod_Local::get_business_types()), flattened for the metabox.
-		$business_type_options = [ '' => '— LocalBusiness (general) —' ];
-		foreach ( MM_Mod_Local::get_business_types() as $group => $members ) {
-			foreach ( $members as $subtype_slug => $subtype_label ) {
-				$business_type_options[ $subtype_slug ] = $subtype_label;
-			}
-		}
-
 		return [
 			// ── Event ─────────────────────────────────────────────────────────
 			'Event' => [
@@ -458,7 +449,7 @@ class MM_Schema_Types {
 				],
 				[
 					'key'         => 'trip_duration',
-					'label'       => 'Duration (display)',
+					'label'       => 'Duration',
 					'type'        => 'text',
 					'required'    => false,
 					'auto_label'  => null,
@@ -773,129 +764,209 @@ class MM_Schema_Types {
 				],
 			],
 
-			// ── LocalBusiness (directory listings) ───────────────────────────
-			'LocalBusiness' => [
+			// ── VacationRental ─────────────────────────────────────────────────
+			'VacationRental' => [
 				[
-					'key'         => 'business_type',
-					'label'       => 'Business Type',
+					'key'         => 'rental_property_type',
+					'label'       => 'Property Type',
 					'type'        => 'select',
 					'required'    => false,
 					'auto_label'  => null,
 					'placeholder' => '',
-					'description' => 'The most specific Schema.org LocalBusiness subtype.',
-					'options'     => $business_type_options,
+					'description' => 'Type of rental property.',
+					'options'     => [
+						'House'          => 'House',
+						'Apartment'      => 'Apartment',
+						'Condominium'    => 'Condominium',
+						'Villa'          => 'Villa',
+						'Cabin'          => 'Cabin',
+						'Cottage'        => 'Cottage',
+						'Townhouse'      => 'Townhouse',
+					],
 				],
 				[
-					'key'         => 'business_address',
+					'key'         => 'rental_address',
 					'label'       => 'Address',
 					'type'        => 'text',
 					'required'    => false,
 					'auto_label'  => null,
-					'placeholder' => 'e.g. 820 Kiroli Road, West Monroe, LA 71291',
+					'placeholder' => '',
 					'description' => '',
 				],
 				[
-					'key'         => 'business_lat',
+					'key'         => 'rental_lat',
 					'label'       => 'Latitude',
 					'type'        => 'text',
 					'required'    => false,
 					'auto_label'  => null,
-					'placeholder' => '32.5093',
+					'placeholder' => '30.3935',
 					'description' => '',
 				],
 				[
-					'key'         => 'business_lng',
+					'key'         => 'rental_lng',
 					'label'       => 'Longitude',
 					'type'        => 'text',
 					'required'    => false,
 					'auto_label'  => null,
-					'placeholder' => '-92.1193',
+					'placeholder' => '-86.5085',
 					'description' => '',
 				],
 				[
-					'key'         => 'business_telephone',
+					'key'         => 'rental_phone',
 					'label'       => 'Telephone',
-					'type'        => 'tel',
-					'required'    => false,
-					'auto_label'  => null,
-					'placeholder' => 'e.g. 318-555-0100',
-					'description' => '',
-				],
-				[
-					'key'         => 'business_url',
-					'label'       => 'Website',
-					'type'        => 'url',
+					'type'        => 'text',
 					'required'    => false,
 					'auto_label'  => null,
 					'placeholder' => '',
 					'description' => '',
 				],
 				[
-					'key'         => 'business_price_range',
+					'key'         => 'rental_price_range',
 					'label'       => 'Price Range',
+					'type'        => 'text',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => 'e.g. $$$ or 150-300 per night',
+					'description' => '',
+				],
+				[
+					'key'         => 'rental_checkin_time',
+					'label'       => 'Check-in Time',
+					'type'        => 'text',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => 'e.g. 16:00',
+					'description' => '',
+				],
+				[
+					'key'         => 'rental_checkout_time',
+					'label'       => 'Check-out Time',
+					'type'        => 'text',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => 'e.g. 10:00',
+					'description' => '',
+				],
+				[
+					'key'         => 'rental_pets_allowed',
+					'label'       => 'Pets Allowed',
 					'type'        => 'select',
 					'required'    => false,
 					'auto_label'  => null,
 					'placeholder' => '',
 					'description' => '',
 					'options'     => [
-						''    => '— Not specified —',
-						'$'   => '$ — Inexpensive',
-						'$$'  => '$$ — Moderate',
-						'$$$' => '$$$ — Upscale',
-						'$$$$' => '$$$$ — Premium',
+						''     => '— Not specified —',
+						'yes'  => 'Yes',
+						'no'   => 'No',
 					],
 				],
 				[
-					'key'         => 'business_hours',
-					'label'       => 'Opening Hours',
-					'type'        => 'text',
+					'key'         => 'rental_amenities',
+					'label'       => 'Amenities',
+					'type'        => 'textarea',
 					'required'    => false,
 					'auto_label'  => null,
-					'placeholder' => 'e.g. Mo-Fr 09:00-17:00; Sa 10:00-14:00',
-					'description' => 'Schema.org openingHours syntax.',
+					'placeholder' => 'e.g. WiFi, Pool, Parking, Kitchen',
+					'description' => 'Comma-separated list of amenities.',
+				],
+				[
+					'key'         => 'rental_max_guests',
+					'label'       => 'Max Guests',
+					'type'        => 'number',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => '8',
+					'description' => '',
+				],
+				[
+					'key'         => 'rental_bedrooms',
+					'label'       => 'Bedrooms',
+					'type'        => 'number',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => '',
+					'description' => '',
+				],
+				[
+					'key'         => 'rental_bathrooms',
+					'label'       => 'Bathrooms',
+					'type'        => 'number',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => '',
+					'description' => '',
+				],
+				[
+					'key'         => 'rental_booking_url',
+					'label'       => 'Booking URL',
+					'type'        => 'url',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => '',
+					'description' => 'Link to book this rental (Lodgify, etc.).',
 				],
 			],
 
-			// ── Organization (nonprofits, public assistance) ─────────────────
-			'Organization' => [
+			// ── Person (captains, professionals, team members) ──────────────
+			'Person' => [
 				[
-					'key'         => 'org_type',
-					'label'       => 'Organization Type',
-					'type'        => 'select',
-					'required'    => false,
-					'auto_label'  => null,
-					'placeholder' => '',
-					'description' => 'The most specific Schema.org Organization subtype.',
-					'options'     => [
-						''                      => '— Organization —',
-						'NGO'                   => 'NGO — Non-governmental organization',
-						'GovernmentOrganization' => 'Government Organization',
-						'EducationalOrganization' => 'Educational Organization',
-						'MedicalOrganization'   => 'Medical Organization',
-					],
-				],
-				[
-					'key'         => 'org_address',
-					'label'       => 'Address',
+					'key'         => 'person_job_title',
+					'label'       => 'Job Title',
 					'type'        => 'text',
 					'required'    => false,
 					'auto_label'  => null,
-					'placeholder' => 'e.g. 1201 Hudson Lane, Monroe, LA 71201',
+					'placeholder' => 'e.g. Licensed Boat Captain, Realtor, Master Electrician',
 					'description' => '',
 				],
 				[
-					'key'         => 'org_telephone',
-					'label'       => 'Telephone',
+					'key'         => 'person_works_for',
+					'label'       => 'Works For',
+					'type'        => 'text',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => 'e.g. Prime Time Charters',
+					'description' => 'Business or organization name.',
+				],
+				[
+					'key'         => 'person_credentials',
+					'label'       => 'Credentials & Licenses',
+					'type'        => 'textarea',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => 'e.g. USCG Licensed Master Captain, Licensed Real Estate Broker',
+					'description' => 'One per line.',
+				],
+				[
+					'key'         => 'person_knows_about',
+					'label'       => 'Areas of Expertise',
+					'type'        => 'text',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => 'e.g. Offshore Navigation, Deep Sea Fishing, Luxury Home Sales',
+					'description' => 'Comma-separated.',
+				],
+				[
+					'key'         => 'person_email',
+					'label'       => 'Email',
+					'type'        => 'email',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => '',
+					'description' => '',
+				],
+				[
+					'key'         => 'person_phone',
+					'label'       => 'Phone',
 					'type'        => 'tel',
 					'required'    => false,
 					'auto_label'  => null,
-					'placeholder' => 'e.g. 318-555-0100',
+					'placeholder' => '',
 					'description' => '',
 				],
 				[
-					'key'         => 'org_url',
-					'label'       => 'Website',
+					'key'         => 'person_url',
+					'label'       => 'Personal Website',
 					'type'        => 'url',
 					'required'    => false,
 					'auto_label'  => null,
@@ -903,13 +974,51 @@ class MM_Schema_Types {
 					'description' => '',
 				],
 				[
-					'key'         => 'org_area_served',
-					'label'       => 'Area Served',
-					'type'        => 'text',
+					'key'         => 'person_facebook',
+					'label'       => 'Facebook',
+					'type'        => 'url',
 					'required'    => false,
 					'auto_label'  => null,
-					'placeholder' => 'e.g. Ouachita Parish LA',
-					'description' => 'Comma-separated areas.',
+					'placeholder' => '',
+					'description' => '',
+				],
+				[
+					'key'         => 'person_linkedin',
+					'label'       => 'LinkedIn',
+					'type'        => 'url',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => '',
+					'description' => '',
+				],
+				[
+					'key'         => 'person_instagram',
+					'label'       => 'Instagram',
+					'type'        => 'url',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => '',
+					'description' => '',
+				],
+				[
+					'key'         => 'person_show_email',
+					'label'       => 'Show Email',
+					'type'        => 'select',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => '',
+					'description' => 'Display email in detail output.',
+					'options'     => [ '1' => 'Yes', '0' => 'No' ],
+				],
+				[
+					'key'         => 'person_show_phone',
+					'label'       => 'Show Phone',
+					'type'        => 'select',
+					'required'    => false,
+					'auto_label'  => null,
+					'placeholder' => '',
+					'description' => 'Display phone in detail output.',
+					'options'     => [ '1' => 'Yes', '0' => 'No' ],
 				],
 			],
 		];
@@ -1285,61 +1394,113 @@ class MM_Schema_Types {
 			}
 		}
 
-		// ── LocalBusiness ────────────────────────────────────────────────────
-		if ( 'LocalBusiness' === $type ) {
-			// Subtype override (LocalBusiness hierarchy). The generic node's
-			// @type is LocalBusiness; a selected subtype replaces it while the
-			// @id stays '#localbusiness' so cross-references remain stable.
-			$subtype = $str( 'business_type' );
-			if ( $subtype ) {
-				$out['@type'] = $subtype;
+		// ── VacationRental ───────────────────────────────────────────────────
+		if ( 'VacationRental' === $type ) {
+			if ( $str( 'rental_property_type' ) ) {
+				$out['additionalType'] = $str( 'rental_property_type' );
 			}
-			if ( $str( 'business_address' ) ) {
-				$out['address'] = $str( 'business_address' );
+			if ( $str( 'rental_address' ) ) {
+				$out['address'] = $str( 'rental_address' );
 			}
-			if ( $str( 'business_telephone' ) ) {
-				$out['telephone'] = $str( 'business_telephone' );
-			}
-			$biz_url = esc_url_raw( $str( 'business_url' ) );
-			if ( $biz_url ) {
-				$out['url'] = $biz_url;
-			}
-			if ( $str( 'business_price_range' ) ) {
-				$out['priceRange'] = $str( 'business_price_range' );
-			}
-			if ( $str( 'business_hours' ) ) {
-				$out['openingHours'] = $str( 'business_hours' );
-			}
-			$lat = $str( 'business_lat' );
-			$lng = $str( 'business_lng' );
+			$lat = $str( 'rental_lat' );
+			$lng = $str( 'rental_lng' );
 			if ( $lat && $lng && is_numeric( $lat ) && is_numeric( $lng ) ) {
-				$out['geo'] = [ '@type' => 'GeoCoordinates', 'latitude' => (float) $lat, 'longitude' => (float) $lng ];
+				$out['latitude'] = (float) $lat;
+				$out['longitude'] = (float) $lng;
+			}
+			if ( $str( 'rental_phone' ) ) {
+				$out['telephone'] = $str( 'rental_phone' );
+			}
+			if ( $str( 'rental_price_range' ) ) {
+				$out['priceRange'] = $str( 'rental_price_range' );
+			}
+			if ( $str( 'rental_checkin_time' ) ) {
+				$out['checkinTime'] = $str( 'rental_checkin_time' );
+			}
+			if ( $str( 'rental_checkout_time' ) ) {
+				$out['checkoutTime'] = $str( 'rental_checkout_time' );
+			}
+			if ( '' !== $str( 'rental_pets_allowed' ) ) {
+				$out['petsAllowed'] = 'yes' === $str( 'rental_pets_allowed' );
+			}
+			if ( $str( 'rental_amenities' ) ) {
+				$amenities = array_map( 'trim', explode( ',', $str( 'rental_amenities' ) ) );
+				$out['amenityFeature'] = array_map( function ( $a ) {
+					return [
+						'@type' => 'LocationFeatureSpecification',
+						'name'  => $a,
+						'value' => true,
+					];
+				}, array_filter( $amenities ) );
+			}
+			if ( $str( 'rental_max_guests' ) && is_numeric( $str( 'rental_max_guests' ) ) ) {
+				$out['containsPlace'] = [
+					'@type'     => 'Accommodation',
+					'occupancy' => [ '@type' => 'QuantitativeValue', 'value' => (int) $str( 'rental_max_guests' ) ],
+				];
+				if ( $str( 'rental_bedrooms' ) && is_numeric( $str( 'rental_bedrooms' ) ) ) {
+					$out['containsPlace']['numberOfRooms'] = (int) $str( 'rental_bedrooms' );
+				}
+			}
+			if ( $str( 'rental_booking_url' ) ) {
+				$booking = esc_url_raw( $str( 'rental_booking_url' ) );
+				if ( $booking ) {
+					$out['potentialAction'] = [
+						'@type'    => 'ReserveAction',
+						'target'   => $booking,
+						'result'   => [ '@type' => 'LodgingReservation' ],
+					];
+				}
 			}
 		}
 
-		// ── Organization ─────────────────────────────────────────────────────
-		if ( 'Organization' === $type ) {
-			// Subtype override (NGO, GovernmentOrganization, …). @id stays
-			// '#organization' — careful: the site-level Business Profile node
-			// also uses #organization; per-post @ids use the post URL, so the
-			// fragment only collides on the site root. Acceptable and stable.
-			$subtype = $str( 'org_type' );
-			if ( $subtype ) {
-				$out['@type'] = $subtype;
+		// ── Person (captains, professionals, team members) ──────────────────
+		if ( 'Person' === $type ) {
+			if ( $str( 'person_job_title' ) ) {
+				$out['jobTitle'] = $str( 'person_job_title' );
 			}
-			if ( $str( 'org_address' ) ) {
-				$out['address'] = $str( 'org_address' );
+			if ( $str( 'person_works_for' ) ) {
+				$out['worksFor'] = [
+					'@type' => 'Organization',
+					'name'  => $str( 'person_works_for' ),
+				];
 			}
-			if ( $str( 'org_telephone' ) ) {
-				$out['telephone'] = $str( 'org_telephone' );
+			if ( $str( 'person_credentials' ) ) {
+				$creds = array_filter( array_map( 'trim', explode( "\n", $str( 'person_credentials' ) ) ) );
+				if ( $creds ) {
+					$out['hasCredential'] = array_map( function ( $c ) {
+						return [ '@type' => 'EducationalOccupationalCredential', 'name' => $c ];
+					}, $creds );
+				}
 			}
-			$org_url = esc_url_raw( $str( 'org_url' ) );
-			if ( $org_url ) {
-				$out['url'] = $org_url;
+			if ( $str( 'person_knows_about' ) ) {
+				$skills = array_filter( array_map( 'trim', explode( ',', $str( 'person_knows_about' ) ) ) );
+				if ( count( $skills ) === 1 ) {
+					$out['knowsAbout'] = $skills[0];
+				} elseif ( $skills ) {
+					$out['knowsAbout'] = array_values( $skills );
+				}
 			}
-			if ( $str( 'org_area_served' ) ) {
-				$areas = array_map( 'trim', explode( ',', $str( 'org_area_served' ) ) );
-				$out['areaServed'] = count( $areas ) === 1 ? $areas[0] : array_values( $areas );
+			$p_email = sanitize_email( $str( 'person_email' ) );
+			if ( $p_email ) {
+				$out['email'] = $p_email;
+			}
+			if ( $str( 'person_phone' ) ) {
+				$out['telephone'] = $str( 'person_phone' );
+			}
+			$p_url = esc_url_raw( $str( 'person_url' ) );
+			if ( $p_url ) {
+				$out['url'] = $p_url;
+			}
+			$same_as = [];
+			foreach ( [ 'facebook', 'linkedin', 'instagram' ] as $network ) {
+				$social = esc_url_raw( $str( 'person_' . $network ) );
+				if ( $social ) {
+					$same_as[] = $social;
+				}
+			}
+			if ( $same_as ) {
+				$out['sameAs'] = $same_as;
 			}
 		}
 

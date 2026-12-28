@@ -75,27 +75,30 @@ class MM_Mod_Local extends MM_Mod_Base {
 		if ( ! empty( $biz['phone'] ) ) {
 			$node['telephone'] = sanitize_text_field( $biz['phone'] );
 		}
-		if ( ! empty( $biz['email'] ) ) {
+		if ( ! empty( $biz['email'] ) && ! empty( $biz['show_email'] ) ) {
 			$node['email'] = sanitize_email( $biz['email'] );
 		}
 
-		// Address & geo — always in schema (mailing address is valid structured data).
-		$addr = MM_Mod_Base::postal_address_node( $biz['address'] ?? [] );
-		if ( $addr ) {
-			$node['address'] = $addr;
-		}
+		// Address & geo — suppressed for location_type 'none' (online-only/publication).
+		$location_type = $biz['location_type'] ?? 'brick_and_mortar';
+		if ( 'none' !== $location_type ) {
+			$addr = MM_Mod_Base::postal_address_node( $biz['address'] ?? [] );
+			if ( $addr ) {
+				$node['address'] = $addr;
+			}
 
-		// Geo coordinates: Organization has no 'geo'; use 'location' (Place) which does.
-		// Suppressed for service_area businesses (home address — don't publish exact coordinates).
-		if ( ! empty( $biz['lat'] ) && ! empty( $biz['lng'] ) && ( ( $biz['location_type'] ?? 'brick_and_mortar' ) !== 'service_area' ) ) {
-			$node['location'] = [
-				'@type' => 'Place',
-				'geo'   => [
-					'@type'     => 'GeoCoordinates',
-					'latitude'  => (float) $biz['lat'],
-					'longitude' => (float) $biz['lng'],
-				],
-			];
+			// Geo coordinates: Organization has no 'geo'; use 'location' (Place) which does.
+			// Suppressed for service_area businesses (home address — don't publish exact coordinates).
+			if ( ! empty( $biz['lat'] ) && ! empty( $biz['lng'] ) && ( $location_type !== 'service_area' ) ) {
+				$node['location'] = [
+					'@type' => 'Place',
+					'geo'   => [
+						'@type'     => 'GeoCoordinates',
+						'latitude'  => (float) $biz['lat'],
+						'longitude' => (float) $biz['lng'],
+					],
+				];
+			}
 		}
 
 		// Price range.
@@ -120,7 +123,7 @@ class MM_Mod_Local extends MM_Mod_Base {
 				'contactType' => 'customer service',
 			];
 		}
-		if ( ! empty( $biz['email'] ) ) {
+		if ( ! empty( $biz['email'] ) && ! empty( $biz['show_email'] ) ) {
 			$contact_points[] = [
 				'@type'       => 'ContactPoint',
 				'email'       => sanitize_email( $biz['email'] ),
@@ -136,14 +139,16 @@ class MM_Mod_Local extends MM_Mod_Base {
 			$node['paymentAccepted'] = implode( ', ', array_map( 'sanitize_text_field', $biz['payment_accepted'] ) );
 		}
 
-		// Opening hours.
-		$hours = $this->build_opening_hours( $biz['hours'] ?? [] );
-		if ( $hours ) {
-			$node['openingHoursSpecification'] = $hours;
+		// Opening hours — suppressed for location_type 'none'.
+		if ( 'none' !== $location_type ) {
+			$hours = $this->build_opening_hours( $biz['hours'] ?? [] );
+			if ( $hours ) {
+				$node['openingHoursSpecification'] = $hours;
+			}
 		}
 
-		// Service areas (areaServed).
-		if ( ! empty( $biz['service_areas'] ) ) {
+		// Service areas (areaServed) — suppressed for location_type 'none'.
+		if ( 'none' !== $location_type && ! empty( $biz['service_areas'] ) ) {
 			$service_areas = array_map( function ( $area ) {
 				return [ '@type' => 'City', 'name' => sanitize_text_field( $area ) ];
 			}, $biz['service_areas'] );
@@ -172,11 +177,19 @@ class MM_Mod_Local extends MM_Mod_Base {
 						'http://schema.org/MobileWebPlatform',
 					],
 				],
-				'reservationFor' => [
+				// schema.org: ReserveAction uses 'object' (the thing being
+				// reserved). The property belonging to Reservation is not valid here.
+				'object' => [
 					'@type' => 'Service',
 					'name'  => sanitize_text_field( $biz['booking_link_label'] ?? 'Book Now' ),
 				],
 			];
+		}
+
+		// makesOffer — link to published service CPTs (derived from posts, no UI field).
+		$offers = $this->build_makes_offer();
+		if ( $offers ) {
+			$node['makesOffer'] = $offers;
 		}
 
 		$this->add_node( $data, $node );
@@ -192,6 +205,71 @@ class MM_Mod_Local extends MM_Mod_Base {
 		if ( $context->is_front_page() && $settings->get( 'social.og_enabled', true ) ) {
 			$this->emit_og_business( $data, $biz, $node );
 		}
+	}
+
+	// -------------------------------------------------------------------------
+	// makesOffer — published service CPTs as Offer/Service on the business node
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Build the makesOffer array from published mm_service posts.
+	 *
+	 * Each published service becomes an Offer with itemOffered = Service.
+	 * Derived from CPT data — no Business Profile field needed.
+	 *
+	 * @return array<int, array<string, mixed>> Offer nodes, or empty array.
+	 */
+	private function build_makes_offer(): array {
+		// Cache in transient — results change only when services are edited.
+		// Bust on service save via the mm_business_profile_saved / save_post hooks.
+		$cached = get_transient( 'mm_makes_offer_cache' );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+
+		$service_ids = get_posts( [
+			'post_type'      => 'mm_service',
+			'post_status'    => 'publish',
+			'posts_per_page' => 50,
+			'fields'         => 'ids',
+			'orderby'        => 'menu_order',
+			'order'          => 'ASC',
+		] );
+
+		if ( empty( $service_ids ) ) {
+			return [];
+		}
+
+		$offers = [];
+		foreach ( $service_ids as $sid ) {
+			$sfields = get_post_meta( $sid, 'mm_schema_fields', true );
+			if ( ! is_array( $sfields ) ) {
+				$sfields = [];
+			}
+
+			$service_obj = [
+				'@type' => 'Service',
+				'name'  => html_entity_decode( get_the_title( $sid ), ENT_QUOTES, 'UTF-8' ),
+				'url'   => get_permalink( $sid ),
+			];
+			if ( ! empty( $sfields['service_type'] ) ) {
+				$service_obj['serviceType'] = sanitize_text_field( $sfields['service_type'] );
+			}
+
+			$offer = [
+				'@type'       => 'Offer',
+				'itemOffered' => $service_obj,
+			];
+			if ( ! empty( $sfields['service_price'] ) ) {
+				$offer['price']         = sanitize_text_field( $sfields['service_price'] );
+				$offer['priceCurrency'] = sanitize_text_field( $sfields['service_currency'] ?? 'USD' );
+			}
+
+			$offers[] = $offer;
+		}
+
+		set_transient( 'mm_makes_offer_cache', $offers, HOUR_IN_SECONDS );
+		return $offers;
 	}
 
 	// -------------------------------------------------------------------------
@@ -277,7 +355,7 @@ class MM_Mod_Local extends MM_Mod_Base {
 			'business:contact_data:postal_code'    => $addr['zip']     ?? '',
 			'business:contact_data:country_name'   => $addr['country'] ?? '',
 			'business:contact_data:phone_number'   => $biz['phone']    ?? '',
-			'business:contact_data:email'          => $biz['email']    ?? '',
+			'business:contact_data:email'          => ( ! empty( $biz['show_email'] ) ? ( $biz['email'] ?? '' ) : '' ),
 		] );
 
 		foreach ( $contact_fields as $prop => $val ) {

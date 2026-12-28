@@ -2,6 +2,7 @@
    MetaManager Archive Layouts
    Menu Layout: image left 36%, text right, vertically centered
    Grid Layout: 4-col responsive grid, image top, text below (hairstudio.salon)
+   Vertical Layout: menu card stacked — image over details/description/button
    ========================================================================= */
 
 .mm-archive {
@@ -56,8 +57,13 @@
 	color: inherit;
 }
 
-.mm-archive-card--menu .mm-archive-card__excerpt,
 .mm-archive-card--menu .mm-archive-card__details {
+	margin: 0 0 12px;
+	font-size: 15px;
+	line-height: 1.6;
+}
+
+.mm-archive-card--menu .mm-archive-card__excerpt {
 	margin: 0 0 16px;
 	font-size: 15px;
 	line-height: 1.6;
@@ -95,8 +101,7 @@
 }
 
 .mm-archive-card__details {
-	padding: 10px 0;
-	margin-bottom: 8px;
+	/* Spacing handled by layout-specific rules below */
 }
 
 .mm-archive-card__detail-row {
@@ -143,27 +148,76 @@
 	font-size: 14px;
 	line-height: 1.55;
 	opacity: .85;
-	flex: 1;
+}
+
+/* --- Vertical Layout (menu card stacked: image over details/description/button) --- */
+.mm-archive--vertical {
+	display: flex;
+	flex-direction: column;
+	gap: 40px;
+}
+
+.mm-archive-card--vertical {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.mm-archive-card--vertical .mm-archive-card__image {
+	display: block;
+	overflow: hidden;
+}
+
+.mm-archive-card--vertical .mm-archive-card__image img {
+	width: 100%;
+	height: auto;
+	display: block;
+	transition: transform .3s ease;
+}
+
+.mm-archive-card--vertical .mm-archive-card__image:hover img {
+	transform: scale(1.05);
+}
+
+.mm-archive-card--vertical .mm-archive-card__body {
+	padding: 24px 32px;
+}
+
+.mm-archive-card--vertical .mm-archive-card__title {
+	margin: 0 0 12px;
+	font-size: 22px;
+	line-height: 1.3;
+}
+
+.mm-archive-card--vertical .mm-archive-card__title a {
+	text-decoration: none;
+	color: inherit;
+}
+
+.mm-archive-card--vertical .mm-archive-card__details {
+	margin: 0 0 12px;
+	font-size: 15px;
+	line-height: 1.6;
+}
+
+.mm-archive-card--vertical .mm-archive-card__excerpt {
+	margin: 0 0 16px;
+	font-size: 15px;
+	line-height: 1.6;
 }
 
 /* --- Shared card link (button) --- */
 .mm-archive-card__link {
 	display: inline-block;
-	padding: 10px 16px;
-	background: #7a0000;
-	color: #ffffff !important;
-	border-radius: 4px;
-	font-size: 14px;
-	font-weight: 600;
 	text-decoration: none;
 	margin-top: auto;
 	align-self: flex-start;
 }
 
+/* Visual styles (background, color, padding, radius, font) handled by
+   MM_Biz_Card_CSS inline output — admin Button Styles settings. */
 .mm-archive-card__link:hover {
-	opacity: .88;
 	text-decoration: none;
-	color: #ffffff !important;
 }
 
 /* --- Responsive: Tablet (2 columns) --- */
@@ -192,6 +246,10 @@
 
 	.mm-archive-card--menu .mm-archive-card__body {
 		padding: 16px 0 0;
+	}
+
+	.mm-archive-card--vertical .mm-archive-card__body {
+		padding: 16px 0;
 	}
 
 	.mm-archive-card--grid .mm-archive-card__title {

@@ -452,116 +452,67 @@ class Test_MM_Schema_Types_Unit extends WP_UnitTestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// LocalBusiness (directory listings)
+	// Person (captains, professionals, team members)
 	// ------------------------------------------------------------------
 
-	public function test_schema_types_include_directory_types(): void {
-		$types = MM_Schema_Types::get_schema_types();
-		$this->assertArrayHasKey( 'LocalBusiness', $types );
-		$this->assertArrayHasKey( 'Organization', $types );
-	}
-
-	public function test_localbusiness_type_has_directory_fields(): void {
+	public function test_person_type_has_directory_fields(): void {
 		$fields = MM_Schema_Types::get_fields_by_type();
-		$this->assertArrayHasKey( 'LocalBusiness', $fields );
-		$keys = array_column( $fields['LocalBusiness'], 'key' );
-		foreach ( [ 'business_type', 'business_address', 'business_lat', 'business_lng',
-			'business_telephone', 'business_url', 'business_price_range', 'business_hours' ] as $key ) {
-			$this->assertContains( $key, $keys, "LocalBusiness should have {$key}" );
+		$this->assertArrayHasKey( 'Person', $fields );
+		$keys = array_column( $fields['Person'], 'key' );
+		foreach ( [ 'person_job_title', 'person_works_for', 'person_credentials', 'person_knows_about', 'person_email', 'person_phone' ] as $key ) {
+			$this->assertContains( $key, $keys, "Person should have {$key}" );
 		}
 	}
 
-	public function test_localbusiness_type_options_reuse_business_profile_taxonomy(): void {
-		$fields = MM_Schema_Types::get_fields_by_type();
-		$type_field = null;
-		foreach ( $fields['LocalBusiness'] as $field ) {
-			if ( 'business_type' === $field['key'] ) {
-				$type_field = $field;
-			}
-		}
-		$this->assertNotNull( $type_field );
-		$this->assertSame( 'select', $type_field['type'] );
-		// Subtypes from MM_Mod_Local::get_business_types() must appear.
-		$this->assertArrayHasKey( 'BeautySalon', $type_field['options'] );
-		$this->assertArrayHasKey( '', $type_field['options'] );
+	public function test_build_node_additions_person(): void {
+		$result = MM_Schema_Types::build_node_additions( [
+			'person_job_title'    => 'Licensed Boat Captain',
+			'person_works_for'    => 'Prime Time Charters',
+			'person_credentials'  => "USCG Licensed Master Captain\nCommercial Endorsement",
+			'person_knows_about'  => 'Offshore Navigation, Deep Sea Fishing',
+			'person_email'        => 'captain@example.com',
+			'person_phone'        => '555-123-4567',
+		], 'Person' );
+
+		$this->assertSame( 'Licensed Boat Captain', $result['jobTitle'] );
+		$this->assertSame( 'Prime Time Charters', $result['worksFor']['name'] );
+		$this->assertCount( 2, $result['hasCredential'] );
+		$this->assertCount( 2, $result['knowsAbout'] );
+		$this->assertSame( 'captain@example.com', $result['email'] );
+		$this->assertSame( '555-123-4567', $result['telephone'] );
 	}
 
-	public function test_build_node_additions_localbusiness(): void {
-		$fields = [
-			'business_type'      => 'BeautySalon',
-			'business_address'   => '123 Main St, Monroe, LA 71201',
-			'business_telephone' => '318-555-0100',
-			'business_url'       => 'https://example.com',
-			'business_price_range' => '$$',
-			'business_hours'     => 'Mo-Fr 09:00-17:00',
-			'business_lat'       => '32.5093',
-			'business_lng'       => '-92.1193',
-		];
-		$result = MM_Schema_Types::build_node_additions( $fields, 'LocalBusiness' );
-
-		$this->assertSame( 'BeautySalon', $result['@type'] );
-		$this->assertSame( '123 Main St, Monroe, LA 71201', $result['address'] );
-		$this->assertSame( '318-555-0100', $result['telephone'] );
-		$this->assertSame( 'https://example.com', $result['url'] );
-		$this->assertSame( '$$', $result['priceRange'] );
-		$this->assertSame( 'Mo-Fr 09:00-17:00', $result['openingHours'] );
-		$this->assertSame( 32.5093, $result['geo']['latitude'] );
-		$this->assertSame( -92.1193, $result['geo']['longitude'] );
-	}
-
-	public function test_build_node_additions_localbusiness_default_type(): void {
-		$result = MM_Schema_Types::build_node_additions( [], 'LocalBusiness' );
-		$this->assertArrayNotHasKey( '@type', $result );
+	public function test_build_node_additions_person_default_type(): void {
+		$result = MM_Schema_Types::build_node_additions( [], 'Person' );
 		$this->assertSame( [], $result );
 	}
 
-	public function test_build_node_additions_localbusiness_ignores_bad_geo(): void {
-		$result = MM_Schema_Types::build_node_additions( [
-			'business_lat' => 'not-a-number',
-			'business_lng' => '-92.1193',
-		], 'LocalBusiness' );
-		$this->assertArrayNotHasKey( 'geo', $result );
-	}
-
 	// ------------------------------------------------------------------
-	// Organization (nonprofits, public assistance)
+	// postal_address_node — no longer requires street (Marker 28)
 	// ------------------------------------------------------------------
 
-	public function test_organization_type_has_directory_fields(): void {
-		$fields = MM_Schema_Types::get_fields_by_type();
-		$this->assertArrayHasKey( 'Organization', $fields );
-		$keys = array_column( $fields['Organization'], 'key' );
-		foreach ( [ 'org_type', 'org_address', 'org_telephone', 'org_url', 'org_area_served' ] as $key ) {
-			$this->assertContains( $key, $keys, "Organization should have {$key}" );
-		}
+	public function test_postal_address_with_street_only(): void {
+		$result = MM_Mod_Base::postal_address_node( [ 'street' => '123 Main St' ] );
+		$this->assertSame( 'PostalAddress', $result['@type'] );
+		$this->assertSame( '123 Main St', $result['streetAddress'] );
 	}
 
-	public function test_build_node_additions_organization(): void {
-		$fields = [
-			'org_type'        => 'NGO',
-			'org_address'     => '1201 Hudson Lane, Monroe, LA 71201',
-			'org_telephone'   => '318-555-0200',
-			'org_url'         => 'https://example.org',
-			'org_area_served' => 'Ouachita Parish LA',
-		];
-		$result = MM_Schema_Types::build_node_additions( $fields, 'Organization' );
-
-		$this->assertSame( 'NGO', $result['@type'] );
-		$this->assertSame( '1201 Hudson Lane, Monroe, LA 71201', $result['address'] );
-		$this->assertSame( '318-555-0200', $result['telephone'] );
-		$this->assertSame( 'https://example.org', $result['url'] );
-		$this->assertSame( 'Ouachita Parish LA', $result['areaServed'] );
+	public function test_postal_address_without_street(): void {
+		$result = MM_Mod_Base::postal_address_node( [
+			'city'  => 'Monroe',
+			'state' => 'LA',
+			'zip'   => '71201',
+		] );
+		$this->assertSame( 'PostalAddress', $result['@type'] );
+		$this->assertSame( 'Monroe', $result['addressLocality'] );
+		$this->assertSame( 'LA', $result['addressRegion'] );
+		$this->assertSame( '71201', $result['postalCode'] );
+		$this->assertArrayNotHasKey( 'streetAddress', $result );
 	}
 
-	public function test_build_node_additions_organization_multiple_areas(): void {
-		$result = MM_Schema_Types::build_node_additions( [
-			'org_area_served' => 'Ouachita Parish LA, Union Parish LA',
-		], 'Organization' );
-		$this->assertSame( [ 'Ouachita Parish LA', 'Union Parish LA' ], $result['areaServed'] );
+	public function test_postal_address_empty_returns_empty(): void {
+		$result = MM_Mod_Base::postal_address_node( [] );
+		$this->assertSame( [], $result );
 	}
 
-	public function test_build_node_additions_organization_default_type(): void {
-		$result = MM_Schema_Types::build_node_additions( [], 'Organization' );
-		$this->assertArrayNotHasKey( '@type', $result );
 	}
-}

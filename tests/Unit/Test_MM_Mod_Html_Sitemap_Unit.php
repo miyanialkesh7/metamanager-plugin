@@ -160,4 +160,85 @@ class Test_MM_Mod_Html_Sitemap_Unit extends WP_UnitTestCase {
 
 		$this->assertSame( $this->empty_data(), $data );
 	}
+
+	public function test_render_honours_stored_post_types_list(): void {
+		$this->factory->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Unselected Page',
+		] );
+		$this->factory->post->create( [
+			'post_type'   => 'post',
+			'post_status' => 'publish',
+			'post_title'  => 'Selected Post',
+		] );
+
+		$this->settings->save_settings( [
+			'sitemap' => [ 'html_sitemap' => [ 'post_types' => [ 'post' ] ] ],
+		] );
+		$this->module = new MM_Mod_Html_Sitemap( $this->settings );
+
+		$out = $this->module->render_shortcode( [] );
+
+		$this->assertStringContainsString( 'Selected Post', $out );
+		$this->assertStringNotContainsString( 'Unselected Page', $out );
+	}
+
+	public function test_render_full_default_when_post_types_unconfigured(): void {
+		$this->factory->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Default Page',
+		] );
+		$this->factory->post->create( [
+			'post_type'   => 'post',
+			'post_status' => 'publish',
+			'post_title'  => 'Default Post',
+		] );
+
+		$out = $this->module->render_shortcode( [] );
+
+		$this->assertStringContainsString( 'Default Page', $out );
+		$this->assertStringContainsString( 'Default Post', $out );
+	}
+
+	public function test_render_page_post_only_selection_falls_back_to_full_default(): void {
+		$this->factory->post->create( [
+			'post_type'   => 'mm_service',
+			'post_status' => 'publish',
+			'post_title'  => 'Fallback Service',
+		] );
+
+		$this->settings->save_settings( [
+			'sitemap' => [ 'html_sitemap' => [ 'post_types' => [ 'page', 'post' ] ] ],
+		] );
+		$this->module = new MM_Mod_Html_Sitemap( $this->settings );
+
+		$out = $this->module->render_shortcode( [] );
+
+		$this->assertStringContainsString( 'Fallback Service', $out );
+	}
+
+	public function test_render_explicit_attribute_still_wins_over_stored_list(): void {
+		$this->factory->post->create( [
+			'post_type'   => 'page',
+			'post_status' => 'publish',
+			'post_title'  => 'Attribute Page',
+		] );
+		$this->factory->post->create( [
+			'post_type'   => 'post',
+			'post_status' => 'publish',
+			'post_title'  => 'Attribute Post',
+		] );
+
+		$this->settings->save_settings( [
+			'sitemap' => [ 'html_sitemap' => [ 'post_types' => [ 'post' ] ] ],
+		] );
+		$this->module = new MM_Mod_Html_Sitemap( $this->settings );
+
+		$out = $this->module->render_shortcode( [ 'post_types' => 'page' ] );
+
+		$this->assertStringContainsString( 'Attribute Page', $out );
+		$this->assertStringNotContainsString( 'Attribute Post', $out );
+	}
 }

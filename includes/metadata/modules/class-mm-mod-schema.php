@@ -114,11 +114,6 @@ class MM_Mod_Schema extends MM_Mod_Base {
 			return;
 		}
 
-		// Only emit nav schema if the designated menu was actually rendered on this page.
-		if ( ! in_array( $menu['id'], MM_Mod_Base::$rendered_menus, true ) ) {
-			return;
-		}
-
 		$nav_items = array_map( function ( $item ) {
 			return [
 				'@type'    => 'SiteNavigationElement',
@@ -275,6 +270,20 @@ class MM_Mod_Schema extends MM_Mod_Base {
 				'@id'   => $url . '#primaryimage',
 				'url'   => $og_image['url'],
 			);
+			// Google Image Metadata requirements — per-image fields only.
+			$og_att_id = attachment_url_to_postid( $og_image['url'] );
+			if ( $og_att_id ) {
+				$creator = (string) get_post_meta( $og_att_id, MM_Metadata::META_CREATOR, true );
+				if ( '' !== $creator ) { $creator_type = (string) get_post_meta( $og_att_id, MM_Metadata::META_CREATOR_TYPE, true ) ?: 'Person'; $image_node['creator'] = [ '@type' => $creator_type, 'name' => $creator ]; }
+				$copyright = (string) get_post_meta( $og_att_id, MM_Metadata::META_COPYRIGHT, true );
+				if ( '' !== $copyright ) { $image_node['copyrightNotice'] = $copyright; }
+				$license = (string) get_post_meta( $og_att_id, MM_Metadata::META_LICENSE, true );
+				if ( '' !== $license ) { $image_node['license'] = $license; }
+				$acquire = (string) get_post_meta( $og_att_id, MM_Metadata::META_ACQUIRE_LICENSE_PAGE, true );
+				if ( '' !== $acquire ) { $image_node['acquireLicensePage'] = $acquire; }
+				$credit = (string) get_post_meta( $og_att_id, MM_Metadata::META_CREDIT, true );
+				if ( '' !== $credit ) { $image_node['creditText'] = $credit; }
+			}
 			// Only emit width/height as QuantitativeValue when valid positive integers.
 			if ( ! empty( $og_image['width'] ) && is_numeric( $og_image['width'] ) && (int) $og_image['width'] > 0 ) {
 				$image_node['width'] = array( '@type' => 'QuantitativeValue', 'value' => (int) $og_image['width'], 'unitCode' => 'PIX' );
@@ -435,7 +444,7 @@ class MM_Mod_Schema extends MM_Mod_Base {
 		// Author — link to Person node (added by Author module or built inline).
 		if ( in_array( $type, [ 'BlogPosting', 'Article' ], true ) ) {
 			$author = get_userdata( (int) $post->post_author );
-			if ( $author && $settings->get( 'authors.person_schema', true ) ) {
+			if ( $author && $settings->get( 'authors.person_schema_posts', true ) ) {
 				$node['author']    = [ '@id' => get_author_posts_url( $author->ID ) . '#person' ];
 				$node['publisher'] = [ '@id' => $this->site_id( 'organization' ) ];
 			}
@@ -480,7 +489,9 @@ class MM_Mod_Schema extends MM_Mod_Base {
 		if ( 'Service' === $type ) {
 			$service_areas = $settings->get_business( 'service_areas', [] );
 			if ( ! empty( $service_areas ) && is_array( $service_areas ) ) {
-				$node['areaServed'] = count( $service_areas ) === 1 ? $service_areas[0] : array_values( $service_areas );
+				$node['areaServed'] = array_map( function ( $area ) {
+					return [ '@type' => 'City', 'name' => sanitize_text_field( $area ) ];
+				}, array_values( $service_areas ) );
 			}
 			$node['provider'] = [ '@id' => $this->site_id( 'organization' ) ];
 		}
@@ -873,6 +884,20 @@ class MM_Mod_Schema extends MM_Mod_Base {
 			'contentUrl' => $schema_url,
 		];
 
+		// Google Image Metadata requirements — sourced from per-image fields only.
+		$license = $meta( MM_Metadata::META_LICENSE );
+		if ( '' !== $license ) {
+			$node['license'] = $license;
+		}
+		$acquire = $meta( MM_Metadata::META_ACQUIRE_LICENSE_PAGE );
+		if ( '' !== $acquire ) {
+			$node['acquireLicensePage'] = $acquire;
+		}
+		$credit = $meta( MM_Metadata::META_CREDIT );
+		if ( '' !== $credit ) {
+			$node['creditText'] = $credit;
+		}
+
 		if ( $item['width'] && is_numeric( $item['width'] ) && (int) $item['width'] > 0 ) {
 			$node['width'] = array( '@type' => 'QuantitativeValue', 'value' => (int) $item['width'], 'unitCode' => 'PIX' );
 		}
@@ -895,10 +920,15 @@ class MM_Mod_Schema extends MM_Mod_Base {
 				$node['caption'] = $item['caption'];
 			}
 
-			// Attribution.
+			// Attribution — per-image fields only. NEVER auto-derived.
+			// Attribution is a human-in-the-loop management task via bulk actions.
+			// Third-party media exists on our sites — auto-attribution is illegal.
+			// The bulk action (Set Image Licensing) is the management tool.
+			// Using it is a regular management task, not automation.
 			$creator = $meta( MM_Metadata::META_CREATOR );
 			if ( '' !== $creator ) {
-				$node['creator'] = [ '@type' => 'Person', 'name' => $creator ];
+				$creator_type = $meta( MM_Metadata::META_CREATOR_TYPE ) ?: 'Person';
+				$node['creator'] = [ '@type' => $creator_type, 'name' => $creator ];
 			}
 			$copyright = $meta( MM_Metadata::META_COPYRIGHT );
 			if ( '' !== $copyright ) {
