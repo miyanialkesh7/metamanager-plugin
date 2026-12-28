@@ -82,6 +82,12 @@ class MM_Abilities {
 	}
 
 	public function register_abilities(): void {
+		// The category must exist before any ability claims it — an ability
+		// whose category is unregistered is silently rejected. The two init
+		// actions fire in registry-initialisation order, so ordering cannot
+		// be relied on: ensure the category here as well.
+		$this->register_categories();
+
 		$this->register_get_post_meta();
 		$this->register_update_post_meta();
 		$this->register_get_schema();
@@ -159,73 +165,6 @@ class MM_Abilities {
 		return $data;
 	}
 
-	/**
-	 * Write on one post: edit rights on that post (the can_edit_meta
-	 * pattern, generalized).
-	 *
-	 * @param array $input Ability input.
-	 * @return bool|WP_Error
-	 */
-	public function can_edit_post( array $input ) {
-		$post_id = isset( $input['post_id'] ) ? (int) $input['post_id'] : 0;
-		if ( $post_id > 0 && current_user_can( 'edit_post', $post_id ) ) {
-			return true;
-		}
-		return new WP_Error(
-			'mxroute_cannot_edit_post',
-			__( 'You are not allowed to edit this post.', 'metamanager' )
-		);
-	}
-
-	/**
-	 * Publishing: edit rights on the post plus the publish capability.
-	 */
-	public function can_publish_post( array $input ) {
-		$post_id = isset( $input['post_id'] ) ? (int) $input['post_id'] : 0;
-		if ( $post_id > 0 && current_user_can( 'edit_post', $post_id )
-			&& current_user_can( 'publish_posts' ) ) {
-			return true;
-		}
-		return new WP_Error(
-			'mxroute_cannot_publish',
-			__( 'You are not allowed to publish this post.', 'metamanager' )
-		);
-	}
-
-	/**
-	 * Destructive: delete rights on the post.
-	 */
-	public function can_trash_post( array $input ) {
-		$post_id = isset( $input['post_id'] ) ? (int) $input['post_id'] : 0;
-		if ( $post_id > 0 && current_user_can( 'delete_post', $post_id ) ) {
-			return true;
-		}
-		return new WP_Error(
-			'mxroute_cannot_trash',
-			__( 'You are not allowed to trash this post.', 'metamanager' )
-		);
-	}
-
-	public function can_upload() {
-		if ( current_user_can( 'upload_files' ) ) {
-			return true;
-		}
-		return new WP_Error(
-			'mxroute_cannot_upload',
-			__( 'You are not allowed to upload media.', 'metamanager' )
-		);
-	}
-
-	public function can_moderate() {
-		if ( current_user_can( 'moderate_comments' ) ) {
-			return true;
-		}
-		return new WP_Error(
-			'mxroute_cannot_moderate',
-			__( 'You are not allowed to moderate comments.', 'metamanager' )
-		);
-	}
-
 	private function register_report_abilities(): void {
 		// MetaManager manages metadata (post meta, term meta, schema).
 		// GCM server status lives in the GCM Coworker (gcm/*).
@@ -250,7 +189,7 @@ class MM_Abilities {
 			),
 			'execute_callback'    => array( $this, 'ability_get_daemon_status' ),
 			'permission_callback' => array( $this, 'can_use' ),
-			'meta'                => array( 'mcp.public' => true, 'tier' => 'read' ),
+			'meta'                => array( 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ),
 		) );
 	}
 
@@ -299,7 +238,7 @@ class MM_Abilities {
 			],
 			'execute_callback'    => [ $this, 'ability_get_post_meta' ],
 			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read' ],
+			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -360,7 +299,7 @@ class MM_Abilities {
 			],
 			'execute_callback'    => [ $this, 'ability_update_post_meta' ],
 			'permission_callback' => [ $this, 'can_edit_meta' ],
-			'meta'        => [ 'mcp.public' => true ],
+			'meta'        => [ 'mcp.public' => true, 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -426,7 +365,7 @@ class MM_Abilities {
 			],
 			'execute_callback'    => [ $this, 'ability_get_schema' ],
 			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read' ],
+			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -505,7 +444,7 @@ class MM_Abilities {
 			],
 			'execute_callback'    => [ $this, 'ability_get_business_profile' ],
 			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read' ],
+			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -627,6 +566,7 @@ class MM_Abilities {
 			],
 			'permission_callback' => [ $this, 'can_manage_site' ],
 			'execute_callback'    => [ $this, 'ability_update_business_profile' ],
+			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -733,6 +673,7 @@ class MM_Abilities {
 			],
 			'permission_callback' => [ $this, 'can_manage_site' ],
 			'execute_callback'    => [ $this, 'ability_get_settings' ],
+			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -784,6 +725,7 @@ class MM_Abilities {
 			],
 			'permission_callback' => [ $this, 'can_manage_site' ],
 			'execute_callback'    => [ $this, 'ability_update_settings' ],
+			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -848,7 +790,7 @@ class MM_Abilities {
 			],
 			'execute_callback'    => [ $this, 'ability_get_navigation' ],
 			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read' ],
+			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -896,7 +838,7 @@ class MM_Abilities {
 			],
 			'execute_callback'    => [ $this, 'ability_get_term_meta' ],
 			'permission_callback' => [ $this, 'can_use' ],
-			'meta'        => [ 'mcp.public' => true, 'tier' => 'read' ],
+			'meta'        => [ 'mcp.public' => true, 'tier' => 'read', 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -959,6 +901,7 @@ class MM_Abilities {
 			],
 			'permission_callback' => [ $this, 'can_manage_site' ],
 			'execute_callback'    => [ $this, 'ability_update_term_meta' ],
+			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -1014,6 +957,7 @@ class MM_Abilities {
 			],
 			'permission_callback' => [ $this, 'can_manage_site' ],
 			'execute_callback'    => [ $this, 'ability_get_jobs' ],
+			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -1037,23 +981,24 @@ class MM_Abilities {
 	private function register_manage_jobs(): void {
 		wp_register_ability( 'metamanager/manage-jobs', [
 			'label'       => 'Manage Processing Jobs',
-			'description' => 'Requeue failed jobs, trigger library scan, queue compression or metadata embed for attachments.',
+			'description' => 'Requeue failed jobs, trigger library scan, queue compression or metadata embed, or generate WebP copies for JPEG/PNG attachments (the WebP is registered as a child attachment; page content is never rewritten).',
 			'category'    => 'site',
 			'input_schema'  => [
 				'type'       => 'object',
 				'properties' => [
 					'action'      => [
 						'type'        => 'string',
-						'enum'        => [ 'requeue', 'scan', 'compress', 'embed', 'set-licensing' ],
+						'enum'        => [ 'requeue', 'scan', 'compress', 'embed', 'set-licensing', 'generate-webp' ],
 						'description' => 'Action to perform.',
 					],
 					'job_id'      => [ 'type' => 'integer', 'description' => 'For requeue: the job ID.' ],
-					'attachment_ids' => [ 'type' => 'array', 'items' => [ 'type' => 'integer' ], 'description' => 'For compress/embed/set-licensing: attachment IDs.' ],
+					'attachment_ids' => [ 'type' => 'array', 'items' => [ 'type' => 'integer' ], 'description' => 'For compress/embed/set-licensing/generate-webp: attachment IDs.' ],
 					'license'     => [ 'type' => 'string', 'description' => 'For set-licensing: license URL.' ],
 					'credit'      => [ 'type' => 'string', 'description' => 'For set-licensing: credit text.' ],
 					'acquire'     => [ 'type' => 'string', 'description' => 'For set-licensing: acquire license URL.' ],
 					'creator'     => [ 'type' => 'string', 'description' => 'For set-licensing: creator / photographer name.' ],
 					'copyright'   => [ 'type' => 'string', 'description' => 'For set-licensing: copyright notice.' ],
+					'subtype'     => [ 'type' => 'string', 'enum' => [ 'provenance', 'copyright', 'geocode', 'edit', 'import' ], 'description' => 'For embed: job subtype label. Default: auto-detected.' ],
 				],
 				'required' => [ 'action' ],
 			],
@@ -1067,6 +1012,7 @@ class MM_Abilities {
 			],
 			'permission_callback' => [ $this, 'can_manage_site' ],
 			'execute_callback'    => [ $this, 'ability_manage_jobs' ],
+			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 
@@ -1116,7 +1062,8 @@ class MM_Abilities {
 				if ( empty( $ids ) ) {
 					return new WP_Error( 'missing_ids', 'attachment_ids is required for embed.' );
 				}
-				$result = MM_Media_Service::embed_metadata( $ids, 'ability_embed' );
+				$subtype = sanitize_key( $input['subtype'] ?? '' );
+				$result = MM_Media_Service::embed_metadata( $ids, 'ability_embed', [], $subtype );
 				return [ 'success' => true, 'message' => "Metadata embed queued for {$result['count']} attachments.", 'count' => $result['count'] ];
 
 			case 'set-licensing':
@@ -1136,8 +1083,19 @@ class MM_Abilities {
 				}
 				return [ 'success' => true, 'message' => "Attribution applied to {$result['count']} images. Metadata sync jobs queued.", 'count' => $result['count'] ];
 
+			case 'generate-webp':
+				$ids = array_filter( array_map( 'absint', (array) ( $input['attachment_ids'] ?? [] ) ) );
+				if ( empty( $ids ) ) {
+					return new WP_Error( 'missing_ids', 'attachment_ids is required for generate-webp.' );
+				}
+				$result = MM_Media_Service::generate_webp( $ids, 'ability_webp' );
+				if ( ! empty( $result['errors'] ) ) {
+					return new WP_Error( 'webp_error', implode( ' ', $result['errors'] ) );
+				}
+				return [ 'success' => true, 'message' => "WebP generation queued for {$result['count']} attachment(s) ({$result['skipped']} skipped).", 'count' => $result['count'] ];
+
 			default:
-				return new WP_Error( 'invalid_action', 'Valid actions: requeue, scan, compress, embed, set-licensing' );
+				return new WP_Error( 'invalid_action', 'Valid actions: requeue, scan, compress, embed, set-licensing, generate-webp' );
 		}
 	}
 
@@ -1170,6 +1128,7 @@ class MM_Abilities {
 			],
 			'permission_callback' => [ $this, 'can_manage_site' ],
 			'execute_callback'    => [ $this, 'ability_geocode_images' ],
+			'meta'                => [ 'public' => true, 'show_in_rest' => true ],
 		] );
 	}
 

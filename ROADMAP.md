@@ -1,6 +1,6 @@
 # Metamanager Roadmap
 
-Last updated 2026-11-16.
+Last updated 2026-12-08.
 
 ---
 
@@ -22,6 +22,7 @@ implemented). The plugin↔daemon contract is [`JOB_QUEUE_SPEC.md`](JOB_QUEUE_SP
 |------|----------|---------|
 | `metamanager-plugin` | dev/test/main | WordPress plugin: metadata sync, frontend output, admin UI, job queue |
 | `metamanager` | dev/test/main | Daemon scripts (meta embed, compression), apt deployment, systemd units |
+| `metamanager-local-business` | main | Add-on: local business directory (industry listing CPTs, `mmlb_*`) — manual install, consumes this plugin's public surfaces (`metamanager-local-business/AGENTS.md`) |
 
 ## Architecture
 
@@ -29,7 +30,7 @@ implemented). The plugin↔daemon contract is [`JOB_QUEUE_SPEC.md`](JOB_QUEUE_SP
 WordPress Plugin (PHP)                    OS Daemons (Bash)
 ┌─────────────────────────────┐          ┌─────────────────────────────┐
 │ MM_Admin                    │          │ metamanager-meta-daemon.sh  │
-│ MM_Metadata (field defs)    │   jobs   │  - inotifywait watcher      │
+│ MM_Metadata (field defs)    │   jobs   │  - DB polling (60s)      │
 │ MM_Job_Queue (write/claim)  │ ──────> │  - ExifTool embed           │
 │ MM_DB (log/query)           │ <────── │  - writes result JSON       │
 │ MM_Cron (import results)    │ results │                             │
@@ -88,9 +89,9 @@ WebP generation gets its own end-to-end data pipeline, separate from compress an
 **Flow:** upload → webp queue → daemon generates + registers (cascade) → falls back into normal upload processing (compression + metadata)
 
 **Architecture:**
-- **Queue:** `metamanager-jobs/webp/` — separate from `compress/` and `meta/`
+- **Queue:** `wp_mm_webp_queue` — separate table from compress and meta
 - **Daemon:** `metamanager-webp-daemon.sh` — own systemd service, own lane
-- **Status:** `metamanager-jobs/webp-status.json` — surfaced like compress and meta
+- **Status:** `webp-status.json` — surfaced like compress and meta
 - **Registration:** daemon calls `wp eval-file register-webp.php` after cwebp — no cron dependency
 - **Cascade:** `mm_register_webp_attachment` → `wp_generate_attachment_metadata` → `on_upload` → compression + metadata queue naturally
 

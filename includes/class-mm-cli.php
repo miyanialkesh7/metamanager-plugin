@@ -7,7 +7,7 @@
  *   wp metamanager compress <id|all>  — queue lossless compression (images + video remux)
  *   wp metamanager embed   <id|all>   — queue metadata embedding: write WP fields back into files
  *   wp metamanager import  <id|all>   — import embedded metadata into WP fields (all supported types)
- *   wp metamanager queue   status     — show live queue statistics
+ *   wp metamanager queue   status     — show live queue statistics (all three queues)
  *   wp metamanager scan               — batch-import + queue daemon jobs for un-synced library
  *   wp metamanager stats              — show compression savings statistics
  *
@@ -93,105 +93,28 @@ class MM_CLI extends \WP_CLI_Command {
 	}
 
 	// -----------------------------------------------------------------------
-	// generate-webp
+	// generate-webp — retired
 	// -----------------------------------------------------------------------
 
 	/**
-	 * Queue WebP generation for JPEG/PNG attachments that lack a WebP copy.
-	 *
-	 * The compress daemon generates a .webp alongside each JPEG/PNG it processes.
-	 * This command scans the media library and re-queues images that don't have
-	 * a WebP copy yet. Already-compressed images are re-queued — the daemon
-	 * handles them fine (lossless step is a no-op if already optimal) and
-	 * generates the WebP alongside.
+	 * WebP generation runs only from the Media Processing page
+	 * (wp-admin → Metamanager → Media Processing → Generate WebP).
 	 *
 	 * ## OPTIONS
 	 *
 	 * [<id>]
-	 * : Attachment ID. Omit (or pass "all") to scan everything.
-	 *
-	 * [--force]
-	 * : Re-queue even if a WebP copy already exists.
-	 *
-	 * [--dry-run]
-	 * : Show what would be queued without writing jobs.
+	 * : Ignored.
 	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp metamanager generate-webp
-	 *     wp metamanager generate-webp all
-	 *     wp metamanager generate-webp all --dry-run
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Named arguments.
+	 * @subcommand generate-webp
 	 */
 	public function generate_webp( array $args, array $assoc_args ): void {
-		$force   = isset( $assoc_args['force'] );
-		$dry_run = isset( $assoc_args['dry-run'] );
-		$target  = $args[0] ?? 'all';
-
-		if ( 'all' === strtolower( $target ) ) {
-			$ids = get_posts( [
-				'post_type'      => 'attachment',
-				'post_mime_type' => [ 'image/jpeg', 'image/png' ],
-				'post_status'    => 'inherit',
-				'numberposts'    => -1,
-				'fields'         => 'ids',
-			] );
-		} else {
-			$ids = [ (int) $target ];
-			$mime = (string) get_post_mime_type( $ids[0] );
-			if ( ! in_array( $mime, [ 'image/jpeg', 'image/png' ], true ) ) {
-				\WP_CLI::error( 'Only JPEG and PNG attachments need WebP generation.' );
-			}
-		}
-
-		if ( empty( $ids ) ) {
-			\WP_CLI::success( 'No JPEG/PNG files found.' );
-			return;
-		}
-
-		$count   = 0;
-		$skipped = 0;
-		$progress = \WP_CLI\Utils\make_progress_bar( 'Queuing WebP generation', count( $ids ) );
-
-		foreach ( $ids as $id ) {
-			$id   = (int) $id;
-			$file = get_attached_file( $id );
-
-			if ( ! $file || ! file_exists( $file ) ) {
-				++$skipped;
-				$progress->tick();
-				continue;
-			}
-
-			// Check if WebP already exists alongside the original.
-			$webp_file = preg_replace( '/\.(jpe?g|png)$/i', '.webp', $file );
-			if ( ! $force && file_exists( $webp_file ) ) {
-				++$skipped;
-				$progress->tick();
-				continue;
-			}
-
-			if ( $dry_run ) {
-				\WP_CLI::line( "  Would queue: {$file}" );
-				++$count;
-				$progress->tick();
-				continue;
-			}
-
-			// Queue a WebP generation job — daemon generates WebP alongside original.
-			MM_Job_Queue::write_job( 'webp', $id, $file, 'full', [ 'trigger' => 'cli' ] );
-			++$count;
-			$progress->tick();
-		}
-
-		$progress->finish();
-		if ( $dry_run ) {
-			\WP_CLI::success( "Dry run: {$count} file(s) would be queued. Skipped: {$skipped}." );
-		} else {
-			\WP_CLI::success( "Queued WebP generation for {$count} file(s). Skipped: {$skipped}." );
-		}
+		\WP_CLI::error( 'WebP generation is available only from the Media Processing page (wp-admin → Metamanager → Media Processing). Select the images and use Generate WebP.' );
 	}
 
 	// -----------------------------------------------------------------------
@@ -201,9 +124,8 @@ class MM_CLI extends \WP_CLI_Command {
 	/**
 	 * Import embedded metadata into WordPress fields.
 	 *
-	 * Reads embedded tags from the file using ExifTool and populates empty
-	 * WordPress fields.  Works for images (EXIF/IPTC/XMP), video (QuickTime
-	 * atoms, XMP), audio (ID3, Vorbis comments, XMP), and PDF (XMP).
+	 * Queues daemon jobs to read embedded tags from files and populate empty
+	 * WordPress fields. The daemon runs ExifTool and calls import-metadata.php.
 	 * Existing user-set values are never overwritten.
 	 *
 	 * ## OPTIONS
@@ -287,13 +209,15 @@ class MM_CLI extends \WP_CLI_Command {
 		switch ( $sub ) {
 			case 'status':
 				$pending = MM_Job_Queue::get_pending_jobs();
+				$webp    = count( $pending['webp'] );
 				$comp    = count( $pending['compression'] );
 				$meta    = count( $pending['metadata'] );
-				$total   = $comp + $meta;
+				$total   = $webp + $comp + $meta;
 
 				\WP_CLI\Utils\format_items(
 					'table',
 					[
+						[ 'Type' => 'WebP',        'Pending' => $webp ],
 						[ 'Type' => 'Compression', 'Pending' => $comp ],
 						[ 'Type' => 'Metadata',    'Pending' => $meta ],
 						[ 'Type' => 'Total',       'Pending' => $total ],
@@ -303,8 +227,10 @@ class MM_CLI extends \WP_CLI_Command {
 
 				$compress_running = MM_Status::compress_daemon_running();
 				$meta_running     = MM_Status::meta_daemon_running();
+				$webp_running     = MM_Status::webp_daemon_running();
 				\WP_CLI::line( 'Compress daemon: ' . ( $compress_running ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
 				\WP_CLI::line( 'Metadata daemon: ' . ( $meta_running     ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
+				\WP_CLI::line( 'WebP daemon: '     . ( $webp_running     ? "\033[0;32mrunning\033[0m" : "\033[0;31mstopped\033[0m" ) );
 				break;
 
 			case 'list':
@@ -370,9 +296,10 @@ class MM_CLI extends \WP_CLI_Command {
 					\WP_CLI::error( 'Add --yes to confirm clearing all job history.' );
 				}
 				global $wpdb;
-				$table = MM_DB::table_name();
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', $table ) );
+				foreach ( [ MM_DB::table_webp(), MM_DB::table_compress(), MM_DB::table_meta() ] as $table ) {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', $table ) );
+				}
 				\WP_CLI::success( 'Job history cleared. Media files are not affected.' );
 				break;
 
@@ -451,18 +378,23 @@ class MM_CLI extends \WP_CLI_Command {
 	 * [--force]
 	 * : Re-queue even if the file already has a completed metadata job.
 	 *
+	 * [--subtype=<subtype>]
+	 * : Job subtype label (provenance, copyright, geocode, edit, import). Default: auto-detected.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp metamanager embed 42
 	 *     wp metamanager embed all
 	 *     wp metamanager embed all --force
+	 *     wp metamanager embed all --subtype=copyright
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Named arguments.
 	 */
 	public function embed( array $args, array $assoc_args = [] ): void {
-		$force  = isset( $assoc_args['force'] );
-		$target = $args[0] ?? 'all';
+		$force   = isset( $assoc_args['force'] );
+		$subtype = sanitize_key( $assoc_args['subtype'] ?? '' );
+		$target  = $args[0] ?? 'all';
 
 		if ( 'all' === strtolower( $target ) ) {
 			$supported_mimes = array_merge(
@@ -497,10 +429,12 @@ class MM_CLI extends \WP_CLI_Command {
 		// Skip already-embedded unless --force.
 		if ( ! $force ) {
 			$done_ids = MM_DB::get_ids_with_completed_job( 'metadata' );
-			$ids      = array_values( array_diff( array_map( 'intval', $ids ), $done_ids ) );
+			$ids      = array_values( array_filter( array_map( 'intval', $ids ), function( $id ) use ( $done_ids ) {
+				return ! in_array( $id, $done_ids, true ) || ! MM_DB::has_any_completed_metadata( $id );
+			} ) );
 		}
 
-		$result = MM_Media_Service::embed_metadata( $ids, 'cli' );
+		$result = MM_Media_Service::embed_metadata( $ids, 'cli', [], $subtype );
 		\WP_CLI::success( sprintf(
 			'Queued embed jobs for %d file(s). Skipped: %d.',
 			$result['count'],

@@ -222,7 +222,11 @@ class MM_Mod_Head_Meta extends MM_Mod_Base {
 		}
 
 		if ( $context->is_search() ) {
-			return get_search_link();
+			// No canonical on search results — WordPress core emits none
+			// (wp_get_canonical_url returns false for search). Pointing at
+			// get_search_link() (/search/query/) while the crawled URL is
+			// /?s=query makes Google report "chose different canonical".
+			return '';
 		}
 
 		return '';

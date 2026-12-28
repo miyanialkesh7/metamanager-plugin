@@ -36,7 +36,7 @@ Reread every marker section together. Check for:
 - Commit with marker reference in message
 - Push to dev (pull first, never amend after CI)
 
-### Phase 6 — Test on PEO + gap creek
+### Phase 6 — Test on test channel servers
 - Deploy to test channel
 - Exercise every command, feature, and setting affected by the fixes
 - Verify against the rules — especially rules 0, 8, 9, 14, 15, 18
@@ -56,7 +56,7 @@ This process ensures every rule is read in full against every marker before the 
 
 ## Applicable rule numbers (reference)
 
-From `/home/richard/Public/Projects/AGENTS.md`:
+From the workspace AGENTS.md:
 - Rule 0: Never reinterpret, modify, shrink, expand, or change what the user says
 - Rule 1: Read ALL AGENTS.md files at session start
 - Rule 2: Never guess file paths
